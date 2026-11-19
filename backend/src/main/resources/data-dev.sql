@@ -1,0 +1,3 @@
+-- Development seed placeholder: add at least 10 valid rows per agreed table.
+-- Scope team-owned records by team_id; use synthetic data only.
+-- SQL auto-initialization is disabled. Coordinate loading with M1.

@@ -1,0 +1,2 @@
+-- Placeholder migration: identity_tables.
+-- Add your actual SQL before enabling Flyway.

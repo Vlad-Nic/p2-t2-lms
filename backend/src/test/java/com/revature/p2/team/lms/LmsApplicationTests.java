@@ -1,0 +1,15 @@
+package com.revature.p2.team.lms;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+
+@SpringBootTest
+@ActiveProfiles("test")
+class LmsApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
