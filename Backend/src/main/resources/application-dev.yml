@@ -1,6 +1,0 @@
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/lms
-    username: lms
-    password: lms_dev_only
-    driver-class-name: org.postgresql.Driver

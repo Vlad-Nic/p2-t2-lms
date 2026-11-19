@@ -1,2 +1,0 @@
--- Placeholder migration: baseline.
--- Add your actual SQL before enabling Flyway.

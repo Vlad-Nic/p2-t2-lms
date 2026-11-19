@@ -1,2 +1,0 @@
--- Placeholder migration: notification_tables.
--- Add your actual SQL before enabling Flyway.
