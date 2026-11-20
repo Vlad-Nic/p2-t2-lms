@@ -5,7 +5,6 @@ import com.revature.p2.team.lms.content.domain.CourseModule;
 import com.revature.p2.team.lms.content.domain.LearnerProgress;
 import com.revature.p2.team.lms.content.domain.Lesson;
 import com.revature.p2.team.lms.content.domain.ProgressStatus;
-
 import com.revature.p2.team.lms.content.repository.CourseModuleRepository;
 import com.revature.p2.team.lms.content.repository.LearnerProgressRepository;
 import com.revature.p2.team.lms.content.repository.LessonRepository;
