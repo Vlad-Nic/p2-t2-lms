@@ -50,5 +50,7 @@ public interface ContentService {
         Long learnerId,
         Long courseId
     );
+    
+    List<CourseModule> getCourseContent(Long courseId);
 
 }

@@ -244,4 +244,12 @@ public class ContentServiceImpl implements ContentService {
 
         return true;
     }
+    
+    // Retrieve all modules and their associated lessons
+    @Override
+    @Transactional(readOnly = true)
+    public List<CourseModule> getCourseContent(Long courseId) {
+
+        return courseModuleRepository.findAllByCourseIdOrderByPositionAsc(courseId);
+    }
 }
