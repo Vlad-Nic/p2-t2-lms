@@ -1,7 +1,7 @@
 
-package com.lms.content.repository;
+package com.revature.p2.team.lms.content.repository;
 
-import com.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.CourseModule;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 

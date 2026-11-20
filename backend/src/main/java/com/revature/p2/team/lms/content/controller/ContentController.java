@@ -1,15 +1,13 @@
 
-package com.lms.content.controller;
+package com.revature.p2.team.lms.content.controller;
 
-import com.lms.content.domain.CourseModule;
-import com.lms.content.domain.Lesson;
-import com.lms.content.domain.LearningResource;
-
-import com.lms.content.dto.ModuleResponse;
-import com.lms.content.dto.LessonResponse;
-import com.lms.content.dto.ResourceResponse;
-
-import com.lms.content.service.ContentService;
+import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.Lesson;
+import com.revature.p2.team.lms.content.domain.LearningResource;
+import com.revature.p2.team.lms.content.dto.LessonResponse;
+import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.dto.ResourceResponse;
+import com.revature.p2.team.lms.content.service.ContentService;
 
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;

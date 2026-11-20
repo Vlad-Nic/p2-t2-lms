@@ -1,9 +1,9 @@
 
-package com.lms.content.service;
+package com.revature.p2.team.lms.content.service;
 
-import com.lms.content.domain.CourseModule;
-import com.lms.content.domain.LearnerProgress;
-import com.lms.content.domain.Lesson;
+import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.LearnerProgress;
+import com.revature.p2.team.lms.content.domain.Lesson;
 
 import java.util.List;
 

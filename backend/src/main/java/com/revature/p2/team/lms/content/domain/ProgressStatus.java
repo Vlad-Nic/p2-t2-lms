@@ -1,5 +1,5 @@
 
-package com.lms.content.domain;
+package com.revature.p2.team.lms.content.domain;
 
 public enum ProgressStatus {
 
