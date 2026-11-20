@@ -1,7 +1,7 @@
 
-package com.lms.content.dto;
+package com.revature.p2.team.lms.content.dto;
 
-import com.lms.content.domain.ResourceType;
+import com.revature.p2.team.lms.content.domain.ResourceType;
 
 public class ResourceResponse {
 

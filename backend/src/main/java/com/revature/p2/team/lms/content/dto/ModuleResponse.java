@@ -1,5 +1,5 @@
 
-package com.lms.content.dto;
+package com.revature.p2.team.lms.content.dto;
 
 import java.util.List;
 

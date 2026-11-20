@@ -1,14 +1,14 @@
 
-package com.lms.content.service;
+package com.revature.p2.team.lms.content.service;
 
-import com.lms.content.domain.CourseModule;
-import com.lms.content.domain.LearnerProgress;
-import com.lms.content.domain.Lesson;
-import com.lms.content.domain.ProgressStatus;
+import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.LearnerProgress;
+import com.revature.p2.team.lms.content.domain.Lesson;
+import com.revature.p2.team.lms.content.domain.ProgressStatus;
 
-import com.lms.content.repository.CourseModuleRepository;
-import com.lms.content.repository.LearnerProgressRepository;
-import com.lms.content.repository.LessonRepository;
+import com.revature.p2.team.lms.content.repository.CourseModuleRepository;
+import com.revature.p2.team.lms.content.repository.LearnerProgressRepository;
+import com.revature.p2.team.lms.content.repository.LessonRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
