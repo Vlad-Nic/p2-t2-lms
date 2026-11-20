@@ -1,0 +1,2 @@
+-- Placeholder migration: enrolment_tables.
+-- Add your actual SQL before enabling Flyway.
