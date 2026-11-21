@@ -5,7 +5,7 @@ module.exports = {
         "^.+\\.[jt]sx?$": "babel-jest",
     },
     testMatch: [
-        "<rootDir>/src/features/courses/tests/**/*.test.js",
-        "<rootDir>/src/features/courses/tests/**/*.test.jsx",
+        "<rootDir>/src/**/*.test.{js,jsx}",
+        "<rootDir>/src/**/*.spec.{js,jsx}",
     ],
 };
