@@ -1,5 +1,4 @@
-﻿import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+﻿import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import NotificationPanel from './NotificationPanel.jsx';
 
@@ -46,7 +45,7 @@ describe('NotificationPanel', () => {
 
   it('requests marking the selected notification as read', async () => {
     const user = userEvent.setup();
-    const onMarkRead = vi.fn();
+    const onMarkRead = jest.fn();
 
     render(
       <NotificationPanel
