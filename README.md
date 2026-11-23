@@ -1,4 +1,5 @@
-# p2-t2-lms
+# Enterprise Monolithic LMS
+
 
 | Module | Owner | Scope | Primary Deliverable |
 |---|---|---|---|
