@@ -18,6 +18,7 @@ import java.time.Instant;
 public class Review {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "enrolment_id", nullable = false, unique = true)
