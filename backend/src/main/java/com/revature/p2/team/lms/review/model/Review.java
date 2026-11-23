@@ -1,6 +1,9 @@
 package com.revature.p2.team.lms.review.model;
 
+import java.time.Instant;
+
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,7 +14,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import java.time.Instant;
 
 @Entity
 @Table(name = "review")
@@ -40,14 +42,20 @@ public class Review {
     @Column(name = "moderation_status", nullable = false, length = 20)
     private ReviewModerationStatus moderationStatus = ReviewModerationStatus.WAITING;
 
-    @Column(name = "created_by")
-    private Long createdBy;
+    @Column(name = "created_by", length = 100, nullable = false, updatable = false)
+    private String createdBy;
+
+    @Column (name = "moderated_by", length = 100)
+    private String moderatedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @Column(name = "modified_at", nullable = false)
+    private Instant modifiedAt;
+
+    @Column (name = "modified_by", length = 100, nullable = false)
+    private String modifiedBy;
 
     protected Review() {
     }
@@ -58,23 +66,26 @@ public class Review {
         this.learnerId = learnerId;
         this.rating = rating;
         this.content = content;
-        this.createdBy = learnerId;
+        this.createdBy = learnerId.toString();
+        this.modifiedBy = createdBy;
     }
 
     @PrePersist
     protected void onCreate() {
         Instant now = Instant.now();
         createdAt = now;
-        updatedAt = now;
+        modifiedAt = now;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = Instant.now();
+        modifiedAt = Instant.now();
     }
 
-    public void moderate(ReviewModerationStatus status) {
+    public void moderate(ReviewModerationStatus status, String moderator) {
         this.moderationStatus = status;
+        this.moderatedBy = moderator;
+        this.modifiedBy = moderator;
     }
 
     public Long getId() {
@@ -105,7 +116,7 @@ public class Review {
         return moderationStatus;
     }
 
-    public Long getCreatedBy() {
+    public String getCreatedBy() {
         return createdBy;
     }
 
@@ -113,7 +124,15 @@ public class Review {
         return createdAt;
     }
 
-    public Instant getUpdatedAt() {
-        return updatedAt;
+    public Instant getModifiedAt() {
+        return modifiedAt;
+    }
+
+    public String getModeratedBy() {
+        return moderatedBy;
+    }
+
+    public String getModifiedBy() {
+        return modifiedBy;
     }
 }
