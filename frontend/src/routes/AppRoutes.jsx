@@ -1,0 +1,47 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "../features/identity/auth/AuthContext.jsx";
+import ProtectedRoute from "../features/identity/auth/ProtectedRoute.jsx";
+import { homePathFor } from "../features/identity/auth/roles.js";
+import LoginRoute from "../features/identity/pages/LoginRoute.jsx";
+import RegisterRoute from "../features/identity/pages/RegisterRoute.jsx";
+import AppLayout from "../components/templates/AppLayout.jsx";
+import DashboardPage from "../pages/DashboardPage.jsx";
+import PlaceholderPage from "../pages/PlaceholderPage.jsx";
+import ForbiddenPage from "../pages/ForbiddenPage.jsx";
+import NotFoundPage from "../pages/NotFoundPage.jsx";
+import { rolesFor } from "../config/navigation.js";
+
+function HomeRedirect() {
+    const { user } = useAuth();
+    return <Navigate to={user ? homePathFor(user) : "/login"} replace />;
+}
+
+// All app routes in one place. Modules: replace a PlaceholderPage with your page
+// and keep the roles in src/config/navigation.js up to date.
+export default function AppRoutes() {
+    return (
+        <Routes>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/login" element={<LoginRoute />} />
+            <Route path="/register" element={<RegisterRoute />} />
+            <Route path="/forbidden" element={<ForbiddenPage />} />
+
+            <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    {/* M2: replace with CourseCatalogPage */}
+                    <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
+                        <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
+                    </Route>
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
+                        <Route path="/admin" element={<PlaceholderPage title="Admin" owner="M1/M6" />} />
+                    </Route>
+                </Route>
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+    );
+}
