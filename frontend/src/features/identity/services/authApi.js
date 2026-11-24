@@ -1,7 +1,7 @@
 import { API_BASE_URL } from "../../../config/apiConfig.js";
 import { AuthApiError } from "./authErrors.js";
 
-// Real HTTP client for POST /api/v1/auth/login.
+// Real HTTP client for the identity endpoints.
 // fetchImpl is a parameter so tests can pass a fake fetch.
 export function createAuthApi(fetchImpl = (...args) => fetch(...args)) {
     async function post(path, body) {
@@ -19,6 +19,7 @@ export function createAuthApi(fetchImpl = (...args) => fetch(...args)) {
 
     return {
         login: (credentials) => post("/auth/login", credentials),
+        register: (details) => post("/auth/register", details),
     };
 }
 
