@@ -48,3 +48,12 @@ test("toUserMessage maps statuses to safe messages", () => {
     expect(toUserMessage(new AuthApiError(500))).toBe("Something went wrong. Please try again.");
     expect(toUserMessage(new Error("x"))).toBe("Something went wrong. Please try again.");
 });
+
+test("register POSTs the details to /api/v1/auth/register", async () => {
+    const fetchImpl = fakeFetch(201, { id: 100, email: "n@lms.dev" });
+
+    const result = await createAuthApi(fetchImpl).register({ email: "n@lms.dev" });
+
+    expect(result.id).toBe(100);
+    expect(fetchImpl.mock.calls[0][0]).toBe("/api/v1/auth/register");
+});
