@@ -9,39 +9,45 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EnrollmentService {
 
-    private final EnrollmentRepository enrollmentRepository;
+        private final EnrollmentRepository enrollmentRepository;
 
-    public EnrollmentService(
-            EnrollmentRepository enrollmentRepository) {
-        this.enrollmentRepository = enrollmentRepository;
-    }
-
-    @Transactional
-    public Enrollment enroll(
-            Long teamId,
-            Long learnerId,
-            Long courseId) {
-
-        boolean alreadyEnrolled =
-                enrollmentRepository
-                        .existsByTeamIdAndLearnerIdAndCourseId(
-                                teamId,
-                                learnerId,
-                                courseId
-                        );
-
-        if (alreadyEnrolled) {
-            throw new IllegalStateException(
-                    "Learner is already enrolled in this course."
-            );
+        public EnrollmentService(
+                        EnrollmentRepository enrollmentRepository) {
+                this.enrollmentRepository = enrollmentRepository;
         }
 
-        Enrollment enrollment = new Enrollment(
-                teamId,
-                learnerId,
-                courseId
-        );
+        @Transactional
+        public Enrollment enroll(
+                        Long learnerId,
+                        Long courseId) {
 
-        return enrollmentRepository.save(enrollment);
-    }
+                boolean alreadyEnrolled = enrollmentRepository
+                                .existsByLearnerIdAndCourseId(
+                                                learnerId,
+                                                courseId);
+
+                if (alreadyEnrolled) {
+                        throw new IllegalStateException(
+                                        "Learner is already enrolled in this course.");
+                }
+
+                Enrollment enrollment = new Enrollment(
+                                learnerId,
+                                courseId);
+
+                return enrollmentRepository.save(enrollment);
+        }
+
+        @Transactional
+        public void softDeleteEnrollment(Long enrollmentId) {
+
+                Enrollment enrollment = enrollmentRepository
+                                .findById(enrollmentId)
+                                .orElseThrow(() -> new IllegalArgumentException(
+                                                "Enrollment not found."));
+
+                enrollment.setActive(false);
+
+                enrollmentRepository.save(enrollment);
+        }
 }

@@ -26,13 +26,11 @@ class EnrollmentServiceTest {
     @InjectMocks
     private EnrollmentService enrollmentService;
 
-    private Long teamId;
     private Long learnerId;
     private Long courseId;
 
     @BeforeEach
     void setUp() {
-        teamId = 1L;
         learnerId = 10L;
         courseId = 100L;
     }
@@ -41,8 +39,8 @@ class EnrollmentServiceTest {
     void enroll_shouldSaveEnrollment_whenNotAlreadyEnrolled() {
 
         when(enrollmentRepository
-                .existsByTeamIdAndLearnerIdAndCourseId(
-                        teamId, learnerId, courseId))
+                .existsByLearnerIdAndCourseId(
+                        learnerId, courseId))
                 .thenReturn(false);
 
         when(enrollmentRepository.save(any(Enrollment.class)))
@@ -50,12 +48,12 @@ class EnrollmentServiceTest {
                         invocation.getArgument(0));
 
         Enrollment result = enrollmentService.enroll(
-                teamId, learnerId, courseId);
+                learnerId, courseId);
 
         assertNotNull(result);
-        assertEquals(teamId, result.getTeamId());
         assertEquals(learnerId, result.getLearnerId());
         assertEquals(courseId, result.getCourseId());
+        assertTrue(result.isActive());
 
         verify(enrollmentRepository, times(1))
                 .save(any(Enrollment.class));
@@ -65,15 +63,15 @@ class EnrollmentServiceTest {
     void enroll_shouldThrowException_whenAlreadyEnrolled() {
 
         when(enrollmentRepository
-                .existsByTeamIdAndLearnerIdAndCourseId(
-                        teamId, learnerId, courseId))
+                .existsByLearnerIdAndCourseId(
+                        learnerId, courseId))
                 .thenReturn(true);
 
         IllegalStateException exception =
                 assertThrows(
                         IllegalStateException.class,
                         () -> enrollmentService.enroll(
-                                teamId, learnerId, courseId)
+                                learnerId, courseId)
                 );
 
         assertEquals(
