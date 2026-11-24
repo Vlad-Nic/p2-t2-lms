@@ -2,20 +2,35 @@
 import ReactDOM from 'react-dom/client';
 import { within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {
+  saveSession,
+  clearSession,
+} from './features/identity/services/session.js';
 
-it('starts the app with working notification controls', async () => {
+beforeEach(() => clearSession());
+afterEach(() => clearSession());
+
+it('starts the signed-in app with dashboard and notification controls', async () => {
   const user = userEvent.setup();
 
-  // Provide the HTML container used by the application.
+  // Simulate reopening the app with an existing administrator session.
+  saveSession({
+    accessToken: 'test-token',
+    user: {
+      id: 1,
+      firstName: 'Alice',
+      roles: ['ADMIN', 'TRAINER'],
+    },
+  });
+
   const container = document.createElement('div');
   container.id = 'root';
   document.body.appendChild(container);
 
-  // Keep the real renderer and capture its root for cleanup.
+  // Keep React's real renderer and capture its root for cleanup.
   const createRootSpy = jest.spyOn(ReactDOM, 'createRoot');
 
   try {
-    // Start the application through its actual entry point.
     await act(async () => {
       require('./main.jsx');
     });
@@ -23,10 +38,13 @@ it('starts the app with working notification controls', async () => {
     const app = within(container);
 
     expect(
-      app.getByRole('heading', { name: 'LMS Project' }),
+      app.getByRole('heading', { name: 'Welcome, Alice' }),
     ).toBeVisible();
 
-    // Verify that the mounted application's controls work.
+    expect(
+      app.getByRole('heading', { name: 'Admin dashboard' }),
+    ).toBeVisible();
+
     await user.click(
       app.getByRole('button', {
         name: 'Notifications, 2 unread',
@@ -45,7 +63,6 @@ it('starts the app with working notification controls', async () => {
       }),
     ).toHaveTextContent('1');
   } finally {
-    // Unmount React and restore the document after the test.
     const appRoot = createRootSpy.mock.results[0]?.value;
 
     if (appRoot && typeof appRoot.unmount === 'function') {
