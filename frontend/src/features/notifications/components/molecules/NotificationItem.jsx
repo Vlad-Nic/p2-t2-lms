@@ -1,4 +1,4 @@
-﻿export default function NotificationItem({ notification, onMarkRead }) {
+export default function NotificationItem({ notification, onMarkRead }) {
   return (
     <li
       className={`m6-notifications__item ${

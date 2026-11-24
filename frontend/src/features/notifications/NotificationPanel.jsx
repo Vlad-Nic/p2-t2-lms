@@ -1,4 +1,4 @@
-﻿import { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import NotificationBell from './components/atoms/NotificationBell.jsx';
 import NotificationItem from './components/molecules/NotificationItem.jsx';
 import './NotificationPanel.css';

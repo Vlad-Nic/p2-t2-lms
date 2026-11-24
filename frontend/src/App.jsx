@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import LoginPage from './features/identity/pages/LoginPage.jsx';
 import RegisterPage from './features/identity/pages/RegisterPage.jsx';
 import { httpAuthApi } from './features/identity/services/authApi.js';

@@ -1,4 +1,4 @@
-﻿# M6 Notifications — Sprint 1
+# M6 Notifications — Sprint 1
 
 Implements the notification bell, unread count, expandable list,
 mark-as-read action, and empty state for issue #69.

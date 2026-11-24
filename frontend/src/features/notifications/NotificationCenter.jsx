@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import NotificationPanel from './NotificationPanel.jsx';
 
 export default function NotificationCenter({ initialNotifications = [] }) {

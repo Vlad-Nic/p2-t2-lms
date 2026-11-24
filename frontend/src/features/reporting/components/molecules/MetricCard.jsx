@@ -1,4 +1,4 @@
-﻿import { useId } from 'react';
+import { useId } from 'react';
 
 export default function MetricCard({ label, value }) {
   // Connect the card to its visible heading.

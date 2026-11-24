@@ -1,4 +1,4 @@
-﻿import './AdminDashboardPage.css';
+import './AdminDashboardPage.css';
 import MetricCard from '../components/molecules/MetricCard.jsx';
 
 const metricDefinitions = [

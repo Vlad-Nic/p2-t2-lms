@@ -1,4 +1,4 @@
-﻿# M6 Reporting — Sprint 1
+# M6 Reporting — Sprint 1
 
 Frontend implementation for issue #70.
 

@@ -1,4 +1,4 @@
-﻿export default function NotificationBell({
+export default function NotificationBell({
   unreadCount,
   isOpen,
   panelId,
