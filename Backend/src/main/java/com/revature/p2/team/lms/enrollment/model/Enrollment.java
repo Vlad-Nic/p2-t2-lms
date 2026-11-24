@@ -4,6 +4,8 @@ package com.revature.p2.team.lms.enrollment.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
+
 @Entity
 @Table(
     name = "enrollment",

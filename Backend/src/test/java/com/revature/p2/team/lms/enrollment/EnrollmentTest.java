@@ -1,7 +1,8 @@
 package com.revature.p2.team.lms.enrollment;
 
+import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
-import com.revature.p2.team.lms.enrollment.model.EnrollmentStatus;
+
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
