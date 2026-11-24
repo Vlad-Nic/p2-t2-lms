@@ -23,8 +23,8 @@ public class Review {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "enrolment_id", nullable = false, unique = true)
-    private Long enrolmentId;
+    @Column(name = "enrollment_id", nullable = false, unique = true)
+    private Long enrollmentId;
 
     @Column(name = "course_id", nullable = false)
     private Long courseId;
@@ -60,8 +60,8 @@ public class Review {
     protected Review() {
     }
 
-    public Review(Long enrolmentId, Long courseId, Long learnerId, Integer rating, String content) {
-        this.enrolmentId = enrolmentId;
+    public Review(Long enrollmentId, Long courseId, Long learnerId, Integer rating, String content) {
+        this.enrollmentId = enrollmentId;
         this.courseId = courseId;
         this.learnerId = learnerId;
         this.rating = rating;
@@ -92,8 +92,8 @@ public class Review {
         return id;
     }
 
-    public Long getEnrolmentId() {
-        return enrolmentId;
+    public Long getEnrollmentId() {
+        return enrollmentId;
     }
 
     public Long getCourseId() {
