@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.content.dto;
 
 import com.revature.p2.team.lms.content.domain.ResourceType;

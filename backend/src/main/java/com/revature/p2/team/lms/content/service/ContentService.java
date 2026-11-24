@@ -1,56 +1,35 @@
-
 package com.revature.p2.team.lms.content.service;
 
 import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
 import com.revature.p2.team.lms.content.domain.LearnerProgress;
 import com.revature.p2.team.lms.content.domain.Lesson;
+import com.revature.p2.team.lms.content.dto.ModuleResponse;
 
 import java.util.List;
 
 public interface ContentService {
 
     // Create a new module within an existing course
-    CourseModule createModule(
-        Long courseId,
-        String title,
-        String description,
-        Long createdBy
-    );
+    CourseModule createModule(Long courseId, String title, String description, Long createdBy);
 
     // Change the ordering of modules within a course
-    List<CourseModule> reorderModules(
-        Long courseId,
-        List<Long> orderedModuleIds
-    );
+    List<CourseModule> reorderModules(Long courseId, List<Long> orderedModuleIds);
 
     // Add a lesson to an existing module
-    Lesson addLesson(
-        Long moduleId,
-        String title,
-        String description,
-        boolean required,
-        Long createdBy
-    );
+    Lesson addLesson(Long moduleId, String title, String description, boolean required, Long createdBy);
 
     // Update a learner's progress through a lesson
-    LearnerProgress updateProgress(
-        Long learnerId,
-        Long lessonId,
-        Integer progressPercent
-    );
+    LearnerProgress updateProgress(Long learnerId, Long lessonId, Integer progressPercent);
 
     // Mark a lesson as completed
-    LearnerProgress markComplete(
-        Long learnerId,
-        Long lessonId
-    );
+    LearnerProgress markComplete(Long learnerId, Long lessonId);
 
     // Check whether all required course lessons are completed
-    boolean isCourseComplete(
-        Long learnerId,
-        Long courseId
-    );
+    boolean isCourseComplete(Long learnerId, Long courseId);
     
-    List<CourseModule> getCourseContent(Long courseId);
+    List<ModuleResponse> getCourseContent(Long courseId);
+    
+    CourseProgressResponse getCourseProgress(Long learnerId, Long courseId);
 
 }
