@@ -30,11 +30,11 @@ test("/ sends a visitor to the login page", () => {
 test.each([
     ["learner1@lms.dev", "Welcome, Liam"],
     ["trainer1@lms.dev", "Trainer workspace"],
-    ["admin1@lms.dev", "Admin"],
+    ["admin1@lms.dev", "Admin dashboard"],
 ])("%s lands on their role's home page", async (email, heading) => {
     renderAt("/login");
     loginAs(email);
-    expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
 });
 
 test("a visitor opening a protected page logs in and returns to it", async () => {

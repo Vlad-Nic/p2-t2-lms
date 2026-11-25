@@ -1,0 +1,96 @@
+/* Scope these styles to the reporting feature. */
+.m6-reporting,
+.m6-reporting * {
+  box-sizing: border-box;
+}
+
+.m6-reporting {
+  max-width: 1200px;
+  margin: 2rem auto 0;
+  padding: 24px;
+  border: 1px solid #dbe4ef;
+  border-radius: 16px;
+  background: #f8fafc;
+  color: #19324f;
+}
+
+.m6-reporting__header {
+  margin-bottom: 24px;
+}
+
+.m6-reporting__header h2 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.m6-reporting__header p {
+  margin: 8px 0 0;
+  color: #526277;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.m6-reporting__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.m6-reporting__metric {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #dbe4ef;
+  border-top: 4px solid #2563eb;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgb(16 42 67 / 5%);
+}
+
+.m6-reporting__metric h3 {
+  margin: 0;
+  color: #526277;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.m6-reporting__metric-value {
+  margin: 14px 0 0;
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.m6-reporting__message {
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #dbe4ef;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #526277;
+  line-height: 1.5;
+}
+
+.m6-reporting__message--error {
+  border-color: #fecaca;
+  background: #fff1f2;
+  color: #991b1b;
+}
+
+@media (max-width: 800px) {
+  .m6-reporting__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .m6-reporting {
+    padding: 16px;
+  }
+
+  .m6-reporting__metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
