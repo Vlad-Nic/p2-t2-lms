@@ -1,6 +1,7 @@
 package com.revature.p2.team.lms.review.model;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
 
@@ -64,9 +65,12 @@ public class Review {
     }
 
     public Review(Long enrollmentId, Long courseId, Long learnerId, Integer rating, String content) {
-        this.enrollmentId = enrollmentId;
-        this.courseId = courseId;
-        this.learnerId = learnerId;
+        if (rating == null || rating < 1 || rating > 5) {
+            throw new IllegalArgumentException("Rating must be between 1 and 5");
+        }
+        this.enrollmentId = Objects.requireNonNull(enrollmentId, "enrollmentId is required");
+        this.courseId = Objects.requireNonNull(courseId, "courseId is required");
+        this.learnerId = Objects.requireNonNull(learnerId, "learnerId is required");
         this.rating = rating;
         this.content = content;
         this.createdBy = learnerId.toString();

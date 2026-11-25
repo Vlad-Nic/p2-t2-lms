@@ -89,8 +89,34 @@ class ReviewRepositoryTest {
     }
 
     @Test
-    void rejectsRatingOutsideOneToFive() {
-        assertThatThrownBy(() -> saveReview(1L, COURSE_ID, 6, ReviewModerationStatus.WAITING))
+    void constructorRejectsRatingOutsideOneToFive() {
+        assertThatThrownBy(() -> new Review(1L, COURSE_ID, learnerId, 6, "Too high"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("between 1 and 5");
+        assertThatThrownBy(() -> new Review(1L, COURSE_ID, learnerId, 0, "Too low"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Review(1L, COURSE_ID, learnerId, null, "Missing"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void constructorRejectsMissingIds() {
+        assertThatThrownBy(() -> new Review(null, COURSE_ID, learnerId, 4, "x"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("enrollmentId");
+        assertThatThrownBy(() -> new Review(1L, null, learnerId, 4, "x"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("courseId");
+        assertThatThrownBy(() -> new Review(1L, COURSE_ID, null, 4, "x"))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessageContaining("learnerId");
+    }
+
+    @Test
+    void databaseRejectsRatingOutsideOneToFive() {
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO reviews (enrollment_id, course_id, learner_id, rating) VALUES (?, ?, ?, ?)",
+                1L, COURSE_ID, learnerId, 6))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
