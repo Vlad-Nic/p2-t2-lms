@@ -10,11 +10,11 @@ import com.revature.p2.team.lms.review.model.Review;
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsByEnrollmentId(Long enrollmentId);
     //duplicate check for enrollmentId to ensure a learner can only submit one review per course
-    List<Review> findAllByCourseIdAndModerationStatusOrderByCreatedAtDesc(Long courseId, ReviewModerationStatus moderationStatus);
+    List<Review> findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(Long courseId, ReviewModerationStatus moderationStatus);
     // course page review
-    List<Review> findAllByModerationStatusOrderByCreatedAtAsc(ReviewModerationStatus moderationStatus);
+    List<Review> findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus moderationStatus);
     //moderation queue
-    long countByCourseIdAndModerationStatus(Long courseId, ReviewModerationStatus moderationStatus);
+    long countByCourseIdAndModerationStatusAndActiveTrue(Long courseId, ReviewModerationStatus moderationStatus);
     //review count for course page
 }
 

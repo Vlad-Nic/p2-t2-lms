@@ -55,7 +55,7 @@ class ReviewRepositoryTest {
     }
 
     private void setCreatedAt(Long reviewId, String timestamp) {
-        jdbcTemplate.update("UPDATE review SET created_at = ? WHERE id = ?", timestamp, reviewId);
+        jdbcTemplate.update("UPDATE reviews SET created_at = ? WHERE id = ?", timestamp, reviewId);
     }
 
     @Test
@@ -69,6 +69,7 @@ class ReviewRepositoryTest {
         assertThat(saved.getCreatedBy()).isEqualTo(learnerId.toString());
         assertThat(saved.getModifiedBy()).isEqualTo(learnerId.toString());
         assertThat(saved.getModeratedBy()).isNull();
+        assertThat(saved.isActive()).isTrue();
     }
 
     @Test
@@ -126,7 +127,7 @@ class ReviewRepositoryTest {
         entityManager.clear();
 
         List<Review> reviews = reviewRepository
-                .findAllByCourseIdAndModerationStatusOrderByCreatedAtDesc(COURSE_ID, ReviewModerationStatus.PUBLISHED);
+                .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(COURSE_ID, ReviewModerationStatus.PUBLISHED);
 
         assertThat(reviews).extracting(Review::getEnrollmentId).containsExactly(2L, 1L);
     }
@@ -140,7 +141,7 @@ class ReviewRepositoryTest {
         setCreatedAt(newer.getId(), "2026-01-02 10:00:00");
         entityManager.clear();
 
-        List<Review> queue = reviewRepository.findAllByModerationStatusOrderByCreatedAtAsc(ReviewModerationStatus.WAITING);
+        List<Review> queue = reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING);
 
         assertThat(queue).extracting(Review::getEnrollmentId).containsExactly(2L, 1L);
     }
@@ -152,7 +153,27 @@ class ReviewRepositoryTest {
         saveReview(3L, COURSE_ID, 1, ReviewModerationStatus.WAITING);
         saveReview(4L, OTHER_COURSE_ID, 3, ReviewModerationStatus.PUBLISHED);
 
-        assertThat(reviewRepository.countByCourseIdAndModerationStatus(COURSE_ID, ReviewModerationStatus.PUBLISHED))
+        assertThat(reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(COURSE_ID, ReviewModerationStatus.PUBLISHED))
                 .isEqualTo(2);
+    }
+
+    @Test
+    void deactivatedReviewsAreExcludedButStillBlockDuplicates() {
+        Review kept = saveReview(1L, COURSE_ID, 5, ReviewModerationStatus.PUBLISHED);
+        Review removed = saveReview(2L, COURSE_ID, 4, ReviewModerationStatus.PUBLISHED);
+        saveReview(3L, COURSE_ID, 2, ReviewModerationStatus.WAITING).deactivate("admin");
+        removed.deactivate("admin");
+        reviewRepository.flush();
+
+        assertThat(removed.isActive()).isFalse();
+        assertThat(removed.getModifiedBy()).isEqualTo("admin");
+        assertThat(reviewRepository
+                .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(COURSE_ID, ReviewModerationStatus.PUBLISHED))
+                .extracting(Review::getId).containsExactly(kept.getId());
+        assertThat(reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING))
+                .isEmpty();
+        assertThat(reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(COURSE_ID, ReviewModerationStatus.PUBLISHED))
+                .isEqualTo(1);
+        assertThat(reviewRepository.existsByEnrollmentId(2L)).isTrue();
     }
 }

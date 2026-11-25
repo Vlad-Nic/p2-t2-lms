@@ -16,7 +16,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "review")
+@Table(name = "reviews")
 public class Review {
 
     @Id
@@ -47,6 +47,9 @@ public class Review {
 
     @Column (name = "moderated_by", length = 100)
     private String moderatedBy;
+
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -88,6 +91,11 @@ public class Review {
         this.modifiedBy = moderator;
     }
 
+    public void deactivate(String deletedBy) {
+        this.active = false;
+        this.modifiedBy = deletedBy;
+    }
+
     public Long getId() {
         return id;
     }
@@ -126,6 +134,10 @@ public class Review {
 
     public Instant getModifiedAt() {
         return modifiedAt;
+    }
+
+    public boolean isActive() {
+        return active;
     }
 
     public String getModeratedBy() {
