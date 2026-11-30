@@ -1,9 +1,10 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.repository.EnrollmentRepository;
 import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
+import com.revature.p2.team.lms.enrollment.exception.DuplicateEnrollmentException;
+import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,71 +16,243 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class EnrollmentServiceTest {
 
-    @Mock
-    private EnrollmentRepository enrollmentRepository;
+        @Mock
+        private EnrollmentRepository enrollmentRepository;
 
-    @InjectMocks
-    private EnrollmentService enrollmentService;
+        @InjectMocks
+        private EnrollmentService enrollmentService;
 
-    private Long learnerId;
-    private Long courseId;
+        private Long learnerId;
+        private Long courseId;
 
-    @BeforeEach
-    void setUp() {
-        learnerId = 10L;
-        courseId = 100L;
-    }
+        @BeforeEach
+        void setUp() {
+                learnerId = 10L;
+                courseId = 100L;
+        }
 
-    @Test
-    void enroll_shouldSaveEnrollment_whenNotAlreadyEnrolled() {
+        @Test
+        void enroll_shouldSaveEnrollment_whenNotAlreadyEnrolled() {
 
-        when(enrollmentRepository
-                .existsByLearnerIdAndCourseId(
-                        learnerId, courseId))
-                .thenReturn(false);
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseId(learnerId, courseId))
+                                .thenReturn(Optional.empty());
 
-        when(enrollmentRepository.save(any(Enrollment.class)))
-                .thenAnswer(invocation ->
-                        invocation.getArgument(0));
+                when(enrollmentRepository.save(any(Enrollment.class)))
+                                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Enrollment result = enrollmentService.enroll(
-                learnerId, courseId);
+                Enrollment result = enrollmentService.enroll(learnerId, courseId);
 
-        assertNotNull(result);
-        assertEquals(learnerId, result.getLearnerId());
-        assertEquals(courseId, result.getCourseId());
-        assertTrue(result.isActive());
+                assertNotNull(result);
+                assertEquals(learnerId, result.getLearnerId());
+                assertEquals(courseId, result.getCourseId());
+                assertTrue(result.isActive());
+                assertEquals(EnrollmentStatus.ACTIVE, result.getStatus());
 
-        verify(enrollmentRepository, times(1))
-                .save(any(Enrollment.class));
-    }
+                verify(enrollmentRepository, times(1))
+                                .save(any(Enrollment.class));
+        }
 
-    @Test
-    void enroll_shouldThrowException_whenAlreadyEnrolled() {
+        @Test
+        void enroll_shouldThrowException_whenAlreadyEnrolled() {
 
-        when(enrollmentRepository
-                .existsByLearnerIdAndCourseId(
-                        learnerId, courseId))
-                .thenReturn(true);
+                Enrollment existingEnrollment = new Enrollment(learnerId, courseId);
 
-        IllegalStateException exception =
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseId(learnerId, courseId))
+                                .thenReturn(Optional.of(existingEnrollment));
+
+                DuplicateEnrollmentException exception = assertThrows(
+                                DuplicateEnrollmentException.class,
+                                () -> enrollmentService.enroll(learnerId, courseId));
+
+                assertEquals(
+                                "Learner is already enrolled in this course.",
+                                exception.getMessage());
+
+                verify(enrollmentRepository, never())
+                                .save(any(Enrollment.class));
+        }
+
+        @Test
+        void enroll_shouldReactivateEnrollment_whenPreviouslyCancelled() {
+
+                Enrollment existingEnrollment = new Enrollment(learnerId, courseId);
+
+                existingEnrollment.setActive(false);
+                existingEnrollment.setStatus(EnrollmentStatus.CANCELLED);
+
+                var originalEnrolledAt = existingEnrollment.getEnrolledAt();
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseId(learnerId, courseId))
+                                .thenReturn(Optional.of(existingEnrollment));
+
+                when(enrollmentRepository.save(existingEnrollment))
+                                .thenReturn(existingEnrollment);
+
+                Enrollment result = enrollmentService.enroll(learnerId, courseId);
+
+                assertNotNull(result);
+                assertSame(existingEnrollment, result);
+                assertTrue(result.isActive());
+                assertEquals(EnrollmentStatus.ACTIVE, result.getStatus());
+                assertEquals(learnerId, result.getLearnerId());
+                assertEquals(courseId, result.getCourseId());
+                assertEquals(originalEnrolledAt, result.getEnrolledAt());
+
+                verify(enrollmentRepository, times(1))
+                                .save(same(existingEnrollment));
+        }
+
+        @Test
+        void getLearnerEnrollments_shouldReturnActiveEnrollments() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndIsActiveTrue(learnerId))
+                                .thenReturn(List.of(enrollment));
+
+                List<Enrollment> result = enrollmentService.getLearnerEnrollments(learnerId);
+
+                assertEquals(1, result.size());
+                assertEquals(courseId, result.get(0).getCourseId());
+                assertEquals(learnerId, result.get(0).getLearnerId());
+        }
+
+        @Test
+        void getLearnerEnrollments_shouldReturnEmptyList() {
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndIsActiveTrue(learnerId))
+                                .thenReturn(List.of());
+
+                List<Enrollment> result = enrollmentService.getLearnerEnrollments(learnerId);
+
+                assertTrue(result.isEmpty());
+        }
+
+        @Test
+        void isLearnerEnrolled_shouldReturnTrue_whenEnrolled() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertTrue(
+                                enrollmentService.isLearnerEnrolled(learnerId, courseId));
+        }
+
+        @Test
+        void isLearnerEnrolled_shouldReturnFalse_whenNotEnrolled() {
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
+                                .thenReturn(Optional.empty());
+
+                assertFalse(
+                                enrollmentService.isLearnerEnrolled(learnerId, courseId));
+        }
+
+        @Test
+        void getEnrollment_shouldReturnEnrollment_whenOwned() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.of(enrollment));
+
+                Enrollment result = enrollmentService.getEnrollment(1L, learnerId);
+
+                assertEquals(enrollment, result);
+        }
+
+        @Test
+        void getEnrollment_shouldThrowException_whenNotFound() {
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.empty());
+
                 assertThrows(
-                        IllegalStateException.class,
-                        () -> enrollmentService.enroll(
-                                learnerId, courseId)
-                );
+                                IllegalArgumentException.class,
+                                () -> enrollmentService.getEnrollment(1L, learnerId));
+        }
 
-        assertEquals(
-                "Learner is already enrolled in this course.",
-                exception.getMessage()
-        );
+        @Test
+        void getEnrollment_shouldDenyAccess_whenNotOwned() {
 
-        verify(enrollmentRepository, never())
-                .save(any(Enrollment.class));
-    }
+                Enrollment enrollment = new Enrollment(99L, courseId);
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertThrows(
+                                org.springframework.security.access.AccessDeniedException.class,
+                                () -> enrollmentService.getEnrollment(1L, learnerId));
+        }
+
+        @Test
+        void softDeleteEnrollment_shouldDeactivateEnrollment() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.of(enrollment));
+
+                enrollmentService.softDeleteEnrollment(1L, learnerId);
+
+                assertFalse(enrollment.isActive());
+                assertEquals(
+                                EnrollmentStatus.CANCELLED,
+                                enrollment.getStatus());
+
+                verify(enrollmentRepository).save(enrollment);
+        }
+
+        @Test
+        void softDeleteEnrollment_shouldThrowException_whenNotFound() {
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.empty());
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> enrollmentService.softDeleteEnrollment(1L, learnerId));
+
+                verify(enrollmentRepository, never())
+                                .save(any(Enrollment.class));
+        }
+
+        @Test
+        void softDeleteEnrollment_shouldDenyAccess_whenNotOwned() {
+
+                Enrollment enrollment = new Enrollment(99L, courseId);
+
+                when(enrollmentRepository.findById(1L))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertThrows(
+                                org.springframework.security.access.AccessDeniedException.class,
+                                () -> enrollmentService.softDeleteEnrollment(1L, learnerId));
+
+                assertTrue(enrollment.isActive());
+                assertEquals(
+                                EnrollmentStatus.ACTIVE,
+                                enrollment.getStatus());
+
+                verify(enrollmentRepository, never())
+                                .save(any(Enrollment.class));
+        }
 }
