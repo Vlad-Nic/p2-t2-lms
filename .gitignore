@@ -40,3 +40,7 @@ build/
 
 # Node.js dependencies
 node_modules/
+# Generated frontend files
+/frontend/dist/
+/frontend/coverage/
+/frontend/.vitest/
