@@ -10,6 +10,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** One of the three roles seeded by V2. Maps to the roles table. */
 @Entity
@@ -20,7 +22,10 @@ public class Role extends AuditableEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // On MySQL, Hibernate maps enums to a native ENUM column by default. Our column is
+    // VARCHAR(30), so say so explicitly, or ddl-auto=validate fails at startup.
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, unique = true, length = 30)
     private RoleName name;
 
