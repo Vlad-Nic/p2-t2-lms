@@ -9,6 +9,8 @@ import DashboardPage from "../pages/DashboardPage.jsx";
 import PlaceholderPage from "../pages/PlaceholderPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
+import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
 
 function HomeRedirect() {
@@ -36,7 +38,8 @@ export default function AppRoutes() {
                         <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
                     </Route>
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
-                        <Route path="/admin" element={<PlaceholderPage title="Admin" owner="M1/M6" />} />
+                        {/* M6: admin dashboard (sample data until the reporting API exists) */}
+                        <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
                     </Route>
                 </Route>
             </Route>
