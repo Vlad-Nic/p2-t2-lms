@@ -4,10 +4,53 @@ import com.revature.p2.team.lms.enrollment.enums.AssessmentStatus;
 import com.revature.p2.team.lms.enrollment.model.Assessment;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AssessmentTest {
+
+    @Test
+    void persistenceCallbacks_shouldInitializeAndUpdateAuditTimestamps() {
+        Assessment entity = BeanUtils.instantiateClass(Assessment.class);
+        assertNull(entity.getCreatedAt());
+        assertNull(entity.getModifiedAt());
+
+        LocalDateTime beforePersist = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onCreate");
+
+        LocalDateTime createdAt = entity.getCreatedAt();
+        assertNotNull(createdAt);
+        assertFalse(createdAt.isBefore(beforePersist));
+        assertFalse(createdAt.isAfter(LocalDateTime.now()));
+        assertEquals(createdAt, entity.getModifiedAt());
+
+        ReflectionTestUtils.setField(entity, "modifiedAt", createdAt.minusDays(1));
+        LocalDateTime beforeUpdate = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onUpdate");
+
+        assertEquals(createdAt, entity.getCreatedAt());
+        assertFalse(entity.getModifiedAt().isBefore(beforeUpdate));
+        assertFalse(entity.getModifiedAt().isAfter(LocalDateTime.now()));
+    }
+
+    @Test
+    void newEntity_shouldHaveNoIdAndAllowAuditUsersToBeUpdated() {
+        Assessment entity = new Assessment(100L, "Java Fundamentals");
+
+        assertNull(entity.getId());
+        assertEquals("system", entity.getCreatedBy());
+        assertEquals("system", entity.getModifiedBy());
+
+        entity.setCreatedBy("creator");
+        entity.setModifiedBy("modifier");
+
+        assertEquals("creator", entity.getCreatedBy());
+        assertEquals("modifier", entity.getModifiedBy());
+    }
 
     @Test
     void constructor_shouldSetCourseIdAndTitle() {

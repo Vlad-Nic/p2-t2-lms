@@ -3,10 +3,54 @@ package com.revature.p2.team.lms.enrollment;
 import com.revature.p2.team.lms.enrollment.model.*;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AttemptAnswerTest {
+
+    @Test
+    void persistenceCallbacks_shouldInitializeAndUpdateAuditTimestamps() {
+        AttemptAnswer entity = BeanUtils.instantiateClass(AttemptAnswer.class);
+        assertNull(entity.getCreatedAt());
+        assertNull(entity.getModifiedAt());
+
+        LocalDateTime beforePersist = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onCreate");
+
+        LocalDateTime createdAt = entity.getCreatedAt();
+        assertNotNull(createdAt);
+        assertFalse(createdAt.isBefore(beforePersist));
+        assertFalse(createdAt.isAfter(LocalDateTime.now()));
+        assertEquals(createdAt, entity.getModifiedAt());
+
+        ReflectionTestUtils.setField(entity, "modifiedAt", createdAt.minusDays(1));
+        LocalDateTime beforeUpdate = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onUpdate");
+
+        assertEquals(createdAt, entity.getCreatedAt());
+        assertFalse(entity.getModifiedAt().isBefore(beforeUpdate));
+        assertFalse(entity.getModifiedAt().isAfter(LocalDateTime.now()));
+    }
+
+    @Test
+    void newEntity_shouldHaveNoIdAndAllowAuditUsersToBeUpdated() {
+        QuestionOption option = new QuestionOption(question, "extends", true, 1);
+        AttemptAnswer entity = new AttemptAnswer(attempt, question, option);
+
+        assertNull(entity.getId());
+        assertEquals("system", entity.getCreatedBy());
+        assertEquals("system", entity.getModifiedBy());
+
+        entity.setCreatedBy("creator");
+        entity.setModifiedBy("modifier");
+
+        assertEquals("creator", entity.getCreatedBy());
+        assertEquals("modifier", entity.getModifiedBy());
+    }
 
     private final Assessment assessment =
             new Assessment(100L, "Java Fundamentals");
@@ -38,6 +82,34 @@ class AttemptAnswerTest {
         assertSame(attempt, answer.getAttempt());
         assertSame(question, answer.getQuestion());
         assertSame(option, answer.getSelectedOption());
+    }
+
+    @Test
+    void constructor_shouldMatchSeparateInstancesWithTheSamePersistedIds() {
+        Assessment reloadedAssessment = new Assessment(100L, "Java Fundamentals");
+        ReflectionTestUtils.setField(assessment, "id", 1000L);
+        ReflectionTestUtils.setField(reloadedAssessment, "id", 1000L);
+
+        Question reloadedQuestion = new Question(reloadedAssessment, question.getQuestionText(), 1);
+        ReflectionTestUtils.setField(question, "id", 2000L);
+        ReflectionTestUtils.setField(reloadedQuestion, "id", 2000L);
+        QuestionOption option = new QuestionOption(question, "extends", true, 1);
+
+        AttemptAnswer answer = new AttemptAnswer(attempt, reloadedQuestion, option);
+
+        assertSame(reloadedQuestion, answer.getQuestion());
+        assertSame(option, answer.getSelectedOption());
+        assertEquals(reloadedQuestion.getPoints(), answer.getAwardedPoints());
+    }
+
+    @Test
+    void constructor_shouldRejectOptionFromQuestionWithADifferentPersistedId() {
+        ReflectionTestUtils.setField(question, "id", 2000L);
+        Question otherQuestion = new Question(assessment, question.getQuestionText(), 1);
+        ReflectionTestUtils.setField(otherQuestion, "id", 2001L);
+        QuestionOption option = new QuestionOption(otherQuestion, "extends", true, 1);
+
+        assertThrows(IllegalArgumentException.class, () -> new AttemptAnswer(attempt, question, option));
     }
 
     @Test
