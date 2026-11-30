@@ -16,6 +16,9 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 @Entity
 @Table(name = "reviews")
 public class Review {
@@ -40,6 +43,7 @@ public class Review {
     private String content;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(name = "moderation_status", nullable = false, length = 20)
     private ReviewModerationStatus moderationStatus = ReviewModerationStatus.WAITING;
 
