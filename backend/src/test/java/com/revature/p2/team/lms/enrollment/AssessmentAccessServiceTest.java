@@ -238,4 +238,179 @@ class AssessmentAccessServiceTest {
 
                 verifyNoInteractions(enrollmentService);
         }
+
+        @Test
+        void requireActiveAdmin_shouldAllowActiveAdmin() {
+
+                Long adminId = 30L;
+
+                when(identityService.isActiveUserWithRole(
+                                adminId, RoleName.ADMIN))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(() -> accessService.requireActiveAdmin(adminId));
+        }
+
+        @Test
+        void requireActiveAdmin_shouldRejectNullAdminId() {
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveAdmin(null));
+
+                verifyNoInteractions(identityService);
+        }
+
+        @Test
+        void requireActiveAdmin_shouldRejectInactiveAdmin() {
+
+                Long adminId = 30L;
+
+                when(identityService.isActiveUserWithRole(
+                                adminId, RoleName.ADMIN))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveAdmin(adminId));
+        }
+
+        @Test
+        void requireActiveResultViewer_shouldAllowActiveAdmin() {
+
+                Long adminId = 30L;
+
+                when(identityService.isActiveUserWithRole(
+                                adminId, RoleName.ADMIN))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(() -> accessService
+                                .requireActiveResultViewer(adminId));
+
+                verify(identityService, never())
+                                .isActiveUserWithRole(adminId, RoleName.TRAINER);
+        }
+
+        @Test
+        void requireActiveResultViewer_shouldAllowActiveTrainer() {
+
+                Long viewerId = 40L;
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.ADMIN))
+                                .thenReturn(false);
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.TRAINER))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(() -> accessService
+                                .requireActiveResultViewer(viewerId));
+        }
+
+        @Test
+        void requireActiveResultViewer_shouldRejectUnauthorizedUser() {
+
+                Long viewerId = 40L;
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.ADMIN))
+                                .thenReturn(false);
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.TRAINER))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService
+                                                .requireActiveResultViewer(viewerId));
+        }
+
+        @Test
+        void requireActiveResultViewer_shouldRejectNullViewerId() {
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService
+                                                .requireActiveResultViewer(null));
+
+                verifyNoInteractions(identityService);
+        }
+
+        @Test
+        void requireCourseResultAccess_shouldAllowAdminWithoutCourseOwnership() {
+
+                Long adminId = 30L;
+                Long resultCourseId = 100L;
+
+                when(identityService.isActiveUserWithRole(
+                                adminId, RoleName.ADMIN))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(() -> accessService.requireCourseResultAccess(
+                                adminId, resultCourseId));
+
+                verify(identityService, never())
+                                .isActiveUserWithRole(adminId, RoleName.TRAINER);
+        }
+
+        @Test
+        void requireCourseResultAccess_shouldRejectNullViewerId() {
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService
+                                                .requireCourseResultAccess(null, 100L));
+
+                verifyNoInteractions(identityService);
+        }
+
+        @Test
+        void requireCourseResultAccess_shouldDelegateTrainerAuthorization() {
+
+                Long viewerId = 40L;
+                Long resultCourseId = 100L;
+
+                AssessmentAccessService accessServiceSpy = spy(accessService);
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.ADMIN))
+                                .thenReturn(false);
+
+                doNothing().when(accessServiceSpy)
+                                .requireCourseManagementAccess(
+                                                viewerId, resultCourseId);
+
+                assertDoesNotThrow(() -> accessServiceSpy.requireCourseResultAccess(
+                                viewerId, resultCourseId));
+
+                verify(accessServiceSpy)
+                                .requireCourseManagementAccess(
+                                                viewerId, resultCourseId);
+        }
+
+        @Test
+        void requireCourseResultAccess_shouldPropagateTrainerAccessDenial() {
+
+                Long viewerId = 40L;
+                Long resultCourseId = 100L;
+
+                AssessmentAccessService accessServiceSpy = spy(accessService);
+
+                when(identityService.isActiveUserWithRole(
+                                viewerId, RoleName.ADMIN))
+                                .thenReturn(false);
+
+                doThrow(new AccessDeniedException(
+                                "Course management access denied."))
+                                .when(accessServiceSpy)
+                                .requireCourseManagementAccess(
+                                                viewerId, resultCourseId);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessServiceSpy.requireCourseResultAccess(
+                                                viewerId, resultCourseId));
+        }
 }
