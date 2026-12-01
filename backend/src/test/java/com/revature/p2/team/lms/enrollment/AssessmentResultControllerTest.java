@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.common.security.CurrentUser;
@@ -36,395 +35,386 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AssessmentResultControllerTest {
 
-    @Mock
-    private AssessmentResultService resultService;
+        @Mock
+        private AssessmentResultService resultService;
 
-    @Mock
-    private CurrentUser currentUser;
+        @Mock
+        private CurrentUser currentUser;
 
-    @InjectMocks
-    private AssessmentResultController controller;
+        @InjectMocks
+        private AssessmentResultController controller;
 
-    private final Long trainerId = 30L;
-    private final Long adminId = 40L;
+        private final Long trainerId = 30L;
+        private final Long adminId = 40L;
 
-    private final Long learnerId = 10L;
-    private final Long otherLearnerId = 20L;
+        private final Long learnerId = 10L;
+        private final Long otherLearnerId = 20L;
 
-    private final Long assessmentId = 1L;
-    private final Long attemptId = 50L;
+        private final Long assessmentId = 1L;
+        private final Long attemptId = 50L;
 
-    private AssessmentAttemptResponse firstAttempt;
-    private AssessmentAttemptResponse secondAttempt;
+        private AssessmentAttemptResponse firstAttempt;
+        private AssessmentAttemptResponse secondAttempt;
 
-    private AssessmentAttemptDetailResponse attemptDetails;
+        private AssessmentAttemptDetailResponse attemptDetails;
 
-    @BeforeEach
-    void setUp() {
+        @BeforeEach
+        void setUp() {
 
-        LocalDateTime submittedAt =
-                LocalDateTime.of(2026, 12, 1, 9, 30);
+                LocalDateTime submittedAt = LocalDateTime.of(2026, 12, 1, 9, 30);
 
-        firstAttempt = new AssessmentAttemptResponse(
-                attemptId,
-                assessmentId,
-                2L,
-                learnerId,
-                7,
-                10,
-                70.0,
-                true,
-                submittedAt);
+                firstAttempt = new AssessmentAttemptResponse(
+                                attemptId,
+                                assessmentId,
+                                2L,
+                                learnerId,
+                                7,
+                                10,
+                                70.0,
+                                true,
+                                submittedAt);
 
-        secondAttempt = new AssessmentAttemptResponse(
-                51L,
-                assessmentId,
-                3L,
-                otherLearnerId,
-                3,
-                10,
-                30.0,
-                false,
-                submittedAt.plusMinutes(1));
+                secondAttempt = new AssessmentAttemptResponse(
+                                51L,
+                                assessmentId,
+                                3L,
+                                otherLearnerId,
+                                3,
+                                10,
+                                30.0,
+                                false,
+                                submittedAt.plusMinutes(1));
 
-        attemptDetails = new AssessmentAttemptDetailResponse(
-                firstAttempt,
-                List.of(
-                        new AttemptAnswerResponse(
-                                60L, 10L, 101L, 7),
-                        new AttemptAnswerResponse(
-                                61L, 20L, 202L, 0)));
-    }
+                attemptDetails = new AssessmentAttemptDetailResponse(
+                                firstAttempt,
+                                List.of(
+                                                new AttemptAnswerResponse(
+                                                                60L, 10L, 101L, 7),
+                                                new AttemptAnswerResponse(
+                                                                61L, 20L, 202L, 0)));
+        }
 
-    @Test
-    void getAssessmentResults_shouldReturnOk() {
+        @Test
+        void getAssessmentResults_shouldReturnOk() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getAssessmentResults(
-                trainerId, assessmentId))
-                .thenReturn(List.of(
-                        secondAttempt, firstAttempt));
+                when(resultService.getAssessmentResults(
+                                trainerId, assessmentId))
+                                .thenReturn(List.of(
+                                                secondAttempt, firstAttempt));
 
-        var response =
-                controller.getAssessmentResults(assessmentId);
+                var response = controller.getAssessmentResults(assessmentId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertEquals(HttpStatus.OK, response.getStatusCode());
 
-        assertEquals(
-                List.of(secondAttempt, firstAttempt),
-                response.getBody());
-    }
+                assertEquals(
+                                List.of(secondAttempt, firstAttempt),
+                                response.getBody());
+        }
 
-    @Test
-    void getAssessmentResults_shouldSupportAdminViewerId() {
+        @Test
+        void getAssessmentResults_shouldSupportAdminViewerId() {
 
-        when(currentUser.id()).thenReturn(adminId);
+                when(currentUser.id()).thenReturn(adminId);
 
-        when(resultService.getAssessmentResults(
-                adminId, assessmentId))
-                .thenReturn(List.of(firstAttempt));
+                when(resultService.getAssessmentResults(
+                                adminId, assessmentId))
+                                .thenReturn(List.of(firstAttempt));
 
-        var response =
-                controller.getAssessmentResults(assessmentId);
+                var response = controller.getAssessmentResults(assessmentId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertEquals(HttpStatus.OK, response.getStatusCode());
 
-        assertEquals(
-                List.of(firstAttempt),
-                response.getBody());
+                assertEquals(
+                                List.of(firstAttempt),
+                                response.getBody());
 
-        verify(resultService)
-                .getAssessmentResults(adminId, assessmentId);
-    }
+                verify(resultService)
+                                .getAssessmentResults(adminId, assessmentId);
+        }
 
-    @Test
-    void getAssessmentResults_shouldReturnEmptyList() {
+        @Test
+        void getAssessmentResults_shouldReturnEmptyList() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getAssessmentResults(
-                trainerId, assessmentId))
-                .thenReturn(List.of());
+                when(resultService.getAssessmentResults(
+                                trainerId, assessmentId))
+                                .thenReturn(List.of());
 
-        var response =
-                controller.getAssessmentResults(assessmentId);
+                var response = controller.getAssessmentResults(assessmentId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().isEmpty());
-    }
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertTrue(response.getBody().isEmpty());
+        }
 
-    @Test
-    void getAssessmentResults_shouldRejectUnauthorizedViewer() {
+        @Test
+        void getAssessmentResults_shouldRejectUnauthorizedViewer() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getAssessmentResults(
-                trainerId, assessmentId))
-                .thenThrow(new AccessDeniedException(
-                        "Course result access denied."));
+                when(resultService.getAssessmentResults(
+                                trainerId, assessmentId))
+                                .thenThrow(new AccessDeniedException(
+                                                "Course result access denied."));
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> controller.getAssessmentResults(
-                        assessmentId));
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> controller.getAssessmentResults(
+                                                assessmentId));
+        }
 
-    @Test
-    void getAssessmentResults_shouldRejectMissingAssessment() {
+        @Test
+        void getAssessmentResults_shouldRejectMissingAssessment() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getAssessmentResults(
-                trainerId, assessmentId))
-                .thenThrow(new AssessmentNotFoundException(
-                        "Assessment not found."));
+                when(resultService.getAssessmentResults(
+                                trainerId, assessmentId))
+                                .thenThrow(new AssessmentNotFoundException(
+                                                "Assessment not found."));
 
-        assertThrows(
-                AssessmentNotFoundException.class,
-                () -> controller.getAssessmentResults(
-                        assessmentId));
-    }
+                assertThrows(
+                                AssessmentNotFoundException.class,
+                                () -> controller.getAssessmentResults(
+                                                assessmentId));
+        }
 
-    @Test
-    void getAssessmentResults_shouldRejectUnauthenticatedRequest() {
+        @Test
+        void getAssessmentResults_shouldRejectUnauthenticatedRequest() {
 
-        denyAuthentication();
+                denyAuthentication();
 
-        assertThrows(
-                AuthenticationCredentialsNotFoundException.class,
-                () -> controller.getAssessmentResults(
-                        assessmentId));
+                assertThrows(
+                                AuthenticationCredentialsNotFoundException.class,
+                                () -> controller.getAssessmentResults(
+                                                assessmentId));
 
-        verifyNoInteractions(resultService);
-    }
+                verifyNoInteractions(resultService);
+        }
 
-    @Test
-    void getLearnerAssessmentResults_shouldReturnOk() {
+        @Test
+        void getLearnerAssessmentResults_shouldReturnOk() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getLearnerAssessmentResults(
-                trainerId, assessmentId, learnerId))
-                .thenReturn(List.of(firstAttempt));
+                when(resultService.getLearnerAssessmentResults(
+                                trainerId, assessmentId, learnerId))
+                                .thenReturn(List.of(firstAttempt));
 
-        var response =
+                var response = controller.getLearnerAssessmentResults(
+                                assessmentId, learnerId);
+
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+
+                assertEquals(
+                                List.of(firstAttempt),
+                                response.getBody());
+        }
+
+        @Test
+        void getLearnerAssessmentResults_shouldReturnEmptyList() {
+
+                authenticateTrainer();
+
+                when(resultService.getLearnerAssessmentResults(
+                                trainerId, assessmentId, learnerId))
+                                .thenReturn(List.of());
+
+                var response = controller.getLearnerAssessmentResults(
+                                assessmentId, learnerId);
+
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertTrue(response.getBody().isEmpty());
+        }
+
+        @Test
+        void getLearnerAssessmentResults_shouldDistinguishViewerAndLearner() {
+
+                authenticateTrainer();
+
+                when(resultService.getLearnerAssessmentResults(
+                                trainerId, assessmentId, otherLearnerId))
+                                .thenReturn(List.of(secondAttempt));
+
                 controller.getLearnerAssessmentResults(
-                        assessmentId, learnerId);
+                                assessmentId, otherLearnerId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+                InOrder order = inOrder(
+                                currentUser, resultService);
 
-        assertEquals(
-                List.of(firstAttempt),
-                response.getBody());
-    }
+                order.verify(currentUser).id();
 
-    @Test
-    void getLearnerAssessmentResults_shouldReturnEmptyList() {
+                order.verify(resultService)
+                                .getLearnerAssessmentResults(
+                                                trainerId,
+                                                assessmentId,
+                                                otherLearnerId);
+        }
 
-        authenticateTrainer();
+        @Test
+        void getLearnerAssessmentResults_shouldRejectUnauthorizedViewer() {
 
-        when(resultService.getLearnerAssessmentResults(
-                trainerId, assessmentId, learnerId))
-                .thenReturn(List.of());
+                authenticateTrainer();
 
-        var response =
-                controller.getLearnerAssessmentResults(
-                        assessmentId, learnerId);
+                when(resultService.getLearnerAssessmentResults(
+                                trainerId, assessmentId, learnerId))
+                                .thenThrow(new AccessDeniedException(
+                                                "Course result access denied."));
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().isEmpty());
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> controller.getLearnerAssessmentResults(
+                                                assessmentId, learnerId));
+        }
 
-    @Test
-    void getLearnerAssessmentResults_shouldDistinguishViewerAndLearner() {
+        @Test
+        void getLearnerAssessmentResults_shouldRejectMissingAssessment() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getLearnerAssessmentResults(
-                trainerId, assessmentId, otherLearnerId))
-                .thenReturn(List.of(secondAttempt));
+                when(resultService.getLearnerAssessmentResults(
+                                trainerId, assessmentId, learnerId))
+                                .thenThrow(new AssessmentNotFoundException(
+                                                "Assessment not found."));
 
-        controller.getLearnerAssessmentResults(
-                assessmentId, otherLearnerId);
+                assertThrows(
+                                AssessmentNotFoundException.class,
+                                () -> controller.getLearnerAssessmentResults(
+                                                assessmentId, learnerId));
+        }
 
-        InOrder order = inOrder(
-                currentUser, resultService);
+        @Test
+        void getLearnerAssessmentResults_shouldRejectUnauthenticatedRequest() {
 
-        order.verify(currentUser).id();
+                denyAuthentication();
 
-        order.verify(resultService)
-                .getLearnerAssessmentResults(
-                        trainerId,
-                        assessmentId,
-                        otherLearnerId);
-    }
+                assertThrows(
+                                AuthenticationCredentialsNotFoundException.class,
+                                () -> controller.getLearnerAssessmentResults(
+                                                assessmentId, learnerId));
 
-    @Test
-    void getLearnerAssessmentResults_shouldRejectUnauthorizedViewer() {
+                verifyNoInteractions(resultService);
+        }
 
-        authenticateTrainer();
+        @Test
+        void getAttemptDetails_shouldReturnOk() {
 
-        when(resultService.getLearnerAssessmentResults(
-                trainerId, assessmentId, learnerId))
-                .thenThrow(new AccessDeniedException(
-                        "Course result access denied."));
+                authenticateTrainer();
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> controller.getLearnerAssessmentResults(
-                        assessmentId, learnerId));
-    }
+                when(resultService.getAttemptDetails(
+                                trainerId, attemptId))
+                                .thenReturn(attemptDetails);
 
-    @Test
-    void getLearnerAssessmentResults_shouldRejectMissingAssessment() {
+                var response = controller.getAttemptDetails(attemptId);
 
-        authenticateTrainer();
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertEquals(attemptDetails, response.getBody());
+        }
 
-        when(resultService.getLearnerAssessmentResults(
-                trainerId, assessmentId, learnerId))
-                .thenThrow(new AssessmentNotFoundException(
-                        "Assessment not found."));
+        @Test
+        void getAttemptDetails_shouldSupportAdminViewerId() {
 
-        assertThrows(
-                AssessmentNotFoundException.class,
-                () -> controller.getLearnerAssessmentResults(
-                        assessmentId, learnerId));
-    }
+                when(currentUser.id()).thenReturn(adminId);
 
-    @Test
-    void getLearnerAssessmentResults_shouldRejectUnauthenticatedRequest() {
+                when(resultService.getAttemptDetails(
+                                adminId, attemptId))
+                                .thenReturn(attemptDetails);
 
-        denyAuthentication();
+                var response = controller.getAttemptDetails(attemptId);
 
-        assertThrows(
-                AuthenticationCredentialsNotFoundException.class,
-                () -> controller.getLearnerAssessmentResults(
-                        assessmentId, learnerId));
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertEquals(attemptDetails, response.getBody());
 
-        verifyNoInteractions(resultService);
-    }
+                verify(resultService)
+                                .getAttemptDetails(adminId, attemptId);
+        }
 
-    @Test
-    void getAttemptDetails_shouldReturnOk() {
+        @Test
+        void getAttemptDetails_shouldReturnGradedAnswers() {
 
-        authenticateTrainer();
+                authenticateTrainer();
 
-        when(resultService.getAttemptDetails(
-                trainerId, attemptId))
-                .thenReturn(attemptDetails);
+                when(resultService.getAttemptDetails(
+                                trainerId, attemptId))
+                                .thenReturn(attemptDetails);
 
-        var response =
-                controller.getAttemptDetails(attemptId);
+                var response = controller.getAttemptDetails(attemptId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(attemptDetails, response.getBody());
-    }
+                assertNotNull(response.getBody());
 
-    @Test
-    void getAttemptDetails_shouldSupportAdminViewerId() {
+                assertEquals(
+                                learnerId,
+                                response.getBody().attempt().learnerId());
 
-        when(currentUser.id()).thenReturn(adminId);
+                assertEquals(2, response.getBody().answers().size());
 
-        when(resultService.getAttemptDetails(
-                adminId, attemptId))
-                .thenReturn(attemptDetails);
+                assertEquals(
+                                7,
+                                response.getBody().answers()
+                                                .getFirst().awardedPoints());
 
-        var response =
-                controller.getAttemptDetails(attemptId);
+                assertEquals(
+                                0,
+                                response.getBody().answers()
+                                                .getLast().awardedPoints());
+        }
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertEquals(attemptDetails, response.getBody());
+        @Test
+        void getAttemptDetails_shouldRejectMissingAttempt() {
 
-        verify(resultService)
-                .getAttemptDetails(adminId, attemptId);
-    }
+                authenticateTrainer();
 
-    @Test
-    void getAttemptDetails_shouldReturnGradedAnswers() {
+                when(resultService.getAttemptDetails(
+                                trainerId, attemptId))
+                                .thenThrow(new AssessmentAttemptNotFoundException(
+                                                "Assessment attempt not found."));
 
-        authenticateTrainer();
+                assertThrows(
+                                AssessmentAttemptNotFoundException.class,
+                                () -> controller.getAttemptDetails(attemptId));
+        }
 
-        when(resultService.getAttemptDetails(
-                trainerId, attemptId))
-                .thenReturn(attemptDetails);
+        @Test
+        void getAttemptDetails_shouldRejectUnauthorizedViewer() {
 
-        var response =
-                controller.getAttemptDetails(attemptId);
+                authenticateTrainer();
 
-        assertNotNull(response.getBody());
+                when(resultService.getAttemptDetails(
+                                trainerId, attemptId))
+                                .thenThrow(new AccessDeniedException(
+                                                "Course result access denied."));
 
-        assertEquals(
-                learnerId,
-                response.getBody().attempt().learnerId());
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> controller.getAttemptDetails(attemptId));
+        }
 
-        assertEquals(2, response.getBody().answers().size());
+        @Test
+        void getAttemptDetails_shouldRejectUnauthenticatedRequest() {
 
-        assertEquals(
-                7,
-                response.getBody().answers()
-                        .getFirst().awardedPoints());
+                denyAuthentication();
 
-        assertEquals(
-                0,
-                response.getBody().answers()
-                        .getLast().awardedPoints());
-    }
+                assertThrows(
+                                AuthenticationCredentialsNotFoundException.class,
+                                () -> controller.getAttemptDetails(attemptId));
 
-    @Test
-    void getAttemptDetails_shouldRejectMissingAttempt() {
+                verifyNoInteractions(resultService);
+        }
 
-        authenticateTrainer();
+        private void authenticateTrainer() {
 
-        when(resultService.getAttemptDetails(
-                trainerId, attemptId))
-                .thenThrow(new AssessmentAttemptNotFoundException(
-                        "Assessment attempt not found."));
+                when(currentUser.id()).thenReturn(trainerId);
+        }
 
-        assertThrows(
-                AssessmentAttemptNotFoundException.class,
-                () -> controller.getAttemptDetails(attemptId));
-    }
+        private void denyAuthentication() {
 
-    @Test
-    void getAttemptDetails_shouldRejectUnauthorizedViewer() {
-
-        authenticateTrainer();
-
-        when(resultService.getAttemptDetails(
-                trainerId, attemptId))
-                .thenThrow(new AccessDeniedException(
-                        "Course result access denied."));
-
-        assertThrows(
-                AccessDeniedException.class,
-                () -> controller.getAttemptDetails(attemptId));
-    }
-
-    @Test
-    void getAttemptDetails_shouldRejectUnauthenticatedRequest() {
-
-        denyAuthentication();
-
-        assertThrows(
-                AuthenticationCredentialsNotFoundException.class,
-                () -> controller.getAttemptDetails(attemptId));
-
-        verifyNoInteractions(resultService);
-    }
-
-    private void authenticateTrainer() {
-
-        when(currentUser.id()).thenReturn(trainerId);
-    }
-
-    private void denyAuthentication() {
-
-        when(currentUser.id())
-                .thenThrow(
-                        new AuthenticationCredentialsNotFoundException(
-                                "No authenticated user"));
-    }
+                when(currentUser.id())
+                                .thenThrow(
+                                                new AuthenticationCredentialsNotFoundException(
+                                                                "No authenticated user"));
+        }
 }

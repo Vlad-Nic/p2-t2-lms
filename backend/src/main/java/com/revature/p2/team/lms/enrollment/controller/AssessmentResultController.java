@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment.controller;
 
 import com.revature.p2.team.lms.common.security.CurrentUser;
@@ -23,56 +22,49 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
 public class AssessmentResultController {
 
-    private final AssessmentResultService resultService;
-    private final CurrentUser currentUser;
+        private final AssessmentResultService resultService;
+        private final CurrentUser currentUser;
 
-    public AssessmentResultController(
-            AssessmentResultService resultService,
-            CurrentUser currentUser) {
+        public AssessmentResultController(
+                        AssessmentResultService resultService,
+                        CurrentUser currentUser) {
 
-        this.resultService = resultService;
-        this.currentUser = currentUser;
-    }
+                this.resultService = resultService;
+                this.currentUser = currentUser;
+        }
 
-    @GetMapping("/assessments/{assessmentId}/results")
-    public ResponseEntity<List<AssessmentAttemptResponse>>
-            getAssessmentResults(
-                    @PathVariable Long assessmentId) {
+        @GetMapping("/assessments/{assessmentId}/results")
+        public ResponseEntity<List<AssessmentAttemptResponse>> getAssessmentResults(
+                        @PathVariable Long assessmentId) {
 
-        List<AssessmentAttemptResponse> response =
-                resultService.getAssessmentResults(
-                        currentUser.id(),
-                        assessmentId);
+                List<AssessmentAttemptResponse> response = resultService.getAssessmentResults(
+                                currentUser.id(),
+                                assessmentId);
 
-        return ResponseEntity.ok(response);
-    }
+                return ResponseEntity.ok(response);
+        }
 
-    @GetMapping(
-            "/assessments/{assessmentId}/results/learners/{learnerId}")
-    public ResponseEntity<List<AssessmentAttemptResponse>>
-            getLearnerAssessmentResults(
-                    @PathVariable Long assessmentId,
-                    @PathVariable Long learnerId) {
+        @GetMapping("/assessments/{assessmentId}/results/learners/{learnerId}")
+        public ResponseEntity<List<AssessmentAttemptResponse>> getLearnerAssessmentResults(
+                        @PathVariable Long assessmentId,
+                        @PathVariable Long learnerId) {
 
-        List<AssessmentAttemptResponse> response =
-                resultService.getLearnerAssessmentResults(
-                        currentUser.id(),
-                        assessmentId,
-                        learnerId);
+                List<AssessmentAttemptResponse> response = resultService.getLearnerAssessmentResults(
+                                currentUser.id(),
+                                assessmentId,
+                                learnerId);
 
-        return ResponseEntity.ok(response);
-    }
+                return ResponseEntity.ok(response);
+        }
 
-    @GetMapping("/results/{attemptId}")
-    public ResponseEntity<AssessmentAttemptDetailResponse>
-            getAttemptDetails(
-                    @PathVariable Long attemptId) {
+        @GetMapping("/results/{attemptId}")
+        public ResponseEntity<AssessmentAttemptDetailResponse> getAttemptDetails(
+                        @PathVariable Long attemptId) {
 
-        AssessmentAttemptDetailResponse response =
-                resultService.getAttemptDetails(
-                        currentUser.id(),
-                        attemptId);
+                AssessmentAttemptDetailResponse response = resultService.getAttemptDetails(
+                                currentUser.id(),
+                                attemptId);
 
-        return ResponseEntity.ok(response);
-    }
+                return ResponseEntity.ok(response);
+        }
 }

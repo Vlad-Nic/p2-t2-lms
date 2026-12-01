@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment.controller;
 
 import com.revature.p2.team.lms.common.security.CurrentUser;
@@ -35,38 +34,32 @@ public class LearnerAttemptController {
     }
 
     @GetMapping("/attempts")
-    public ResponseEntity<List<AssessmentAttemptResponse>>
-            getLearnerAttempts() {
+    public ResponseEntity<List<AssessmentAttemptResponse>> getLearnerAttempts() {
 
-        List<AssessmentAttemptResponse> response =
-                learnerAttemptService.getLearnerAttempts(
-                        currentUser.id());
+        List<AssessmentAttemptResponse> response = learnerAttemptService.getLearnerAttempts(
+                currentUser.id());
 
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/assessments/{assessmentId}/attempts")
-    public ResponseEntity<List<AssessmentAttemptResponse>>
-            getAssessmentAttempts(
-                    @PathVariable Long assessmentId) {
+    public ResponseEntity<List<AssessmentAttemptResponse>> getAssessmentAttempts(
+            @PathVariable Long assessmentId) {
 
-        List<AssessmentAttemptResponse> response =
-                learnerAttemptService.getAssessmentAttempts(
-                        currentUser.id(),
-                        assessmentId);
+        List<AssessmentAttemptResponse> response = learnerAttemptService.getAssessmentAttempts(
+                currentUser.id(),
+                assessmentId);
 
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/attempts/{attemptId}")
-    public ResponseEntity<AssessmentAttemptDetailResponse>
-            getAttemptDetails(
-                    @PathVariable Long attemptId) {
+    public ResponseEntity<AssessmentAttemptDetailResponse> getAttemptDetails(
+            @PathVariable Long attemptId) {
 
-        AssessmentAttemptDetailResponse response =
-                learnerAttemptService.getAttemptDetails(
-                        currentUser.id(),
-                        attemptId);
+        AssessmentAttemptDetailResponse response = learnerAttemptService.getAttemptDetails(
+                currentUser.id(),
+                attemptId);
 
         return ResponseEntity.ok(response);
     }

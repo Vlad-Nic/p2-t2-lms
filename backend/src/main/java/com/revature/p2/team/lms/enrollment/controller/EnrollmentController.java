@@ -28,7 +28,7 @@ public class EnrollmentController {
         this.currentUser = currentUser;
     }
 
-    @PostMapping("/courses/{courseId}/enrolments")
+    @PostMapping("/courses/{courseId}/enrollments")
     public ResponseEntity<EnrollmentResponse> enroll(
             @PathVariable Long courseId) {
 
@@ -42,7 +42,7 @@ public class EnrollmentController {
                 .body(EnrollmentResponse.from(enrollment));
     }
 
-    @GetMapping("/enrolments")
+    @GetMapping("/enrollments")
     public ResponseEntity<List<EnrollmentResponse>>
             getLearnerEnrollments() {
 
@@ -58,7 +58,7 @@ public class EnrollmentController {
         return ResponseEntity.ok(enrollments);
     }
 
-    @GetMapping("/enrolments/{enrollmentId}")
+    @GetMapping("/enrollments/{enrollmentId}")
     public ResponseEntity<EnrollmentResponse> getEnrollment(
             @PathVariable Long enrollmentId) {
 
@@ -71,7 +71,7 @@ public class EnrollmentController {
                 EnrollmentResponse.from(enrollment));
     }
 
-    @DeleteMapping("/enrolments/{enrollmentId}")
+    @DeleteMapping("/enrollments/{enrollmentId}")
     public ResponseEntity<Void> deleteEnrollment(
             @PathVariable Long enrollmentId) {
 
