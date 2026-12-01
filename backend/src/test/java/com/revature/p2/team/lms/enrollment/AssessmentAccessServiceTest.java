@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.enrollment;
 import com.revature.p2.team.lms.common.security.RoleName;
 import com.revature.p2.team.lms.enrollment.service.AssessmentAccessService;
 import com.revature.p2.team.lms.identity.service.IdentityService;
+import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,123 +20,222 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AssessmentAccessServiceTest {
 
-    @Mock
-    private IdentityService identityService;
+        @Mock
+        private IdentityService identityService;
 
-    @InjectMocks
-    private AssessmentAccessService accessService;
+        @Mock
+        private EnrollmentService enrollmentService;
 
-    private final Long trainerId = 10L;
-    private final Long learnerId = 20L;
-    private final Long courseId = 100L;
+        @InjectMocks
+        private AssessmentAccessService accessService;
 
-    @Test
-    void requireActiveTrainer_shouldAcceptActiveTrainer() {
+        private final Long trainerId = 10L;
+        private final Long learnerId = 20L;
+        private final Long courseId = 100L;
 
-        when(identityService.isActiveUserWithRole(
-                trainerId, RoleName.TRAINER))
-                .thenReturn(true);
+        @Test
+        void requireActiveTrainer_shouldAcceptActiveTrainer() {
 
-        assertDoesNotThrow(
-                () -> accessService.requireActiveTrainer(trainerId));
+                when(identityService.isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER))
+                                .thenReturn(true);
 
-        verify(identityService).isActiveUserWithRole(
-                trainerId, RoleName.TRAINER);
-    }
+                assertDoesNotThrow(
+                                () -> accessService.requireActiveTrainer(trainerId));
 
-    @Test
-    void requireActiveTrainer_shouldRejectMissingTrainerId() {
+                verify(identityService).isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER);
+        }
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireActiveTrainer(null));
+        @Test
+        void requireActiveTrainer_shouldRejectMissingTrainerId() {
 
-        verifyNoInteractions(identityService);
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveTrainer(null));
 
-    @Test
-    void requireActiveTrainer_shouldRejectInactiveTrainer() {
+                verifyNoInteractions(identityService);
+        }
 
-        when(identityService.isActiveUserWithRole(
-                trainerId, RoleName.TRAINER))
-                .thenReturn(false);
+        @Test
+        void requireActiveTrainer_shouldRejectInactiveTrainer() {
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireActiveTrainer(trainerId));
-    }
+                when(identityService.isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER))
+                                .thenReturn(false);
 
-    @Test
-    void requireActiveTrainer_shouldRejectUserWithoutTrainerRole() {
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveTrainer(trainerId));
+        }
 
-        when(identityService.isActiveUserWithRole(
-                learnerId, RoleName.TRAINER))
-                .thenReturn(false);
+        @Test
+        void requireActiveTrainer_shouldRejectUserWithoutTrainerRole() {
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireActiveTrainer(learnerId));
-    }
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.TRAINER))
+                                .thenReturn(false);
 
-    @Test
-    void requireActiveTrainer_shouldRejectNonexistentUser() {
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveTrainer(learnerId));
+        }
 
-        Long nonexistentUserId = 999L;
+        @Test
+        void requireActiveTrainer_shouldRejectNonexistentUser() {
 
-        when(identityService.isActiveUserWithRole(
-                nonexistentUserId, RoleName.TRAINER))
-                .thenReturn(false);
+                Long nonexistentUserId = 999L;
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireActiveTrainer(
-                        nonexistentUserId));
-    }
+                when(identityService.isActiveUserWithRole(
+                                nonexistentUserId, RoleName.TRAINER))
+                                .thenReturn(false);
 
-    @Test
-    void requireCourseManagementAccess_shouldRejectMissingTrainer() {
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveTrainer(
+                                                nonexistentUserId));
+        }
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireCourseManagementAccess(
-                        null, courseId));
+        @Test
+        void requireCourseManagementAccess_shouldRejectMissingTrainer() {
 
-        verifyNoInteractions(identityService);
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireCourseManagementAccess(
+                                                null, courseId));
 
-    @Test
-    void requireCourseManagementAccess_shouldRejectInactiveTrainer() {
+                verifyNoInteractions(identityService);
+        }
 
-        when(identityService.isActiveUserWithRole(
-                trainerId, RoleName.TRAINER))
-                .thenReturn(false);
+        @Test
+        void requireCourseManagementAccess_shouldRejectInactiveTrainer() {
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireCourseManagementAccess(
-                        trainerId, courseId));
+                when(identityService.isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER))
+                                .thenReturn(false);
 
-        verify(identityService).isActiveUserWithRole(
-                trainerId, RoleName.TRAINER);
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireCourseManagementAccess(
+                                                trainerId, courseId));
 
-    @Test
-    void requireCourseManagementAccess_shouldDenyUnverifiedAccess() {
+                verify(identityService).isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER);
+        }
 
-        when(identityService.isActiveUserWithRole(
-                trainerId, RoleName.TRAINER))
-                .thenReturn(true);
+        @Test
+        void requireCourseManagementAccess_shouldDenyUnverifiedAccess() {
 
-        AccessDeniedException exception = assertThrows(
-                AccessDeniedException.class,
-                () -> accessService.requireCourseManagementAccess(
-                        trainerId, courseId));
+                when(identityService.isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER))
+                                .thenReturn(true);
 
-        assertEquals(
-                "Course management access has not been established.",
-                exception.getMessage());
+                AccessDeniedException exception = assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireCourseManagementAccess(
+                                                trainerId, courseId));
 
-        verify(identityService).isActiveUserWithRole(
-                trainerId, RoleName.TRAINER);
-    }
+                assertEquals(
+                                "Course management access has not been established.",
+                                exception.getMessage());
+
+                verify(identityService).isActiveUserWithRole(
+                                trainerId, RoleName.TRAINER);
+        }
+
+        @Test
+        void requireActiveLearner_shouldAcceptActiveLearner() {
+
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.LEARNER))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(
+                                () -> accessService.requireActiveLearner(learnerId));
+        }
+
+        @Test
+        void requireActiveLearner_shouldRejectMissingLearnerId() {
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveLearner(null));
+
+                verifyNoInteractions(identityService);
+        }
+
+        @Test
+        void requireActiveLearner_shouldRejectInactiveLearner() {
+
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.LEARNER))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveLearner(learnerId));
+        }
+
+        @Test
+        void requireActiveLearner_shouldRejectUserWithoutLearnerRole() {
+
+                when(identityService.isActiveUserWithRole(
+                                trainerId, RoleName.LEARNER))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireActiveLearner(trainerId));
+        }
+
+        @Test
+        void requireLearnerCourseAccess_shouldAcceptEnrolledLearner() {
+
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.LEARNER))
+                                .thenReturn(true);
+
+                when(enrollmentService.isLearnerEnrolled(
+                                learnerId, courseId))
+                                .thenReturn(true);
+
+                assertDoesNotThrow(
+                                () -> accessService.requireLearnerCourseAccess(
+                                                learnerId, courseId));
+
+                verify(enrollmentService).isLearnerEnrolled(
+                                learnerId, courseId);
+        }
+
+        @Test
+        void requireLearnerCourseAccess_shouldRejectUnenrolledLearner() {
+
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.LEARNER))
+                                .thenReturn(true);
+
+                when(enrollmentService.isLearnerEnrolled(
+                                learnerId, courseId))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireLearnerCourseAccess(
+                                                learnerId, courseId));
+        }
+
+        @Test
+        void requireLearnerCourseAccess_shouldRejectInactiveLearner() {
+
+                when(identityService.isActiveUserWithRole(
+                                learnerId, RoleName.LEARNER))
+                                .thenReturn(false);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> accessService.requireLearnerCourseAccess(
+                                                learnerId, courseId));
+
+                verifyNoInteractions(enrollmentService);
+        }
 }

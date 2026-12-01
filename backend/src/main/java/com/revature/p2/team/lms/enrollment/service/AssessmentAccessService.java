@@ -10,11 +10,14 @@ import org.springframework.stereotype.Service;
 public class AssessmentAccessService {
 
     private final IdentityService identityService;
+    private final EnrollmentService enrollmentService;
 
     public AssessmentAccessService(
-            IdentityService identityService) {
+            IdentityService identityService,
+            EnrollmentService enrollmentService) {
 
         this.identityService = identityService;
+        this.enrollmentService = enrollmentService;
     }
 
     public void requireActiveTrainer(Long trainerId) {
@@ -44,5 +47,35 @@ public class AssessmentAccessService {
 
         throw new AccessDeniedException(
                 "Course management access has not been established.");
+    }
+
+    public void requireActiveLearner(Long learnerId) {
+
+        if (learnerId == null) {
+
+            throw new AccessDeniedException(
+                    "Authenticated learner is required.");
+        }
+
+        if (!identityService.isActiveUserWithRole(
+                learnerId, RoleName.LEARNER)) {
+
+            throw new AccessDeniedException(
+                    "An active learner account is required.");
+        }
+    }
+
+    public void requireLearnerCourseAccess(
+            Long learnerId,
+            Long courseId) {
+
+        requireActiveLearner(learnerId);
+
+        if (!enrollmentService.isLearnerEnrolled(
+                learnerId, courseId)) {
+
+            throw new AccessDeniedException(
+                    "An active course enrollment is required.");
+        }
     }
 }
