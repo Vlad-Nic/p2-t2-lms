@@ -1,16 +1,13 @@
 package com.revature.p2.team.lms.enrollment.controller;
 
+import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.enrollment.dto.EnrollmentResponse;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,19 +18,21 @@ import java.util.List;
 public class EnrollmentController {
 
     private final EnrollmentService enrollmentService;
+    private final CurrentUser currentUser;
 
     public EnrollmentController(
-            EnrollmentService enrollmentService) {
+            EnrollmentService enrollmentService,
+            CurrentUser currentUser) {
 
         this.enrollmentService = enrollmentService;
+        this.currentUser = currentUser;
     }
 
     @PostMapping("/courses/{courseId}/enrolments")
     public ResponseEntity<EnrollmentResponse> enroll(
-            @PathVariable Long courseId,
-            @AuthenticationPrincipal Long learnerId) {
+            @PathVariable Long courseId) {
 
-        requireLearnerId(learnerId);
+        Long learnerId = currentUser.id();
 
         Enrollment enrollment =
                 enrollmentService.enroll(learnerId, courseId);
@@ -45,10 +44,9 @@ public class EnrollmentController {
 
     @GetMapping("/enrolments")
     public ResponseEntity<List<EnrollmentResponse>>
-            getLearnerEnrollments(
-                    @AuthenticationPrincipal Long learnerId) {
+            getLearnerEnrollments() {
 
-        requireLearnerId(learnerId);
+        Long learnerId = currentUser.id();
 
         List<EnrollmentResponse> enrollments =
                 enrollmentService
@@ -62,10 +60,9 @@ public class EnrollmentController {
 
     @GetMapping("/enrolments/{enrollmentId}")
     public ResponseEntity<EnrollmentResponse> getEnrollment(
-            @PathVariable Long enrollmentId,
-            @AuthenticationPrincipal Long learnerId) {
+            @PathVariable Long enrollmentId) {
 
-        requireLearnerId(learnerId);
+        Long learnerId = currentUser.id();
 
         Enrollment enrollment =
                 enrollmentService.getEnrollment(enrollmentId, learnerId);
@@ -76,21 +73,12 @@ public class EnrollmentController {
 
     @DeleteMapping("/enrolments/{enrollmentId}")
     public ResponseEntity<Void> deleteEnrollment(
-            @PathVariable Long enrollmentId,
-            @AuthenticationPrincipal Long learnerId) {
+            @PathVariable Long enrollmentId) {
 
-        requireLearnerId(learnerId);
+        Long learnerId = currentUser.id();
 
         enrollmentService.softDeleteEnrollment(enrollmentId, learnerId);
 
         return ResponseEntity.noContent().build();
-    }
-
-    private void requireLearnerId(Long learnerId) {
-
-        if (learnerId == null) {
-            throw new AccessDeniedException(
-                    "Authenticated learner identity is required.");
-        }
     }
 }

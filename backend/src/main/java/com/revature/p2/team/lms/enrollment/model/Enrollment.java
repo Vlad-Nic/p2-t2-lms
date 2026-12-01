@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment.model;
 
 import jakarta.persistence.*;
@@ -6,19 +5,16 @@ import java.time.LocalDateTime;
 
 import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 @Entity
-@Table(
-    name = "enrollment",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_enrollment_learner_course",
-            columnNames = {
+@Table(name = "enrollment", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_enrollment_learner_course", columnNames = {
                 "learner_id",
                 "course_id"
-            }
-        )
-    }
-)
+        })
+})
 public class Enrollment {
 
     @Id
@@ -32,9 +28,9 @@ public class Enrollment {
     private Long courseId;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
-    private EnrollmentStatus status =
-            EnrollmentStatus.ACTIVE;
+    private EnrollmentStatus status = EnrollmentStatus.ACTIVE;
 
     @Column(name = "enrolled_at", nullable = false)
     private LocalDateTime enrolledAt;
@@ -42,19 +38,16 @@ public class Enrollment {
     @Column(name = "is_active", nullable = false)
     private boolean isActive = true;
 
-    @Column(name = "created_at", nullable = false,
-            updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "created_by", nullable = false,
-            updatable = false, length = 100)
+    @Column(name = "created_by", nullable = false, updatable = false, length = 100)
     private String createdBy = "system";
 
     @Column(name = "modified_at", nullable = false)
     private LocalDateTime modifiedAt;
 
-    @Column(name = "modified_by", nullable = false,
-            length = 100)
+    @Column(name = "modified_by", nullable = false, length = 100)
     private String modifiedBy = "system";
 
     protected Enrollment() {

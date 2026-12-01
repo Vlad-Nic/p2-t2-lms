@@ -1,5 +1,6 @@
 package com.revature.p2.team.lms.enrollment;
 
+import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.repository.EnrollmentRepository;
 import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
@@ -21,6 +22,8 @@ import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.http.HttpStatus;
 
 @ExtendWith(MockitoExtension.class)
 class EnrollmentServiceTest {
@@ -75,12 +78,13 @@ class EnrollmentServiceTest {
                                 DuplicateEnrollmentException.class,
                                 () -> enrollmentService.enroll(learnerId, courseId));
 
-                assertEquals(
-                                "Learner is already enrolled in this course.",
-                                exception.getMessage());
+                assertEquals("Learner is already enrolled in this course.", exception.getMessage());
+                assertEquals("ALREADY_ENROLLED", exception.getCode());
+                assertEquals(HttpStatus.CONFLICT, exception.getStatus());
 
                 verify(enrollmentRepository, never())
                                 .save(any(Enrollment.class));
+
         }
 
         @Test
@@ -151,8 +155,7 @@ class EnrollmentServiceTest {
                                 .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
                                 .thenReturn(Optional.of(enrollment));
 
-                assertTrue(
-                                enrollmentService.isLearnerEnrolled(learnerId, courseId));
+                assertTrue(enrollmentService.isLearnerEnrolled(learnerId, courseId));
         }
 
         @Test
@@ -162,8 +165,7 @@ class EnrollmentServiceTest {
                                 .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
                                 .thenReturn(Optional.empty());
 
-                assertFalse(
-                                enrollmentService.isLearnerEnrolled(learnerId, courseId));
+                assertFalse(enrollmentService.isLearnerEnrolled(learnerId, courseId));
         }
 
         @Test
@@ -185,9 +187,13 @@ class EnrollmentServiceTest {
                 when(enrollmentRepository.findById(1L))
                                 .thenReturn(Optional.empty());
 
-                assertThrows(
-                                IllegalArgumentException.class,
+                NotFoundException exception = assertThrows(
+                                NotFoundException.class,
                                 () -> enrollmentService.getEnrollment(1L, learnerId));
+
+                assertEquals("Enrollment not found", exception.getMessage());
+                assertEquals("NOT_FOUND", exception.getCode());
+                assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         }
 
         @Test
@@ -214,9 +220,7 @@ class EnrollmentServiceTest {
                 enrollmentService.softDeleteEnrollment(1L, learnerId);
 
                 assertFalse(enrollment.isActive());
-                assertEquals(
-                                EnrollmentStatus.CANCELLED,
-                                enrollment.getStatus());
+                assertEquals(EnrollmentStatus.CANCELLED, enrollment.getStatus());
 
                 verify(enrollmentRepository).save(enrollment);
         }
@@ -227,9 +231,12 @@ class EnrollmentServiceTest {
                 when(enrollmentRepository.findById(1L))
                                 .thenReturn(Optional.empty());
 
-                assertThrows(
-                                IllegalArgumentException.class,
+                NotFoundException exception = assertThrows(
+                                NotFoundException.class,
                                 () -> enrollmentService.softDeleteEnrollment(1L, learnerId));
+
+                assertEquals("Enrollment not found", exception.getMessage());
+                assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
 
                 verify(enrollmentRepository, never())
                                 .save(any(Enrollment.class));
@@ -248,9 +255,7 @@ class EnrollmentServiceTest {
                                 () -> enrollmentService.softDeleteEnrollment(1L, learnerId));
 
                 assertTrue(enrollment.isActive());
-                assertEquals(
-                                EnrollmentStatus.ACTIVE,
-                                enrollment.getStatus());
+                assertEquals(EnrollmentStatus.ACTIVE, enrollment.getStatus());
 
                 verify(enrollmentRepository, never())
                                 .save(any(Enrollment.class));
