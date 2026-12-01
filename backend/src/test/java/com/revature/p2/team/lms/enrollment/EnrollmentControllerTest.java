@@ -1,5 +1,6 @@
 package com.revature.p2.team.lms.enrollment;
 
+import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.enrollment.controller.EnrollmentController;
 import com.revature.p2.team.lms.enrollment.dto.EnrollmentResponse;
 import com.revature.p2.team.lms.enrollment.exception.DuplicateEnrollmentException;
@@ -17,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 
 import java.util.List;
 
@@ -28,6 +30,9 @@ class EnrollmentControllerTest {
 
     @Mock
     private EnrollmentService enrollmentService;
+
+    @Mock
+    private CurrentUser currentUser;
 
     @InjectMocks
     private EnrollmentController enrollmentController;
@@ -49,82 +54,65 @@ class EnrollmentControllerTest {
     @Test
     void enroll_shouldReturnCreated() {
 
-        when(enrollmentService.enroll(
-                learnerId, courseId))
+        when(currentUser.id()).thenReturn(learnerId);
+
+        when(enrollmentService.enroll(learnerId, courseId))
                 .thenReturn(enrollment);
 
         ResponseEntity<EnrollmentResponse> response =
-                enrollmentController.enroll(courseId, learnerId);
+                enrollmentController.enroll(courseId);
 
-        assertEquals(
-                HttpStatus.CREATED,
-                response.getStatusCode());
-
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
+        assertEquals(learnerId, response.getBody().learnerId());
+        assertEquals(courseId, response.getBody().courseId());
 
-        assertEquals(
-                learnerId,
-                response.getBody().learnerId());
-
-        assertEquals(
-                courseId,
-                response.getBody().courseId());
-
-        verify(enrollmentService)
-                .enroll(learnerId, courseId);
+        verify(enrollmentService).enroll(learnerId, courseId);
     }
 
     @Test
     void enroll_shouldPropagateDuplicateException() {
 
+        when(currentUser.id()).thenReturn(learnerId);
+
         when(enrollmentService.enroll(learnerId, courseId))
-                .thenThrow(
-                        new DuplicateEnrollmentException(
-                                "Learner is already enrolled."));
+                .thenThrow(new DuplicateEnrollmentException(
+                        "Learner is already enrolled."));
 
         assertThrows(
                 DuplicateEnrollmentException.class,
-                () -> enrollmentController.enroll(courseId, learnerId));
+                () -> enrollmentController.enroll(courseId));
     }
 
     @Test
     void getLearnerEnrollments_shouldReturnOk() {
 
-        when(enrollmentService
-                .getLearnerEnrollments(learnerId))
+        when(currentUser.id()).thenReturn(learnerId);
+
+        when(enrollmentService.getLearnerEnrollments(learnerId))
                 .thenReturn(List.of(enrollment));
 
         ResponseEntity<List<EnrollmentResponse>> response =
-                enrollmentController
-                        .getLearnerEnrollments(learnerId);
+                enrollmentController.getLearnerEnrollments();
 
-        assertEquals(
-                HttpStatus.OK,
-                response.getStatusCode());
-
+        assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertEquals(1, response.getBody().size());
-
-        assertEquals(
-                courseId,
-                response.getBody().get(0).courseId());
+        assertEquals(courseId, response.getBody().get(0).courseId());
     }
 
     @Test
     void getLearnerEnrollments_shouldReturnEmptyList() {
 
-        when(enrollmentService
-                .getLearnerEnrollments(learnerId))
+        when(currentUser.id()).thenReturn(learnerId);
+
+        when(enrollmentService.getLearnerEnrollments(learnerId))
                 .thenReturn(List.of());
 
         ResponseEntity<List<EnrollmentResponse>> response =
-                enrollmentController
-                        .getLearnerEnrollments(learnerId);
+                enrollmentController.getLearnerEnrollments();
 
-        assertEquals(
-                HttpStatus.OK,
-                response.getStatusCode());
-
+        assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         assertTrue(response.getBody().isEmpty());
     }
@@ -132,56 +120,56 @@ class EnrollmentControllerTest {
     @Test
     void getEnrollment_shouldReturnOk() {
 
+        when(currentUser.id()).thenReturn(learnerId);
+
         when(enrollmentService.getEnrollment(enrollmentId, learnerId))
                 .thenReturn(enrollment);
 
         ResponseEntity<EnrollmentResponse> response =
-                enrollmentController.getEnrollment(enrollmentId, learnerId);
+                enrollmentController.getEnrollment(enrollmentId);
 
-        assertEquals(
-                HttpStatus.OK,
-                response.getStatusCode());
-
+        assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
-
-        assertEquals(
-                learnerId,
-                response.getBody().learnerId());
+        assertEquals(learnerId, response.getBody().learnerId());
     }
 
     @Test
     void getEnrollment_shouldPropagateAccessDenied() {
 
+        when(currentUser.id()).thenReturn(learnerId);
+
         when(enrollmentService.getEnrollment(enrollmentId, learnerId))
-                .thenThrow(
-                        new AccessDeniedException(
-                                "Access denied."));
+                .thenThrow(new AccessDeniedException("Access denied."));
 
         assertThrows(
                 AccessDeniedException.class,
-                () -> enrollmentController.getEnrollment(enrollmentId, learnerId));
+                () -> enrollmentController.getEnrollment(enrollmentId));
     }
 
     @Test
     void deleteEnrollment_shouldReturnNoContent() {
 
-        ResponseEntity<Void> response =
-                enrollmentController.deleteEnrollment(enrollmentId, learnerId);
+        when(currentUser.id()).thenReturn(learnerId);
 
-        assertEquals(
-                HttpStatus.NO_CONTENT,
-                response.getStatusCode());
+        ResponseEntity<Void> response =
+                enrollmentController.deleteEnrollment(enrollmentId);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
 
         verify(enrollmentService)
                 .softDeleteEnrollment(enrollmentId, learnerId);
     }
 
     @Test
-    void enroll_shouldDenyAccess_whenIdentityMissing() {
+    void enroll_shouldThrowAuthenticationException_whenIdentityMissing() {
+
+        when(currentUser.id())
+                .thenThrow(new AuthenticationCredentialsNotFoundException(
+                        "No authenticated user"));
 
         assertThrows(
-                AccessDeniedException.class,
-                () -> enrollmentController.enroll(courseId, null));
+                AuthenticationCredentialsNotFoundException.class,
+                () -> enrollmentController.enroll(courseId));
 
         verifyNoInteractions(enrollmentService);
     }

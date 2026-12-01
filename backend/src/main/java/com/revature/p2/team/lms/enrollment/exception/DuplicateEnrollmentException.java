@@ -1,8 +1,10 @@
 package com.revature.p2.team.lms.enrollment.exception;
 
-public class DuplicateEnrollmentException extends RuntimeException {
+import com.revature.p2.team.lms.common.exceptions.ConflictException;
+
+public class DuplicateEnrollmentException extends ConflictException {
 
     public DuplicateEnrollmentException(String message) {
-        super(message);
+        super("ALREADY_ENROLLED", message);
     }
 }

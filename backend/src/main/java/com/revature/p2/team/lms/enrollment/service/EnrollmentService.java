@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.enrollment.service;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.repository.EnrollmentRepository;
 import com.revature.p2.team.lms.enrollment.exception.DuplicateEnrollmentException;
+import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 
 import org.springframework.stereotype.Service;
@@ -63,11 +64,12 @@ public class EnrollmentService {
         }
 
         @Transactional(readOnly = true)
-        public Enrollment getEnrollment(Long enrollmentId, Long learnerId) {
+        public Enrollment getEnrollment(
+                        Long enrollmentId, Long learnerId) {
 
                 Enrollment enrollment = enrollmentRepository
                                 .findById(enrollmentId)
-                                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found."));
+                                .orElseThrow(() -> new NotFoundException("Enrollment not found"));
 
                 if (!enrollment.getLearnerId().equals(learnerId)) {
                         throw new AccessDeniedException("You do not own this enrollment.");
