@@ -341,4 +341,56 @@ class EnrollmentServiceTest {
                 verifyNoInteractions(identityService);
                 verifyNoInteractions(enrollmentRepository);
         }
+
+        @Test
+        void requireActiveEnrollment_shouldReturnActiveEnrollment() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(
+                                                learnerId, courseId))
+                                .thenReturn(Optional.of(enrollment));
+
+                Enrollment result = enrollmentService.requireActiveEnrollment(
+                                learnerId, courseId);
+
+                assertSame(enrollment, result);
+
+                verify(enrollmentRepository)
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(
+                                                learnerId, courseId);
+        }
+
+        @Test
+        void requireActiveEnrollment_shouldRejectMissingEnrollment() {
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(
+                                                learnerId, courseId))
+                                .thenReturn(Optional.empty());
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> enrollmentService.requireActiveEnrollment(
+                                                learnerId, courseId));
+        }
+
+        @Test
+        void requireActiveEnrollment_shouldRejectCancelledEnrollment() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                enrollment.setStatus(EnrollmentStatus.CANCELLED);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(
+                                                learnerId, courseId))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> enrollmentService.requireActiveEnrollment(
+                                                learnerId, courseId));
+        }
 }

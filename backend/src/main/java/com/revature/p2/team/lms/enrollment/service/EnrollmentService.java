@@ -34,7 +34,8 @@ public class EnrollmentService {
 
                 requireActiveLearner(learnerId);
 
-                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId, courseId);
+                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId,
+                                courseId);
 
                 if (existingEnrollment.isPresent()) {
 
@@ -81,6 +82,23 @@ public class EnrollmentService {
 
                 if (!enrollment.getLearnerId().equals(learnerId)) {
                         throw new AccessDeniedException("You do not own this enrollment.");
+                }
+
+                return enrollment;
+        }
+
+        @Transactional(readOnly = true)
+        public Enrollment requireActiveEnrollment(
+                        Long learnerId,
+                        Long courseId) {
+
+                Enrollment enrollment = enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId)
+                                .orElseThrow(() -> new AccessDeniedException("An active course enrollment is required."));
+
+                if (enrollment.getStatus() == EnrollmentStatus.CANCELLED) {
+
+                        throw new AccessDeniedException("An active course enrollment is required.");
                 }
 
                 return enrollment;
