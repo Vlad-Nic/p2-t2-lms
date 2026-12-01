@@ -11,3 +11,9 @@ spring:
 
   flyway:
     enabled: true
+
+lms:
+  security:
+    jwt:
+      secret: test-only-secret-not-used-anywhere-else-0123456789
+      expiry: 15m
