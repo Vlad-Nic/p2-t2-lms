@@ -1,9 +1,11 @@
 package com.revature.p2.team.lms.enrollment.service;
 
+import com.revature.p2.team.lms.common.security.RoleName;
+import com.revature.p2.team.lms.identity.service.IdentityService;
+import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.repository.EnrollmentRepository;
 import com.revature.p2.team.lms.enrollment.exception.DuplicateEnrollmentException;
-import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 
 import org.springframework.stereotype.Service;
@@ -17,23 +19,29 @@ import java.util.Optional;
 public class EnrollmentService {
 
         private final EnrollmentRepository enrollmentRepository;
+        private final IdentityService identityService;
 
-        public EnrollmentService(EnrollmentRepository enrollmentRepository) {
+        public EnrollmentService(
+                        EnrollmentRepository enrollmentRepository,
+                        IdentityService identityService) {
 
                 this.enrollmentRepository = enrollmentRepository;
+                this.identityService = identityService;
         }
 
         @Transactional
         public Enrollment enroll(Long learnerId, Long courseId) {
 
-                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(
-                                learnerId, courseId);
+                requireActiveLearner(learnerId);
+
+                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId, courseId);
 
                 if (existingEnrollment.isPresent()) {
 
                         Enrollment enrollment = existingEnrollment.get();
 
                         if (enrollment.isActive()) {
+
                                 throw new DuplicateEnrollmentException("Learner is already enrolled in this course.");
                         }
 
@@ -88,5 +96,18 @@ public class EnrollmentService {
                 enrollment.setStatus(EnrollmentStatus.CANCELLED);
 
                 enrollmentRepository.save(enrollment);
+        }
+
+        private void requireActiveLearner(Long learnerId) {
+
+                if (learnerId == null) {
+
+                        throw new AccessDeniedException("Authenticated learner is required.");
+                }
+
+                if (!identityService.isActiveUserWithRole(learnerId, RoleName.LEARNER)) {
+
+                        throw new AccessDeniedException("An active learner account is required.");
+                }
         }
 }

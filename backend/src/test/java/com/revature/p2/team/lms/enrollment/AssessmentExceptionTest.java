@@ -61,7 +61,7 @@ class AssessmentExceptionTest {
                         "Assessment has no questions.");
 
         assertEquals(
-                HttpStatus.UNPROCESSABLE_ENTITY,
+                HttpStatus.UNPROCESSABLE_CONTENT,
                 exception.getStatus());
 
         assertEquals(

@@ -30,453 +30,471 @@ import java.util.List;
 @Service
 public class AssessmentService {
 
-    private final AssessmentRepository assessmentRepository;
-    private final QuestionRepository questionRepository;
-    private final QuestionOptionRepository questionOptionRepository;
+        private final AssessmentRepository assessmentRepository;
+        private final QuestionRepository questionRepository;
+        private final QuestionOptionRepository questionOptionRepository;
 
-    public AssessmentService(
-            AssessmentRepository assessmentRepository,
-            QuestionRepository questionRepository,
-            QuestionOptionRepository questionOptionRepository) {
+        public AssessmentService(
+                        AssessmentRepository assessmentRepository,
+                        QuestionRepository questionRepository,
+                        QuestionOptionRepository questionOptionRepository) {
 
-        this.assessmentRepository = assessmentRepository;
-        this.questionRepository = questionRepository;
-        this.questionOptionRepository = questionOptionRepository;
-    }
-
-    @Transactional
-    public Assessment createAssessment(
-            Long courseId,
-            String title,
-            String description,
-            int passingPercentage) {
-
-        if (courseId == null || courseId <= 0) {
-            throw new InvalidAssessmentInputException(
-                    "A valid course ID is required.");
+                this.assessmentRepository = assessmentRepository;
+                this.questionRepository = questionRepository;
+                this.questionOptionRepository = questionOptionRepository;
         }
 
-        validateAssessmentDetails(title, passingPercentage);
+        @Transactional
+        public Assessment createAssessment(
+                        Long courseId,
+                        String title,
+                        String description,
+                        int passingPercentage) {
 
-        Assessment assessment = new Assessment(courseId, title.trim());
+                if (courseId == null || courseId <= 0) {
+                        throw new InvalidAssessmentInputException(
+                                        "A valid course ID is required.");
+                }
 
-        assessment.setDescription(description);
-        assessment.setPassingPercentage(passingPercentage);
+                validateAssessmentDetails(title, passingPercentage);
 
-        return assessmentRepository.save(assessment);
-    }
+                Assessment assessment = new Assessment(courseId, title.trim());
 
-    @Transactional(readOnly = true)
-    public Assessment getAssessment(Long assessmentId) {
+                assessment.setDescription(description);
+                assessment.setPassingPercentage(passingPercentage);
 
-        return assessmentRepository
-                .findByIdAndActiveTrue(assessmentId)
-                .orElseThrow(() -> new AssessmentNotFoundException(
-                        "Assessment not found: " + assessmentId));
-    }
-
-    @Transactional(readOnly = true)
-    public List<Assessment> getCourseAssessments(Long courseId) {
-
-        return assessmentRepository
-                .findByCourseIdAndActiveTrue(courseId);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Assessment> getPublishedAssessments(Long courseId) {
-
-        return assessmentRepository
-                .findByCourseIdAndStatusAndActiveTrue(
-                        courseId,
-                        AssessmentStatus.PUBLISHED);
-    }
-
-    @Transactional
-    public Assessment updateAssessment(
-            Long assessmentId,
-            String title,
-            String description,
-            int passingPercentage) {
-
-        Assessment assessment = getAssessment(assessmentId);
-
-        requireDraftAssessment(assessment);
-
-        validateAssessmentDetails(title, passingPercentage);
-
-        assessment.setTitle(title.trim());
-        assessment.setDescription(description);
-        assessment.setPassingPercentage(passingPercentage);
-
-        return assessmentRepository.save(assessment);
-    }
-
-    @Transactional
-    public void softDeleteAssessment(Long assessmentId) {
-
-        Assessment assessment = getAssessment(assessmentId);
-
-        requireDraftAssessment(assessment);
-
-        assessment.setActive(false);
-
-        assessmentRepository.save(assessment);
-    }
-
-    private void requireDraftAssessment(Assessment assessment) {
-
-        if (assessment.getStatus() != AssessmentStatus.DRAFT) {
-
-            throw new InvalidAssessmentStateException(
-                    "Only draft assessments can be modified.");
-        }
-    }
-
-    private void validateAssessmentDetails(
-            String title,
-            int passingPercentage) {
-
-        if (title == null || title.isBlank()) {
-            throw new InvalidAssessmentInputException(
-                    "Assessment title is required.");
+                return assessmentRepository.save(assessment);
         }
 
-        if (title.trim().length() > 255) {
-            throw new InvalidAssessmentInputException(
-                    "Assessment title cannot exceed 255 characters.");
+        @Transactional(readOnly = true)
+        public Assessment getAssessment(Long assessmentId) {
+
+                return assessmentRepository
+                                .findByIdAndActiveTrue(assessmentId)
+                                .orElseThrow(() -> new AssessmentNotFoundException(
+                                                "Assessment not found: " + assessmentId));
         }
 
-        if (passingPercentage < 0 || passingPercentage > 100) {
-            throw new InvalidAssessmentInputException(
-                    "Passing percentage must be between 0 and 100.");
-        }
-    }
+        @Transactional(readOnly = true)
+        public List<Assessment> getCourseAssessments(Long courseId) {
 
-    private Question requireActiveQuestion(Long questionId) {
-
-        Question question = questionRepository
-                .findByIdAndActiveTrue(questionId)
-                .orElseThrow(() -> new QuestionNotFoundException(
-                        "Question not found: " + questionId));
-
-        if (!question.getAssessment().isActive()) {
-            throw new AssessmentNotFoundException(
-                    "Parent assessment is inactive.");
+                return assessmentRepository
+                                .findByCourseIdAndActiveTrue(courseId);
         }
 
-        return question;
-    }
+        @Transactional(readOnly = true)
+        public List<Assessment> getPublishedAssessments(Long courseId) {
 
-    private QuestionOption requireActiveOption(Long optionId) {
-
-        QuestionOption option = questionOptionRepository
-                .findByIdAndActiveTrue(optionId)
-                .orElseThrow(() -> new QuestionOptionNotFoundException(
-                        "Question option not found: " + optionId));
-
-        if (!option.getQuestion().isActive()) {
-            throw new QuestionNotFoundException(
-                    "Parent question is inactive.");
+                return assessmentRepository
+                                .findByCourseIdAndStatusAndActiveTrue(
+                                                courseId,
+                                                AssessmentStatus.PUBLISHED);
         }
 
-        if (!option.getQuestion().getAssessment().isActive()) {
-            throw new AssessmentNotFoundException(
-                    "Parent assessment is inactive.");
+        @Transactional
+        public Assessment updateAssessment(
+                        Long assessmentId,
+                        String title,
+                        String description,
+                        int passingPercentage) {
+
+                Assessment assessment = getAssessment(assessmentId);
+
+                requireDraftAssessment(assessment);
+
+                validateAssessmentDetails(title, passingPercentage);
+
+                assessment.setTitle(title.trim());
+                assessment.setDescription(description);
+                assessment.setPassingPercentage(passingPercentage);
+
+                return assessmentRepository.save(assessment);
         }
 
-        return option;
-    }
+        @Transactional
+        public void softDeleteAssessment(Long assessmentId) {
 
-    private void validateQuestionDetails(
-            String questionText,
-            int points,
-            int displayOrder) {
+                Assessment assessment = getAssessment(assessmentId);
 
-        if (questionText == null || questionText.isBlank()) {
-            throw new InvalidAssessmentInputException(
-                    "Question text is required.");
+                requireDraftAssessment(assessment);
+
+                assessment.setActive(false);
+
+                assessmentRepository.save(assessment);
         }
 
-        if (points <= 0) {
-            throw new InvalidAssessmentInputException(
-                    "Question points must be greater than zero.");
+        private void requireDraftAssessment(Assessment assessment) {
+
+                if (assessment.getStatus() != AssessmentStatus.DRAFT) {
+
+                        throw new InvalidAssessmentStateException(
+                                        "Only draft assessments can be modified.");
+                }
         }
 
-        if (displayOrder <= 0) {
-            throw new InvalidAssessmentInputException(
-                    "Display order must be greater than zero.");
-        }
-    }
+        private void validateAssessmentDetails(
+                        String title,
+                        int passingPercentage) {
 
-    private void validateOptionDetails(
-            String optionText,
-            int displayOrder) {
+                if (title == null || title.isBlank()) {
+                        throw new InvalidAssessmentInputException(
+                                        "Assessment title is required.");
+                }
 
-        if (optionText == null || optionText.isBlank()) {
-            throw new InvalidAssessmentInputException(
-                    "Option text is required.");
-        }
+                if (title.trim().length() > 255) {
+                        throw new InvalidAssessmentInputException(
+                                        "Assessment title cannot exceed 255 characters.");
+                }
 
-        if (displayOrder <= 0) {
-            throw new InvalidAssessmentInputException(
-                    "Display order must be greater than zero.");
-        }
-    }
-
-    @Transactional
-    public Question addQuestion(
-            Long assessmentId,
-            String questionText,
-            int points,
-            int displayOrder) {
-
-        Assessment assessment = getAssessment(assessmentId);
-
-        requireDraftAssessment(assessment);
-
-        validateQuestionDetails(
-                questionText, points, displayOrder);
-
-        Question question = new Question(
-                assessment,
-                questionText.trim(),
-                displayOrder);
-
-        question.setPoints(points);
-
-        return questionRepository.save(question);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Question> getQuestions(Long assessmentId) {
-
-        getAssessment(assessmentId);
-
-        return questionRepository
-                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                        assessmentId);
-    }
-
-    @Transactional
-    public Question updateQuestion(
-            Long questionId,
-            String questionText,
-            int points,
-            int displayOrder) {
-
-        Question question = requireActiveQuestion(questionId);
-
-        requireDraftAssessment(question.getAssessment());
-
-        validateQuestionDetails(
-                questionText, points, displayOrder);
-
-        question.setQuestionText(questionText.trim());
-        question.setPoints(points);
-        question.setDisplayOrder(displayOrder);
-
-        return questionRepository.save(question);
-    }
-
-    @Transactional
-    public void softDeleteQuestion(Long questionId) {
-
-        Question question = requireActiveQuestion(questionId);
-
-        requireDraftAssessment(question.getAssessment());
-
-        List<QuestionOption> options = questionOptionRepository
-                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                        questionId);
-
-        options.forEach(option -> option.setActive(false));
-
-        questionOptionRepository.saveAll(options);
-
-        question.setActive(false);
-
-        questionRepository.save(question);
-    }
-
-    @Transactional
-    public QuestionOption addQuestionOption(
-            Long questionId,
-            String optionText,
-            boolean correct,
-            int displayOrder) {
-
-        Question question = requireActiveQuestion(questionId);
-
-        requireDraftAssessment(question.getAssessment());
-
-        validateOptionDetails(optionText, displayOrder);
-
-        QuestionOption option = new QuestionOption(
-                question,
-                optionText.trim(),
-                correct,
-                displayOrder);
-
-        return questionOptionRepository.save(option);
-    }
-
-    @Transactional(readOnly = true)
-    public List<QuestionOption> getQuestionOptions(Long questionId) {
-
-        requireActiveQuestion(questionId);
-
-        return questionOptionRepository
-                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                        questionId);
-    }
-
-    @Transactional
-    public QuestionOption updateQuestionOption(
-            Long optionId,
-            String optionText,
-            boolean correct,
-            int displayOrder) {
-
-        QuestionOption option = requireActiveOption(optionId);
-
-        requireDraftAssessment(
-                option.getQuestion().getAssessment());
-
-        validateOptionDetails(optionText, displayOrder);
-
-        option.setOptionText(optionText.trim());
-        option.setCorrect(correct);
-        option.setDisplayOrder(displayOrder);
-
-        return questionOptionRepository.save(option);
-    }
-
-    @Transactional
-    public void softDeleteQuestionOption(Long optionId) {
-
-        QuestionOption option = requireActiveOption(optionId);
-
-        requireDraftAssessment(
-                option.getQuestion().getAssessment());
-
-        option.setActive(false);
-
-        questionOptionRepository.save(option);
-    }
-
-    @Transactional
-    public Assessment publishAssessment(Long assessmentId) {
-
-        Assessment assessment = getAssessment(assessmentId);
-
-        requireDraftAssessment(assessment);
-
-        validateAssessmentForPublication(assessmentId);
-
-        assessment.setStatus(AssessmentStatus.PUBLISHED);
-
-        return assessmentRepository.save(assessment);
-    }
-
-    @Transactional
-    public Assessment closeAssessment(Long assessmentId) {
-
-        Assessment assessment = getAssessment(assessmentId);
-
-        if (assessment.getStatus() != AssessmentStatus.PUBLISHED) {
-
-            throw new InvalidAssessmentStateException(
-                    "Only published assessments can be closed.");
+                if (passingPercentage < 0 || passingPercentage > 100) {
+                        throw new InvalidAssessmentInputException(
+                                        "Passing percentage must be between 0 and 100.");
+                }
         }
 
-        assessment.setStatus(AssessmentStatus.CLOSED);
+        private Question requireActiveQuestion(Long questionId) {
 
-        return assessmentRepository.save(assessment);
-    }
+                Question question = questionRepository
+                                .findByIdAndActiveTrue(questionId)
+                                .orElseThrow(() -> new QuestionNotFoundException(
+                                                "Question not found: " + questionId));
 
-    private void validateAssessmentForPublication(
-            Long assessmentId) {
+                if (!question.getAssessment().isActive()) {
+                        throw new AssessmentNotFoundException(
+                                        "Parent assessment is inactive.");
+                }
 
-        List<Question> questions = questionRepository
-                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                        assessmentId);
-
-        if (questions.isEmpty()) {
-
-            throw new InvalidAssessmentConfigurationException(
-                    "Assessment must contain at least one active question.");
+                return question;
         }
 
-        long totalPoints = questions.stream()
-                .mapToLong(Question::getPoints)
-                .sum();
+        private QuestionOption requireActiveOption(Long optionId) {
 
-        if (totalPoints > Integer.MAX_VALUE) {
+                QuestionOption option = questionOptionRepository
+                                .findByIdAndActiveTrue(optionId)
+                                .orElseThrow(() -> new QuestionOptionNotFoundException(
+                                                "Question option not found: " + optionId));
 
-            throw new InvalidAssessmentConfigurationException(
-                    "Assessment total points exceed the supported maximum.");
+                if (!option.getQuestion().isActive()) {
+                        throw new QuestionNotFoundException(
+                                        "Parent question is inactive.");
+                }
+
+                if (!option.getQuestion().getAssessment().isActive()) {
+                        throw new AssessmentNotFoundException(
+                                        "Parent assessment is inactive.");
+                }
+
+                return option;
         }
 
-        for (Question question : questions) {
+        private void validateQuestionDetails(
+                        String questionText,
+                        int points,
+                        int displayOrder) {
 
-            validateQuestionForPublication(question);
+                if (questionText == null || questionText.isBlank()) {
+                        throw new InvalidAssessmentInputException(
+                                        "Question text is required.");
+                }
+
+                if (points <= 0) {
+                        throw new InvalidAssessmentInputException(
+                                        "Question points must be greater than zero.");
+                }
+
+                if (displayOrder <= 0) {
+                        throw new InvalidAssessmentInputException(
+                                        "Display order must be greater than zero.");
+                }
         }
-    }
 
-    private void validateQuestionForPublication(Question question) {
+        private void validateOptionDetails(
+                        String optionText,
+                        int displayOrder) {
 
-        Long questionId = question.getId();
+                if (optionText == null || optionText.isBlank()) {
+                        throw new InvalidAssessmentInputException(
+                                        "Option text is required.");
+                }
 
-        long optionCount = questionOptionRepository
-                .countByQuestion_IdAndActiveTrue(questionId);
-
-        if (optionCount < 2) {
-
-            throw new InvalidAssessmentConfigurationException(
-                    "Question " + questionId
-                            + " must contain at least two active answer options.");
+                if (displayOrder <= 0) {
+                        throw new InvalidAssessmentInputException(
+                                        "Display order must be greater than zero.");
+                }
         }
 
-        long correctOptionCount = questionOptionRepository
-                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
-                        questionId);
+        @Transactional
+        public Question addQuestion(
+                        Long assessmentId,
+                        String questionText,
+                        int points,
+                        int displayOrder) {
 
-        if (correctOptionCount != 1) {
+                Assessment assessment = getAssessment(assessmentId);
 
-            throw new InvalidAssessmentConfigurationException(
-                    "Question " + questionId
-                            + " must contain exactly one correct answer.");
+                requireDraftAssessment(assessment);
+
+                validateQuestionDetails(
+                                questionText, points, displayOrder);
+
+                Question question = new Question(
+                                assessment,
+                                questionText.trim(),
+                                displayOrder);
+
+                question.setPoints(points);
+
+                return questionRepository.save(question);
         }
-    }
 
-    @Transactional(readOnly = true)
-    public TrainerAssessmentDetailResponse getTrainerAssessmentDetails(
-            Long assessmentId) {
+        @Transactional(readOnly = true)
+        public List<Question> getQuestions(Long assessmentId) {
 
-        Assessment assessment = getAssessment(assessmentId);
+                getAssessment(assessmentId);
 
-        List<Question> questions = questionRepository
-                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                        assessmentId);
+                return questionRepository
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                assessmentId);
+        }
 
-        var questionDetails = questions.stream()
-                .map(question -> {
+        @Transactional
+        public Question updateQuestion(
+                        Long questionId,
+                        String questionText,
+                        int points,
+                        int displayOrder) {
 
-                    List<QuestionOptionResponse> options = questionOptionRepository
-                            .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                                    question.getId())
-                            .stream()
-                            .map(QuestionOptionResponse::from)
-                            .toList();
+                Question question = requireActiveQuestion(questionId);
 
-                    return new TrainerAssessmentDetailResponse.TrainerQuestionDetail(
-                            QuestionResponse.from(question),
-                            options);
-                })
-                .toList();
+                requireDraftAssessment(question.getAssessment());
 
-        return new TrainerAssessmentDetailResponse(
-                AssessmentResponse.from(assessment),
-                questionDetails);
-    }
+                validateQuestionDetails(
+                                questionText, points, displayOrder);
+
+                question.setQuestionText(questionText.trim());
+                question.setPoints(points);
+                question.setDisplayOrder(displayOrder);
+
+                return questionRepository.save(question);
+        }
+
+        @Transactional
+        public void softDeleteQuestion(Long questionId) {
+
+                Question question = requireActiveQuestion(questionId);
+
+                requireDraftAssessment(question.getAssessment());
+
+                List<QuestionOption> options = questionOptionRepository
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                questionId);
+
+                options.forEach(option -> option.setActive(false));
+
+                questionOptionRepository.saveAll(options);
+
+                question.setActive(false);
+
+                questionRepository.save(question);
+        }
+
+        @Transactional
+        public QuestionOption addQuestionOption(
+                        Long questionId,
+                        String optionText,
+                        boolean correct,
+                        int displayOrder) {
+
+                Question question = requireActiveQuestion(questionId);
+
+                requireDraftAssessment(question.getAssessment());
+
+                validateOptionDetails(optionText, displayOrder);
+
+                QuestionOption option = new QuestionOption(
+                                question,
+                                optionText.trim(),
+                                correct,
+                                displayOrder);
+
+                return questionOptionRepository.save(option);
+        }
+
+        @Transactional(readOnly = true)
+        public List<QuestionOption> getQuestionOptions(Long questionId) {
+
+                requireActiveQuestion(questionId);
+
+                return questionOptionRepository
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                questionId);
+        }
+
+        @Transactional
+        public QuestionOption updateQuestionOption(
+                        Long optionId,
+                        String optionText,
+                        boolean correct,
+                        int displayOrder) {
+
+                QuestionOption option = requireActiveOption(optionId);
+
+                requireDraftAssessment(
+                                option.getQuestion().getAssessment());
+
+                validateOptionDetails(optionText, displayOrder);
+
+                option.setOptionText(optionText.trim());
+                option.setCorrect(correct);
+                option.setDisplayOrder(displayOrder);
+
+                return questionOptionRepository.save(option);
+        }
+
+        @Transactional
+        public void softDeleteQuestionOption(Long optionId) {
+
+                QuestionOption option = requireActiveOption(optionId);
+
+                requireDraftAssessment(
+                                option.getQuestion().getAssessment());
+
+                option.setActive(false);
+
+                questionOptionRepository.save(option);
+        }
+
+        @Transactional
+        public Assessment publishAssessment(Long assessmentId) {
+
+                Assessment assessment = getAssessment(assessmentId);
+
+                requireDraftAssessment(assessment);
+
+                validateAssessmentForPublication(assessmentId);
+
+                assessment.setStatus(AssessmentStatus.PUBLISHED);
+
+                return assessmentRepository.save(assessment);
+        }
+
+        @Transactional
+        public Assessment closeAssessment(Long assessmentId) {
+
+                Assessment assessment = getAssessment(assessmentId);
+
+                if (assessment.getStatus() != AssessmentStatus.PUBLISHED) {
+
+                        throw new InvalidAssessmentStateException(
+                                        "Only published assessments can be closed.");
+                }
+
+                assessment.setStatus(AssessmentStatus.CLOSED);
+
+                return assessmentRepository.save(assessment);
+        }
+
+        @Transactional(readOnly = true)
+        public Long getCourseIdForQuestion(Long questionId) {
+
+                Question question = requireActiveQuestion(questionId);
+
+                return question.getAssessment().getCourseId();
+        }
+
+        @Transactional(readOnly = true)
+        public Long getCourseIdForOption(Long optionId) {
+
+                QuestionOption option = requireActiveOption(optionId);
+
+                return option.getQuestion()
+                                .getAssessment()
+                                .getCourseId();
+        }
+
+        private void validateAssessmentForPublication(
+                        Long assessmentId) {
+
+                List<Question> questions = questionRepository
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                assessmentId);
+
+                if (questions.isEmpty()) {
+
+                        throw new InvalidAssessmentConfigurationException(
+                                        "Assessment must contain at least one active question.");
+                }
+
+                long totalPoints = questions.stream()
+                                .mapToLong(Question::getPoints)
+                                .sum();
+
+                if (totalPoints > Integer.MAX_VALUE) {
+
+                        throw new InvalidAssessmentConfigurationException(
+                                        "Assessment total points exceed the supported maximum.");
+                }
+
+                for (Question question : questions) {
+
+                        validateQuestionForPublication(question);
+                }
+        }
+
+        private void validateQuestionForPublication(Question question) {
+
+                Long questionId = question.getId();
+
+                long optionCount = questionOptionRepository
+                                .countByQuestion_IdAndActiveTrue(questionId);
+
+                if (optionCount < 2) {
+
+                        throw new InvalidAssessmentConfigurationException(
+                                        "Question " + questionId
+                                                        + " must contain at least two active answer options.");
+                }
+
+                long correctOptionCount = questionOptionRepository
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
+                                                questionId);
+
+                if (correctOptionCount != 1) {
+
+                        throw new InvalidAssessmentConfigurationException(
+                                        "Question " + questionId
+                                                        + " must contain exactly one correct answer.");
+                }
+        }
+
+        @Transactional(readOnly = true)
+        public TrainerAssessmentDetailResponse getTrainerAssessmentDetails(
+                        Long assessmentId) {
+
+                Assessment assessment = getAssessment(assessmentId);
+
+                List<Question> questions = questionRepository
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                assessmentId);
+
+                var questionDetails = questions.stream()
+                                .map(question -> {
+
+                                        List<QuestionOptionResponse> options = questionOptionRepository
+                                                        .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
+                                                                        question.getId())
+                                                        .stream()
+                                                        .map(QuestionOptionResponse::from)
+                                                        .toList();
+
+                                        return new TrainerAssessmentDetailResponse.TrainerQuestionDetail(
+                                                        QuestionResponse.from(question),
+                                                        options);
+                                })
+                                .toList();
+
+                return new TrainerAssessmentDetailResponse(
+                                AssessmentResponse.from(assessment),
+                                questionDetails);
+        }
 }

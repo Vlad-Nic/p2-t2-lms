@@ -69,19 +69,16 @@ class AssessmentServiceTest {
 
         private void mockAssessmentForPublication() {
 
-                ReflectionTestUtils.setField(
-                                draftAssessment, "id", assessmentId);
+                ReflectionTestUtils.setField(draftAssessment, "id", assessmentId);
 
-                ReflectionTestUtils.setField(
-                                question, "id", questionId);
+                ReflectionTestUtils.setField(question, "id", questionId);
 
                 when(assessmentRepository
                                 .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
-                                                assessmentId))
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(assessmentId))
                                 .thenReturn(List.of(question));
         }
 
@@ -1432,5 +1429,75 @@ class AssessmentServiceTest {
                 verifyNoInteractions(
                                 questionRepository,
                                 questionOptionRepository);
+        }
+
+        @Test
+        void getCourseIdForQuestion_shouldReturnParentCourseId() {
+
+                when(questionRepository.findByIdAndActiveTrue(questionId))
+                                .thenReturn(Optional.of(question));
+
+                Long result = assessmentService.getCourseIdForQuestion(questionId);
+
+                assertEquals(courseId, result);
+        }
+
+        @Test
+        void getCourseIdForQuestion_shouldRejectMissingQuestion() {
+
+                when(questionRepository.findByIdAndActiveTrue(questionId))
+                                .thenReturn(Optional.empty());
+
+                assertThrows(
+                                QuestionNotFoundException.class,
+                                () -> assessmentService.getCourseIdForQuestion(questionId));
+        }
+
+        @Test
+        void getCourseIdForQuestion_shouldRejectInactiveAssessment() {
+
+                draftAssessment.setActive(false);
+
+                when(questionRepository.findByIdAndActiveTrue(questionId))
+                                .thenReturn(Optional.of(question));
+
+                assertThrows(
+                                AssessmentNotFoundException.class,
+                                () -> assessmentService.getCourseIdForQuestion(questionId));
+        }
+
+        @Test
+        void getCourseIdForOption_shouldReturnParentCourseId() {
+
+                when(questionOptionRepository.findByIdAndActiveTrue(optionId))
+                                .thenReturn(Optional.of(option));
+
+                Long result = assessmentService.getCourseIdForOption(optionId);
+
+                assertEquals(courseId, result);
+        }
+
+        @Test
+        void getCourseIdForOption_shouldRejectMissingOption() {
+
+                when(questionOptionRepository.findByIdAndActiveTrue(optionId))
+                                .thenReturn(Optional.empty());
+
+                assertThrows(
+                                QuestionOptionNotFoundException.class,
+                                () -> assessmentService.getCourseIdForOption(optionId));
+        }
+
+        @Test
+        void getCourseIdForOption_shouldRejectInactiveQuestion() {
+
+                question.setActive(false);
+
+                when(questionOptionRepository.findByIdAndActiveTrue(optionId))
+                                .thenReturn(Optional.of(option));
+
+                assertThrows(
+                                QuestionNotFoundException.class,
+                                () -> assessmentService.getCourseIdForOption(optionId));
         }
 }

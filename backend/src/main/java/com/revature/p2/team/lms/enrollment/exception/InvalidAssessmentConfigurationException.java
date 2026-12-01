@@ -8,7 +8,7 @@ public class InvalidAssessmentConfigurationException
 
     public InvalidAssessmentConfigurationException(String message) {
         super(
-                HttpStatus.UNPROCESSABLE_ENTITY,
+                HttpStatus.UNPROCESSABLE_CONTENT,
                 "INVALID_ASSESSMENT_CONFIGURATION",
                 message
         );
