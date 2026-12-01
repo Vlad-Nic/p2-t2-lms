@@ -11,13 +11,13 @@ import java.util.Optional;
 public interface AssessmentRepository
         extends JpaRepository<Assessment, Long> {
 
-    Optional<Assessment> findByIdAndIsActiveTrue(
+    Optional<Assessment> findByIdAndActiveTrue(
             Long id);
 
-    List<Assessment> findByCourseIdAndIsActiveTrue(
+    List<Assessment> findByCourseIdAndActiveTrue(
             Long courseId);
 
-    List<Assessment> findByCourseIdAndStatusAndIsActiveTrue(
+    List<Assessment> findByCourseIdAndStatusAndActiveTrue(
             Long courseId,
             AssessmentStatus status);
 }

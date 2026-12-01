@@ -16,6 +16,7 @@ import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentStateExcep
 import com.revature.p2.team.lms.enrollment.exception.QuestionNotFoundException;
 import com.revature.p2.team.lms.enrollment.exception.QuestionOptionNotFoundException;
 import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentConfigurationException;
+import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentInputException;
 
 import com.revature.p2.team.lms.enrollment.repository.AssessmentRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionRepository;
@@ -51,7 +52,7 @@ public class AssessmentService {
             int passingPercentage) {
 
         if (courseId == null || courseId <= 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "A valid course ID is required.");
         }
 
@@ -69,24 +70,23 @@ public class AssessmentService {
     public Assessment getAssessment(Long assessmentId) {
 
         return assessmentRepository
-                .findByIdAndIsActiveTrue(assessmentId)
+                .findByIdAndActiveTrue(assessmentId)
                 .orElseThrow(() -> new AssessmentNotFoundException(
-                        "Assessment not found: "
-                                + assessmentId));
+                        "Assessment not found: " + assessmentId));
     }
 
     @Transactional(readOnly = true)
     public List<Assessment> getCourseAssessments(Long courseId) {
 
         return assessmentRepository
-                .findByCourseIdAndIsActiveTrue(courseId);
+                .findByCourseIdAndActiveTrue(courseId);
     }
 
     @Transactional(readOnly = true)
     public List<Assessment> getPublishedAssessments(Long courseId) {
 
         return assessmentRepository
-                .findByCourseIdAndStatusAndIsActiveTrue(
+                .findByCourseIdAndStatusAndActiveTrue(
                         courseId,
                         AssessmentStatus.PUBLISHED);
     }
@@ -137,17 +137,17 @@ public class AssessmentService {
             int passingPercentage) {
 
         if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Assessment title is required.");
         }
 
         if (title.trim().length() > 255) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Assessment title cannot exceed 255 characters.");
         }
 
         if (passingPercentage < 0 || passingPercentage > 100) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Passing percentage must be between 0 and 100.");
         }
     }
@@ -155,7 +155,7 @@ public class AssessmentService {
     private Question requireActiveQuestion(Long questionId) {
 
         Question question = questionRepository
-                .findByIdAndIsActiveTrue(questionId)
+                .findByIdAndActiveTrue(questionId)
                 .orElseThrow(() -> new QuestionNotFoundException(
                         "Question not found: " + questionId));
 
@@ -170,7 +170,7 @@ public class AssessmentService {
     private QuestionOption requireActiveOption(Long optionId) {
 
         QuestionOption option = questionOptionRepository
-                .findByIdAndIsActiveTrue(optionId)
+                .findByIdAndActiveTrue(optionId)
                 .orElseThrow(() -> new QuestionOptionNotFoundException(
                         "Question option not found: " + optionId));
 
@@ -193,17 +193,17 @@ public class AssessmentService {
             int displayOrder) {
 
         if (questionText == null || questionText.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Question text is required.");
         }
 
         if (points <= 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Question points must be greater than zero.");
         }
 
         if (displayOrder <= 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Display order must be greater than zero.");
         }
     }
@@ -213,12 +213,12 @@ public class AssessmentService {
             int displayOrder) {
 
         if (optionText == null || optionText.isBlank()) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Option text is required.");
         }
 
         if (displayOrder <= 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidAssessmentInputException(
                     "Display order must be greater than zero.");
         }
     }
@@ -253,7 +253,7 @@ public class AssessmentService {
         getAssessment(assessmentId);
 
         return questionRepository
-                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                         assessmentId);
     }
 
@@ -286,7 +286,7 @@ public class AssessmentService {
         requireDraftAssessment(question.getAssessment());
 
         List<QuestionOption> options = questionOptionRepository
-                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                         questionId);
 
         options.forEach(option -> option.setActive(false));
@@ -326,7 +326,7 @@ public class AssessmentService {
         requireActiveQuestion(questionId);
 
         return questionOptionRepository
-                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                         questionId);
     }
 
@@ -398,7 +398,7 @@ public class AssessmentService {
             Long assessmentId) {
 
         List<Question> questions = questionRepository
-                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                         assessmentId);
 
         if (questions.isEmpty()) {
@@ -428,7 +428,7 @@ public class AssessmentService {
         Long questionId = question.getId();
 
         long optionCount = questionOptionRepository
-                .countByQuestion_IdAndIsActiveTrue(questionId);
+                .countByQuestion_IdAndActiveTrue(questionId);
 
         if (optionCount < 2) {
 
@@ -438,7 +438,7 @@ public class AssessmentService {
         }
 
         long correctOptionCount = questionOptionRepository
-                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                         questionId);
 
         if (correctOptionCount != 1) {
@@ -456,14 +456,14 @@ public class AssessmentService {
         Assessment assessment = getAssessment(assessmentId);
 
         List<Question> questions = questionRepository
-                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                         assessmentId);
 
         var questionDetails = questions.stream()
                 .map(question -> {
 
                     List<QuestionOptionResponse> options = questionOptionRepository
-                            .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                            .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                     question.getId())
                             .stream()
                             .map(QuestionOptionResponse::from)

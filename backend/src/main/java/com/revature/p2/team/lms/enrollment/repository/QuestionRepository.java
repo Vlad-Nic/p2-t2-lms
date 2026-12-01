@@ -10,13 +10,13 @@ import java.util.Optional;
 public interface QuestionRepository
         extends JpaRepository<Question, Long> {
 
-    Optional<Question> findByIdAndIsActiveTrue(
+    Optional<Question> 	findByIdAndActiveTrue(
             Long id);
 
     List<Question>
-            findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+            findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                     Long assessmentId);
 
-    long countByAssessment_IdAndIsActiveTrue(
+    long countByAssessment_IdAndActiveTrue(
             Long assessmentId);
 }

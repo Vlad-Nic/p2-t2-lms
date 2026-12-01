@@ -1,12 +1,12 @@
 package com.revature.p2.team.lms.enrollment.model;
 
-import jakarta.persistence.*;
+import com.revature.p2.team.lms.common.model.AuditableEntity;
 
-import java.time.LocalDateTime;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "question")
-public class Question {
+public class Question extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,24 +26,6 @@ public class Question {
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
-    @Column(name = "is_active", nullable = false)
-    private boolean isActive = true;
-
-    @Column(name = "created_at", nullable = false,
-            updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "created_by", nullable = false,
-            updatable = false, length = 100)
-    private String createdBy = "system";
-
-    @Column(name = "modified_at", nullable = false)
-    private LocalDateTime modifiedAt;
-
-    @Column(name = "modified_by", nullable = false,
-            length = 100)
-    private String modifiedBy = "system";
-
     protected Question() {
     }
 
@@ -55,21 +37,6 @@ public class Question {
         this.assessment = assessment;
         this.questionText = questionText;
         setDisplayOrder(displayOrder);
-    }
-
-    @PrePersist
-    protected void onCreate() {
-
-        LocalDateTime now = LocalDateTime.now();
-
-        createdAt = now;
-        modifiedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-
-        modifiedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -114,37 +81,5 @@ public class Question {
         }
 
         this.displayOrder = displayOrder;
-    }
-
-    public boolean isActive() {
-        return isActive;
-    }
-
-    public void setActive(boolean active) {
-        isActive = active;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public String getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(String createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public LocalDateTime getModifiedAt() {
-        return modifiedAt;
-    }
-
-    public String getModifiedBy() {
-        return modifiedBy;
-    }
-
-    public void setModifiedBy(String modifiedBy) {
-        this.modifiedBy = modifiedBy;
     }
 }

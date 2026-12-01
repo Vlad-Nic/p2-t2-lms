@@ -1,5 +1,6 @@
 package com.revature.p2.team.lms.enrollment;
 
+import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.enrollment.controller.AssessmentController;
 import com.revature.p2.team.lms.enrollment.dto.*;
 import com.revature.p2.team.lms.enrollment.enums.AssessmentStatus;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 
 import java.util.List;
 
@@ -33,396 +35,433 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AssessmentControllerTest {
 
-    @Mock
-    private AssessmentService assessmentService;
+        @Mock
+        private AssessmentService assessmentService;
 
-    @Mock
-    private AssessmentAccessService assessmentAccessService;
+        @Mock
+        private AssessmentAccessService assessmentAccessService;
 
-    @InjectMocks
-    private AssessmentController assessmentController;
+        @Mock
+        private CurrentUser currentUser;
 
-    private final Long trainerId = 10L;
-    private final Long courseId = 100L;
-    private final Long assessmentId = 1L;
+        @InjectMocks
+        private AssessmentController assessmentController;
 
-    private Assessment assessment;
-    private AssessmentRequest request;
+        private final Long trainerId = 10L;
+        private final Long courseId = 100L;
+        private final Long assessmentId = 1L;
 
-    @BeforeEach
-    void setUp() {
+        private Assessment assessment;
+        private AssessmentRequest request;
 
-        assessment = new Assessment(
-                courseId, "Java Fundamentals");
+        @BeforeEach
+        void setUp() {
 
-        assessment.setDescription("Complete all questions.");
+                assessment = new Assessment(
+                                courseId, "Java Fundamentals");
 
-        ReflectionTestUtils.setField(
-                assessment, "id", assessmentId);
+                assessment.setDescription("Complete all questions.");
 
-        request = new AssessmentRequest(
-                "Java Fundamentals",
-                "Complete all questions.",
-                70);
-    }
+                ReflectionTestUtils.setField(
+                                assessment, "id", assessmentId);
 
-    @Test
-    void createAssessment_shouldReturnCreatedAssessment() {
+                request = new AssessmentRequest(
+                                "Java Fundamentals",
+                                "Complete all questions.",
+                                70);
+        }
 
-        when(assessmentService.createAssessment(
-                courseId,
-                request.title(),
-                request.description(),
-                request.passingPercentage()))
-                .thenReturn(assessment);
+        @Test
+        void createAssessment_shouldReturnCreatedAssessment() {
 
-        var response = assessmentController.createAssessment(
-                courseId, trainerId, request);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(assessmentId, response.getBody().id());
-        assertEquals(courseId, response.getBody().courseId());
+                when(assessmentService.createAssessment(
+                                courseId,
+                                request.title(),
+                                request.description(),
+                                request.passingPercentage()))
+                                .thenReturn(assessment);
 
-        var order = inOrder(
-                assessmentAccessService, assessmentService);
+                var response = assessmentController.createAssessment(courseId, request);
 
-        order.verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                assertEquals(HttpStatus.CREATED, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertEquals(assessmentId, response.getBody().id());
+                assertEquals(courseId, response.getBody().courseId());
 
-        order.verify(assessmentService).createAssessment(
-                courseId,
-                request.title(),
-                request.description(),
-                request.passingPercentage());
-    }
+                var order = inOrder(
+                                assessmentAccessService, assessmentService);
 
-    @Test
-    void createAssessment_shouldRejectUnauthorizedTrainer() {
+                order.verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                order.verify(assessmentService).createAssessment(
+                                courseId,
+                                request.title(),
+                                request.description(),
+                                request.passingPercentage());
+        }
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.createAssessment(
-                        courseId, trainerId, request));
+        @Test
+        void createAssessment_shouldRejectUnauthorizedTrainer() {
 
-        verifyNoInteractions(assessmentService);
-    }
+                when(currentUser.id()).thenReturn(trainerId);
 
-    @Test
-    void createAssessment_shouldRejectMissingTrainerIdentity() {
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.createAssessment(
-                        courseId, null, request));
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.createAssessment(courseId, request));
 
-        verifyNoInteractions(
-                assessmentService, assessmentAccessService);
-    }
+                verifyNoInteractions(assessmentService);
+        }
 
-    @Test
-    void getCourseAssessments_shouldReturnAssessmentList() {
+        @Test
+        void createAssessment_shouldRejectMissingTrainerIdentity() {
 
-        when(assessmentService.getCourseAssessments(courseId))
-                .thenReturn(List.of(assessment));
+                when(currentUser.id())
+                                .thenThrow(new AuthenticationCredentialsNotFoundException("No authenticated user"));
 
-        var response = assessmentController.getCourseAssessments(
-                courseId, trainerId);
+                assertThrows(
+                                AuthenticationCredentialsNotFoundException.class,
+                                () -> assessmentController.createAssessment(courseId, request));
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals(1, response.getBody().size());
+                verifyNoInteractions(
+                                assessmentService,
+                                assessmentAccessService);
+        }
 
-        assertEquals(
-                assessmentId,
-                response.getBody().getFirst().id());
+        @Test
+        void getCourseAssessments_shouldReturnAssessmentList() {
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
-    }
+                when(currentUser.id()).thenReturn(trainerId);
 
-    @Test
-    void getCourseAssessments_shouldReturnEmptyList() {
+                when(assessmentService.getCourseAssessments(courseId))
+                                .thenReturn(List.of(assessment));
 
-        when(assessmentService.getCourseAssessments(courseId))
-                .thenReturn(List.of());
+                var response = assessmentController.getCourseAssessments(courseId);
 
-        var response = assessmentController.getCourseAssessments(
-                courseId, trainerId);
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertEquals(1, response.getBody().size());
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertTrue(response.getBody().isEmpty());
-    }
+                assertEquals(
+                                assessmentId,
+                                response.getBody().getFirst().id());
 
-    @Test
-    void getAssessment_shouldReturnTrainerAssessmentDetails() {
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+        }
 
-        var details = new TrainerAssessmentDetailResponse(
-                AssessmentResponse.from(assessment),
-                List.of());
+        @Test
+        void getCourseAssessments_shouldReturnEmptyList() {
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        when(assessmentService
-                .getTrainerAssessmentDetails(assessmentId))
-                .thenReturn(details);
+                when(assessmentService.getCourseAssessments(courseId))
+                                .thenReturn(List.of());
 
-        var response = assessmentController.getAssessment(
-                assessmentId, trainerId);
+                var response = assessmentController.getCourseAssessments(courseId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertSame(details, response.getBody());
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertTrue(response.getBody().isEmpty());
+        }
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
-    }
+        @Test
+        void getAssessment_shouldReturnTrainerAssessmentDetails() {
 
-    @Test
-    void getAssessment_shouldRejectUnauthorizedTrainer() {
+                when(currentUser.id()).thenReturn(trainerId);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                var details = new TrainerAssessmentDetailResponse(
+                                AssessmentResponse.from(assessment),
+                                List.of());
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.getAssessment(
-                        assessmentId, trainerId));
+                when(assessmentService
+                                .getTrainerAssessmentDetails(assessmentId))
+                                .thenReturn(details);
 
-        verify(assessmentService, never())
-                .getTrainerAssessmentDetails(anyLong());
-    }
+                var response = assessmentController.getAssessment(assessmentId);
 
-    @Test
-    void getAssessment_shouldPropagateNotFoundException() {
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertSame(details, response.getBody());
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenThrow(new AssessmentNotFoundException(
-                        "Assessment not found."));
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+        }
 
-        assertThrows(
-                AssessmentNotFoundException.class,
-                () -> assessmentController.getAssessment(
-                        assessmentId, trainerId));
+        @Test
+        void getAssessment_shouldRejectUnauthorizedTrainer() {
 
-        verifyNoInteractions(assessmentAccessService);
-    }
+                when(currentUser.id()).thenReturn(trainerId);
 
-    @Test
-    void updateAssessment_shouldReturnUpdatedAssessment() {
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        AssessmentRequest updateRequest = new AssessmentRequest(
-                "Advanced Java", "Updated description", 80);
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        Assessment updatedAssessment = new Assessment(courseId, "Advanced Java");
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.getAssessment(assessmentId));
 
-        updatedAssessment.setDescription("Updated description");
-        updatedAssessment.setPassingPercentage(80);
+                verify(assessmentService, never())
+                                .getTrainerAssessmentDetails(anyLong());
+        }
 
-        ReflectionTestUtils.setField(
-                updatedAssessment, "id", assessmentId);
+        @Test
+        void getAssessment_shouldPropagateNotFoundException() {
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        when(assessmentService.updateAssessment(
-                assessmentId,
-                updateRequest.title(),
-                updateRequest.description(),
-                updateRequest.passingPercentage()))
-                .thenReturn(updatedAssessment);
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenThrow(new AssessmentNotFoundException(
+                                                "Assessment not found."));
 
-        var response = assessmentController.updateAssessment(
-                assessmentId, trainerId, updateRequest);
+                assertThrows(
+                                AssessmentNotFoundException.class,
+                                () -> assessmentController.getAssessment(assessmentId));
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
-        assertEquals("Advanced Java", response.getBody().title());
-        assertEquals(80, response.getBody().passingPercentage());
+                verifyNoInteractions(assessmentAccessService);
+        }
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
-    }
+        @Test
+        void updateAssessment_shouldReturnUpdatedAssessment() {
 
-    @Test
-    void updateAssessment_shouldRejectUnauthorizedTrainer() {
+                when(currentUser.id()).thenReturn(trainerId);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                AssessmentRequest updateRequest = new AssessmentRequest(
+                                "Advanced Java", "Updated description", 80);
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                Assessment updatedAssessment = new Assessment(courseId, "Advanced Java");
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.updateAssessment(
-                        assessmentId, trainerId, request));
+                updatedAssessment.setDescription("Updated description");
+                updatedAssessment.setPassingPercentage(80);
 
-        verify(assessmentService, never())
-                .updateAssessment(
-                        anyLong(), anyString(), any(), anyInt());
-    }
+                ReflectionTestUtils.setField(
+                                updatedAssessment, "id", assessmentId);
 
-    @Test
-    void deleteAssessment_shouldReturnNoContent() {
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(assessmentService.updateAssessment(
+                                assessmentId,
+                                updateRequest.title(),
+                                updateRequest.description(),
+                                updateRequest.passingPercentage()))
+                                .thenReturn(updatedAssessment);
 
-        var response = assessmentController.deleteAssessment(
-                assessmentId, trainerId);
+                var response = assessmentController.updateAssessment(assessmentId, updateRequest);
 
-        assertEquals(
-                HttpStatus.NO_CONTENT,
-                response.getStatusCode());
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+                assertEquals("Advanced Java", response.getBody().title());
+                assertEquals(80, response.getBody().passingPercentage());
 
-        assertNull(response.getBody());
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+        }
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+        @Test
+        void updateAssessment_shouldRejectUnauthorizedTrainer() {
 
-        verify(assessmentService)
-                .softDeleteAssessment(assessmentId);
-    }
+                when(currentUser.id()).thenReturn(trainerId);
 
-    @Test
-    void deleteAssessment_shouldRejectUnauthorizedTrainer() {
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.updateAssessment(assessmentId, request));
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.deleteAssessment(
-                        assessmentId, trainerId));
+                verify(assessmentService, never())
+                                .updateAssessment(
+                                                anyLong(), anyString(), any(), anyInt());
+        }
 
-        verify(assessmentService, never())
-                .softDeleteAssessment(anyLong());
-    }
+        @Test
+        void deleteAssessment_shouldReturnNoContent() {
 
-    @Test
-    void publishAssessment_shouldReturnPublishedAssessment() {
+                when(currentUser.id()).thenReturn(trainerId);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        when(assessmentService.publishAssessment(assessmentId))
-                .thenAnswer(invocation -> {
+                var response = assessmentController.deleteAssessment(assessmentId);
 
-                    assessment.setStatus(AssessmentStatus.PUBLISHED);
+                assertEquals(
+                                HttpStatus.NO_CONTENT,
+                                response.getStatusCode());
 
-                    return assessment;
-                });
+                assertNull(response.getBody());
 
-        var response = assessmentController.publishAssessment(
-                assessmentId, trainerId);
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
+                verify(assessmentService)
+                                .softDeleteAssessment(assessmentId);
+        }
 
-        assertEquals(
-                AssessmentStatus.PUBLISHED,
-                response.getBody().status());
+        @Test
+        void deleteAssessment_shouldRejectUnauthorizedTrainer() {
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
-    }
+                when(currentUser.id()).thenReturn(trainerId);
 
-    @Test
-    void publishAssessment_shouldPropagateInvalidStateException() {
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        when(assessmentService.publishAssessment(assessmentId))
-                .thenThrow(new InvalidAssessmentStateException(
-                        "Only draft assessments can be published."));
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.deleteAssessment(assessmentId));
 
-        assertThrows(
-                InvalidAssessmentStateException.class,
-                () -> assessmentController.publishAssessment(
-                        assessmentId, trainerId));
-    }
+                verify(assessmentService, never())
+                                .softDeleteAssessment(anyLong());
+        }
 
-    @Test
-    void publishAssessment_shouldRejectUnauthorizedTrainer() {
+        @Test
+        void publishAssessment_shouldReturnPublishedAssessment() {
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.publishAssessment(
-                        assessmentId, trainerId));
+                when(assessmentService.publishAssessment(assessmentId))
+                                .thenAnswer(invocation -> {
 
-        verify(assessmentService, never())
-                .publishAssessment(anyLong());
-    }
+                                        assessment.setStatus(AssessmentStatus.PUBLISHED);
 
-    @Test
-    void closeAssessment_shouldReturnClosedAssessment() {
+                                        return assessment;
+                                });
 
-        assessment.setStatus(AssessmentStatus.PUBLISHED);
+                var response = assessmentController.publishAssessment(assessmentId);
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
 
-        when(assessmentService.closeAssessment(assessmentId))
-                .thenAnswer(invocation -> {
+                assertEquals(
+                                AssessmentStatus.PUBLISHED,
+                                response.getBody().status());
 
-                    assessment.setStatus(AssessmentStatus.CLOSED);
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+        }
 
-                    return assessment;
-                });
+        @Test
+        void publishAssessment_shouldPropagateInvalidStateException() {
 
-        var response = assessmentController.closeAssessment(
-                assessmentId, trainerId);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
-        assertNotNull(response.getBody());
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        assertEquals(
-                AssessmentStatus.CLOSED,
-                response.getBody().status());
+                when(assessmentService.publishAssessment(assessmentId))
+                                .thenThrow(new InvalidAssessmentStateException(
+                                                "Only draft assessments can be published."));
 
-        verify(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
-    }
+                assertThrows(
+                                InvalidAssessmentStateException.class,
+                                () -> assessmentController.publishAssessment(assessmentId));
+        }
 
-    @Test
-    void closeAssessment_shouldRejectUnauthorizedTrainer() {
+        @Test
+        void publishAssessment_shouldRejectUnauthorizedTrainer() {
 
-        when(assessmentService.getAssessment(assessmentId))
-                .thenReturn(assessment);
+                when(currentUser.id()).thenReturn(trainerId);
 
-        doThrow(new AccessDeniedException("Access denied."))
-                .when(assessmentAccessService)
-                .requireCourseManagementAccess(trainerId, courseId);
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
 
-        assertThrows(
-                AccessDeniedException.class,
-                () -> assessmentController.closeAssessment(
-                        assessmentId, trainerId));
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
 
-        verify(assessmentService, never())
-                .closeAssessment(anyLong());
-    }
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.publishAssessment(assessmentId));
+
+                verify(assessmentService, never())
+                                .publishAssessment(anyLong());
+        }
+
+        @Test
+        void closeAssessment_shouldReturnClosedAssessment() {
+
+                when(currentUser.id()).thenReturn(trainerId);
+
+                assessment.setStatus(AssessmentStatus.PUBLISHED);
+
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
+
+                when(assessmentService.closeAssessment(assessmentId))
+                                .thenAnswer(invocation -> {
+
+                                        assessment.setStatus(AssessmentStatus.CLOSED);
+
+                                        return assessment;
+                                });
+
+                var response = assessmentController.closeAssessment(assessmentId);
+
+                assertEquals(HttpStatus.OK, response.getStatusCode());
+                assertNotNull(response.getBody());
+
+                assertEquals(
+                                AssessmentStatus.CLOSED,
+                                response.getBody().status());
+
+                verify(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+        }
+
+        @Test
+        void closeAssessment_shouldRejectUnauthorizedTrainer() {
+
+                when(currentUser.id()).thenReturn(trainerId);
+
+                when(assessmentService.getAssessment(assessmentId))
+                                .thenReturn(assessment);
+
+                doThrow(new AccessDeniedException("Access denied."))
+                                .when(assessmentAccessService)
+                                .requireCourseManagementAccess(trainerId, courseId);
+
+                assertThrows(
+                                AccessDeniedException.class,
+                                () -> assessmentController.closeAssessment(assessmentId));
+
+                verify(assessmentService, never())
+                                .closeAssessment(anyLong());
+        }
+
+        @Test
+        void getAssessment_shouldRejectMissingTrainerIdentity() {
+
+                when(currentUser.id())
+                                .thenThrow(new AuthenticationCredentialsNotFoundException("No authenticated user"));
+
+                assertThrows(
+                                AuthenticationCredentialsNotFoundException.class,
+                                () -> assessmentController.getAssessment(assessmentId));
+
+                verifyNoInteractions(
+                                assessmentService,
+                                assessmentAccessService);
+        }
 }

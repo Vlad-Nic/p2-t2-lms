@@ -10,27 +10,27 @@ import java.util.Optional;
 public interface AssessmentAttemptRepository
         extends JpaRepository<AssessmentAttempt, Long> {
 
-    Optional<AssessmentAttempt> findByIdAndIsActiveTrue(
+    Optional<AssessmentAttempt> findByIdAndActiveTrue(
             Long id);
 
     List<AssessmentAttempt>
-            findByAssessment_IdAndIsActiveTrueOrderBySubmittedAtDescIdDesc(
+            findByAssessment_IdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                     Long assessmentId);
 
     List<AssessmentAttempt>
-            findByEnrollment_IdAndIsActiveTrueOrderBySubmittedAtDescIdDesc(
+            findByEnrollment_IdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                     Long enrollmentId);
 
     List<AssessmentAttempt>
-            findByAssessment_IdAndEnrollment_IdAndIsActiveTrueOrderBySubmittedAtDescIdDesc(
+            findByAssessment_IdAndEnrollment_IdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                     Long assessmentId,
                     Long enrollmentId);
 
     List<AssessmentAttempt>
-            findByEnrollment_LearnerIdAndIsActiveTrueOrderBySubmittedAtDescIdDesc(
+            findByEnrollment_LearnerIdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                     Long learnerId);
 
-    boolean existsByAssessment_IdAndEnrollment_IdAndPassedTrueAndIsActiveTrue(
+    boolean existsByAssessment_IdAndEnrollment_IdAndPassedTrueAndActiveTrue(
             Long assessmentId,
             Long enrollmentId);
 }

@@ -1,14 +1,16 @@
 package com.revature.p2.team.lms.enrollment.model;
 
+import com.revature.p2.team.lms.common.model.AuditableEntity;
 import com.revature.p2.team.lms.enrollment.enums.AssessmentStatus;
 
 import jakarta.persistence.*;
 
-import java.time.LocalDateTime;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "assessment")
-public class Assessment {
+public class Assessment extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,29 +26,12 @@ public class Assessment {
     private String description;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
     private AssessmentStatus status = AssessmentStatus.DRAFT;
 
     @Column(name = "passing_percentage", nullable = false)
     private int passingPercentage = 70;
-
-    @Column(name = "is_active", nullable = false)
-    private boolean isActive = true;
-
-    @Column(name = "created_at", nullable = false,
-            updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "created_by", nullable = false,
-            updatable = false, length = 100)
-    private String createdBy = "system";
-
-    @Column(name = "modified_at", nullable = false)
-    private LocalDateTime modifiedAt;
-
-    @Column(name = "modified_by", nullable = false,
-            length = 100)
-    private String modifiedBy = "system";
 
     protected Assessment() {
     }
@@ -54,21 +39,6 @@ public class Assessment {
     public Assessment(Long courseId, String title) {
         this.courseId = courseId;
         this.title = title;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-
-        LocalDateTime now = LocalDateTime.now();
-
-        createdAt = now;
-        modifiedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-
-        modifiedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -115,37 +85,5 @@ public class Assessment {
         }
 
         this.passingPercentage = passingPercentage;
-    }
-
-    public boolean isActive() {
-        return isActive;
-    }
-
-    public void setActive(boolean active) {
-        isActive = active;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public String getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(String createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public LocalDateTime getModifiedAt() {
-        return modifiedAt;
-    }
-
-    public String getModifiedBy() {
-        return modifiedBy;
-    }
-
-    public void setModifiedBy(String modifiedBy) {
-        this.modifiedBy = modifiedBy;
     }
 }

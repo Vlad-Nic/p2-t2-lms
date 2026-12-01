@@ -13,6 +13,7 @@ import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentStateExcep
 import com.revature.p2.team.lms.enrollment.exception.QuestionNotFoundException;
 import com.revature.p2.team.lms.enrollment.exception.QuestionOptionNotFoundException;
 import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentConfigurationException;
+import com.revature.p2.team.lms.enrollment.exception.InvalidAssessmentInputException;
 
 import com.revature.p2.team.lms.enrollment.repository.AssessmentRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionRepository;
@@ -75,11 +76,11 @@ class AssessmentServiceTest {
                                 question, "id", questionId);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question));
         }
@@ -108,7 +109,7 @@ class AssessmentServiceTest {
         void createAssessment_shouldRejectBlankTitle() {
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.createAssessment(
                                                 courseId, " ", description, 70));
 
@@ -119,7 +120,7 @@ class AssessmentServiceTest {
         void createAssessment_shouldRejectNullTitle() {
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.createAssessment(
                                                 courseId, null, description, 70));
 
@@ -130,7 +131,7 @@ class AssessmentServiceTest {
         void createAssessment_shouldRejectInvalidPassingPercentage() {
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.createAssessment(
                                                 courseId, title, description, 101));
 
@@ -141,7 +142,7 @@ class AssessmentServiceTest {
         void createAssessment_shouldRejectNullCourseId() {
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.createAssessment(
                                                 null, title, description, 70));
 
@@ -154,7 +155,7 @@ class AssessmentServiceTest {
                 String longTitle = "A".repeat(256);
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.createAssessment(
                                                 courseId, longTitle, description, 70));
 
@@ -167,7 +168,7 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 Assessment result = assessmentService.getAssessment(assessmentId);
@@ -179,7 +180,7 @@ class AssessmentServiceTest {
         void getAssessment_shouldThrowExceptionWhenNotFound() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -193,7 +194,7 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByCourseIdAndIsActiveTrue(courseId))
+                                .findByCourseIdAndActiveTrue(courseId))
                                 .thenReturn(List.of(assessment));
 
                 List<Assessment> result = assessmentService.getCourseAssessments(courseId);
@@ -206,7 +207,7 @@ class AssessmentServiceTest {
         void getCourseAssessments_shouldReturnEmptyList() {
 
                 when(assessmentRepository
-                                .findByCourseIdAndIsActiveTrue(courseId))
+                                .findByCourseIdAndActiveTrue(courseId))
                                 .thenReturn(List.of());
 
                 List<Assessment> result = assessmentService.getCourseAssessments(courseId);
@@ -221,7 +222,7 @@ class AssessmentServiceTest {
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByCourseIdAndStatusAndIsActiveTrue(
+                                .findByCourseIdAndStatusAndActiveTrue(
                                                 courseId, AssessmentStatus.PUBLISHED))
                                 .thenReturn(List.of(assessment));
 
@@ -240,7 +241,7 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 when(assessmentRepository.save(assessment))
@@ -270,7 +271,7 @@ class AssessmentServiceTest {
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
@@ -288,7 +289,7 @@ class AssessmentServiceTest {
                 assessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
@@ -305,11 +306,11 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.updateAssessment(
                                                 assessmentId, "", description, 80));
 
@@ -324,11 +325,11 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.updateAssessment(
                                                 assessmentId, "Updated title", description, -1));
 
@@ -344,7 +345,7 @@ class AssessmentServiceTest {
                 Assessment assessment = new Assessment(courseId, title);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assessmentService.softDeleteAssessment(assessmentId);
@@ -365,7 +366,7 @@ class AssessmentServiceTest {
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
@@ -384,7 +385,7 @@ class AssessmentServiceTest {
                 assessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(assessment));
 
                 assertThrows(
@@ -400,7 +401,7 @@ class AssessmentServiceTest {
         void softDeleteAssessment_shouldRejectMissingAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -414,7 +415,7 @@ class AssessmentServiceTest {
         void addQuestion_shouldSaveQuestionForDraftAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository.save(any(Question.class)))
@@ -438,7 +439,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
@@ -453,11 +454,11 @@ class AssessmentServiceTest {
         void addQuestion_shouldRejectBlankQuestionText() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.addQuestion(
                                                 assessmentId, " ", 5, 1));
 
@@ -468,11 +469,11 @@ class AssessmentServiceTest {
         void addQuestion_shouldRejectInvalidPoints() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.addQuestion(
                                                 assessmentId, questionText, 0, 1));
 
@@ -483,11 +484,11 @@ class AssessmentServiceTest {
         void addQuestion_shouldRejectInvalidDisplayOrder() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.addQuestion(
                                                 assessmentId, questionText, 5, 0));
 
@@ -498,11 +499,11 @@ class AssessmentServiceTest {
         void getQuestions_shouldReturnActiveQuestions() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question));
 
@@ -516,11 +517,11 @@ class AssessmentServiceTest {
         void getQuestions_shouldReturnEmptyList() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of());
 
@@ -533,7 +534,7 @@ class AssessmentServiceTest {
         void getQuestions_shouldRejectMissingAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -547,7 +548,7 @@ class AssessmentServiceTest {
         void updateQuestion_shouldUpdateQuestionDetails() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 when(questionRepository.save(question))
@@ -569,7 +570,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
@@ -584,7 +585,7 @@ class AssessmentServiceTest {
         void updateQuestion_shouldRejectMissingQuestion() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -597,11 +598,11 @@ class AssessmentServiceTest {
         void updateQuestion_shouldRejectInvalidPointsWithoutChangingQuestion() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.updateQuestion(
                                                 questionId, "Updated question", -1, 2));
 
@@ -618,7 +619,7 @@ class AssessmentServiceTest {
                 draftAssessment.setActive(false);
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
@@ -633,11 +634,11 @@ class AssessmentServiceTest {
         void softDeleteQuestion_shouldDeactivateQuestionAndOptions() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 when(questionOptionRepository
-                                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 questionId))
                                 .thenReturn(List.of(option));
 
@@ -656,7 +657,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
@@ -673,7 +674,7 @@ class AssessmentServiceTest {
         void softDeleteQuestion_shouldRejectMissingQuestion() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -685,7 +686,7 @@ class AssessmentServiceTest {
         void addQuestionOption_shouldSaveOption() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 when(questionOptionRepository.save(any(QuestionOption.class)))
@@ -710,7 +711,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
@@ -725,11 +726,11 @@ class AssessmentServiceTest {
         void addQuestionOption_shouldRejectBlankOptionText() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.addQuestionOption(
                                                 questionId, "", true, 1));
 
@@ -740,11 +741,11 @@ class AssessmentServiceTest {
         void addQuestionOption_shouldRejectInvalidDisplayOrder() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.addQuestionOption(
                                                 questionId, "extends", true, 0));
 
@@ -755,7 +756,7 @@ class AssessmentServiceTest {
         void addQuestionOption_shouldRejectMissingQuestion() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -770,11 +771,11 @@ class AssessmentServiceTest {
         void getQuestionOptions_shouldReturnActiveOptions() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 when(questionOptionRepository
-                                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 questionId))
                                 .thenReturn(List.of(option));
 
@@ -788,11 +789,11 @@ class AssessmentServiceTest {
         void getQuestionOptions_shouldReturnEmptyList() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.of(question));
 
                 when(questionOptionRepository
-                                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 questionId))
                                 .thenReturn(List.of());
 
@@ -805,7 +806,7 @@ class AssessmentServiceTest {
         void getQuestionOptions_shouldRejectMissingQuestion() {
 
                 when(questionRepository
-                                .findByIdAndIsActiveTrue(questionId))
+                                .findByIdAndActiveTrue(questionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -819,7 +820,7 @@ class AssessmentServiceTest {
         void updateQuestionOption_shouldUpdateOptionDetails() {
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 when(questionOptionRepository.save(option))
@@ -841,7 +842,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 assertThrows(
@@ -856,7 +857,7 @@ class AssessmentServiceTest {
         void updateQuestionOption_shouldRejectMissingOption() {
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -869,11 +870,11 @@ class AssessmentServiceTest {
         void updateQuestionOption_shouldRejectInvalidOrderWithoutChangingOption() {
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 assertThrows(
-                                IllegalArgumentException.class,
+                                InvalidAssessmentInputException.class,
                                 () -> assessmentService.updateQuestionOption(
                                                 optionId, "implements", false, 0));
 
@@ -890,7 +891,7 @@ class AssessmentServiceTest {
                 question.setActive(false);
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 assertThrows(
@@ -905,7 +906,7 @@ class AssessmentServiceTest {
         void softDeleteQuestionOption_shouldDeactivateOption() {
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 assessmentService.softDeleteQuestionOption(optionId);
@@ -921,7 +922,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.of(option));
 
                 assertThrows(
@@ -937,7 +938,7 @@ class AssessmentServiceTest {
         void softDeleteQuestionOption_shouldRejectMissingOption() {
 
                 when(questionOptionRepository
-                                .findByIdAndIsActiveTrue(optionId))
+                                .findByIdAndActiveTrue(optionId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -951,11 +952,11 @@ class AssessmentServiceTest {
                 mockAssessmentForPublication();
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(3L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId))
                                 .thenReturn(1L);
 
@@ -980,7 +981,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
@@ -1000,7 +1001,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
@@ -1018,7 +1019,7 @@ class AssessmentServiceTest {
         void publishAssessment_shouldRejectMissingAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -1036,11 +1037,11 @@ class AssessmentServiceTest {
         void publishAssessment_shouldRejectAssessmentWithoutQuestions() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of());
 
@@ -1062,7 +1063,7 @@ class AssessmentServiceTest {
                 mockAssessmentForPublication();
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(0L);
 
                 assertThrows(
@@ -1082,7 +1083,7 @@ class AssessmentServiceTest {
                 mockAssessmentForPublication();
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(1L);
 
                 assertThrows(
@@ -1102,11 +1103,11 @@ class AssessmentServiceTest {
                 mockAssessmentForPublication();
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(3L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId))
                                 .thenReturn(0L);
 
@@ -1127,11 +1128,11 @@ class AssessmentServiceTest {
                 mockAssessmentForPublication();
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(3L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId))
                                 .thenReturn(2L);
 
@@ -1161,25 +1162,25 @@ class AssessmentServiceTest {
                                 secondQuestion, "id", secondQuestionId);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question, secondQuestion));
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(3L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId))
                                 .thenReturn(1L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(secondQuestionId))
+                                .countByQuestion_IdAndActiveTrue(secondQuestionId))
                                 .thenReturn(1L);
 
                 assertThrows(
@@ -1191,7 +1192,7 @@ class AssessmentServiceTest {
                                 draftAssessment.getStatus());
 
                 verify(questionOptionRepository)
-                                .countByQuestion_IdAndIsActiveTrue(secondQuestionId);
+                                .countByQuestion_IdAndActiveTrue(secondQuestionId);
 
                 verify(assessmentRepository, never()).save(any());
         }
@@ -1211,29 +1212,29 @@ class AssessmentServiceTest {
                                 secondQuestion, "id", secondQuestionId);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question, secondQuestion));
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(questionId))
+                                .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(3L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId))
                                 .thenReturn(1L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsActiveTrue(secondQuestionId))
+                                .countByQuestion_IdAndActiveTrue(secondQuestionId))
                                 .thenReturn(2L);
 
                 when(questionOptionRepository
-                                .countByQuestion_IdAndIsCorrectTrueAndIsActiveTrue(
+                                .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 secondQuestionId))
                                 .thenReturn(1L);
 
@@ -1260,11 +1261,11 @@ class AssessmentServiceTest {
                 secondQuestion.setPoints(1);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question, secondQuestion));
 
@@ -1286,7 +1287,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(assessmentRepository.save(draftAssessment))
@@ -1307,7 +1308,7 @@ class AssessmentServiceTest {
         void closeAssessment_shouldRejectDraftAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
@@ -1327,7 +1328,7 @@ class AssessmentServiceTest {
                 draftAssessment.setStatus(AssessmentStatus.CLOSED);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 assertThrows(
@@ -1341,7 +1342,7 @@ class AssessmentServiceTest {
         void closeAssessment_shouldRejectMissingAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(
@@ -1364,16 +1365,16 @@ class AssessmentServiceTest {
                                 option, "id", optionId);
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of(question));
 
                 when(questionOptionRepository
-                                .findByQuestion_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 questionId))
                                 .thenReturn(List.of(option));
 
@@ -1400,11 +1401,11 @@ class AssessmentServiceTest {
         void getTrainerAssessmentDetails_shouldSupportEmptyDraft() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.of(draftAssessment));
 
                 when(questionRepository
-                                .findByAssessment_IdAndIsActiveTrueOrderByDisplayOrderAscIdAsc(
+                                .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId))
                                 .thenReturn(List.of());
 
@@ -1420,7 +1421,7 @@ class AssessmentServiceTest {
         void getTrainerAssessmentDetails_shouldRejectMissingAssessment() {
 
                 when(assessmentRepository
-                                .findByIdAndIsActiveTrue(assessmentId))
+                                .findByIdAndActiveTrue(assessmentId))
                                 .thenReturn(Optional.empty());
 
                 assertThrows(

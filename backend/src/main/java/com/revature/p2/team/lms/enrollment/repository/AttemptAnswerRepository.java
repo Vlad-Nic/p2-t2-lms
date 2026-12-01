@@ -11,11 +11,11 @@ public interface AttemptAnswerRepository
         extends JpaRepository<AttemptAnswer, Long> {
 
     List<AttemptAnswer>
-            findByAttempt_IdAndIsActiveTrueOrderByQuestion_DisplayOrderAscIdAsc(
+            findByAttempt_IdAndActiveTrueOrderByQuestion_DisplayOrderAscIdAsc(
                     Long attemptId);
 
     Optional<AttemptAnswer>
-            findByAttempt_IdAndQuestion_IdAndIsActiveTrue(
+            findByAttempt_IdAndQuestion_IdAndActiveTrue(
                     Long attemptId,
                     Long questionId);
 }
