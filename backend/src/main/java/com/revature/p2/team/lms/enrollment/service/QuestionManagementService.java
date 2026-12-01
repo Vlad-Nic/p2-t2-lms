@@ -144,6 +144,7 @@ public class QuestionManagementService {
                 trainerId, assessment.getCourseId());
     }
 
+    // Resolve the owning course from stored relationships before checking trainer permissions.
     private void requireQuestionAccess(
             Long trainerId,
             Long questionId) {

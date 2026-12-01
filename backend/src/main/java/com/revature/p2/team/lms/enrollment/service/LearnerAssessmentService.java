@@ -58,6 +58,7 @@ public class LearnerAssessmentService {
                     "Published assessment not found.");
         }
 
+        // Use learner-facing responses so option correctness stays hidden before submission.
         List<LearnerQuestionResponse> questions =
                 assessmentService.getQuestions(assessmentId)
                         .stream()

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Trainer endpoints for assessment authoring, publication, and closure.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('TRAINER')")

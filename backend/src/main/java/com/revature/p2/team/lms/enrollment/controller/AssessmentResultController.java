@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// Trainer and administrator endpoints for reviewing submitted attempts and answers.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")

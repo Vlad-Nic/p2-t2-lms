@@ -74,6 +74,7 @@ public class AssessmentAttempt extends AuditableEntity {
         this.score = score;
         this.maxScore = maxScore;
 
+        // Cross-multiply using longs to compare against the passing threshold without rounding.
         this.passed =
                 (long) score * 100
                 >= (long) maxScore

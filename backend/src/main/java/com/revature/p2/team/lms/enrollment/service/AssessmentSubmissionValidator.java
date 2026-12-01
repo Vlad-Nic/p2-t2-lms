@@ -46,12 +46,14 @@ public class AssessmentSubmissionValidator {
                     "Assessment contains no active questions.");
         }
 
+        // Require exactly one selection for every active question before resolving options.
         validateQuestionCoverage(
                 questions, submittedAnswers);
 
         List<ValidatedAnswer> validatedAnswers =
                 new ArrayList<>();
 
+        // Resolve answers in assessment display order.
         for (Question question : questions) {
 
             Long selectedOptionId =
@@ -88,6 +90,7 @@ public class AssessmentSubmissionValidator {
 
             validateAnswerIdentifiers(answer);
 
+            // Reject duplicates before a later answer can overwrite an earlier selection.
             Long previousOptionId =
                     submittedAnswers.putIfAbsent(
                             answer.questionId(),
@@ -153,6 +156,7 @@ public class AssessmentSubmissionValidator {
         }
     }
 
+    // Look up only active options for this question to reject inactive or unrelated selections.
     private QuestionOption resolveSelectedOption(
             Long questionId,
             Long selectedOptionId) {

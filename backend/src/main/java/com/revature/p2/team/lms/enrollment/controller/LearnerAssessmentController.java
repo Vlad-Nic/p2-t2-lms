@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// Exposes published assessments to enrolled learners without revealing correct options.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('LEARNER')")

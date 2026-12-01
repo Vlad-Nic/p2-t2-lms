@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+// Exposes submitted attempts and graded answers to the learner who owns them.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('LEARNER')")

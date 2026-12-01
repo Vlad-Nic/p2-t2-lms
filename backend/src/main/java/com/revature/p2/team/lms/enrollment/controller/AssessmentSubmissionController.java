@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+// Accepts answer selections from the authenticated learner and returns the graded attempt.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('LEARNER')")

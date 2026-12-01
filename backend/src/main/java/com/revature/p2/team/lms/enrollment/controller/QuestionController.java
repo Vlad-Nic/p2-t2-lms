@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Trainer endpoints for managing questions and answer options.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('TRAINER')")

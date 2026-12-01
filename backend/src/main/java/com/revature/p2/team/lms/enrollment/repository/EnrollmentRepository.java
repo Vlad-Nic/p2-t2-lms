@@ -15,6 +15,7 @@ public interface EnrollmentRepository
             Long courseId
     );
 
+    // Includes inactive enrollments so a cancelled enrollment can be reactivated.
     Optional<Enrollment> findByLearnerIdAndCourseId(
             Long learnerId,
             Long courseId

@@ -52,6 +52,7 @@ public class AssessmentSubmissionService {
         this.attemptAnswerRepository = attemptAnswerRepository;
     }
 
+    // Save the scored attempt and its per-question answers in a single transaction.
     @Transactional
     public AssessmentAttemptDetailResponse submitAssessment(
             Long learnerId,
@@ -116,6 +117,7 @@ public class AssessmentSubmissionService {
     private int calculateMaxScore(
             List<ValidatedAnswer> validatedAnswers) {
 
+        // Use a long to detect totals that exceed the stored integer score range.
         long maxScore = validatedAnswers.stream()
                 .mapToLong(answer ->
                         answer.question().getPoints())
@@ -134,6 +136,7 @@ public class AssessmentSubmissionService {
     private int calculateScore(
             List<ValidatedAnswer> validatedAnswers) {
 
+        // A correct selection earns the full point value. Incorrect selections earn zero.
         return validatedAnswers.stream()
                 .filter(answer ->
                         answer.selectedOption().isCorrect())

@@ -103,6 +103,7 @@ public class LearnerAttemptService {
                         "Assessment attempt not found: "
                                 + attemptId));
 
+        // Attempt ownership comes from the learner linked through the attempt's enrollment.
         if (!Objects.equals(
                 attempt.getEnrollment().getLearnerId(),
                 learnerId)) {

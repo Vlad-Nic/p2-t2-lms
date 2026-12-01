@@ -34,6 +34,7 @@ public class AssessmentAccessService {
         }
     }
 
+    // Until course authorization is integrated, this check denies access even for active trainers.
     public void requireCourseManagementAccess(
             Long trainerId,
             Long courseId) {
@@ -120,6 +121,7 @@ public class AssessmentAccessService {
             return;
         }
 
+        // Administrators return above. Trainers must pass the course management check.
         requireCourseManagementAccess(viewerId, courseId);
     }
 }

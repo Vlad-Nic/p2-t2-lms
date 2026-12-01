@@ -100,6 +100,7 @@ public class AssessmentResultService {
                                         "Assessment attempt not found: "
                                                 + attemptId));
 
+        // Use the course linked to the attempt's assessment to authorize access to its answers.
         assessmentAccessService.requireCourseResultAccess(
                 viewerId,
                 attempt.getAssessment().getCourseId());

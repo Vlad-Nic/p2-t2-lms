@@ -123,6 +123,7 @@ public class AssessmentService {
                 assessmentRepository.save(assessment);
         }
 
+        // Assessment content is editable only during the draft stage.
         private void requireDraftAssessment(Assessment assessment) {
 
                 if (assessment.getStatus() != AssessmentStatus.DRAFT) {
@@ -159,6 +160,7 @@ public class AssessmentService {
                                 .orElseThrow(() -> new QuestionNotFoundException(
                                                 "Question not found: " + questionId));
 
+                // A question can still be marked active after its parent assessment is soft-deleted.
                 if (!question.getAssessment().isActive()) {
                         throw new AssessmentNotFoundException(
                                         "Parent assessment is inactive.");
@@ -174,6 +176,7 @@ public class AssessmentService {
                                 .orElseThrow(() -> new QuestionOptionNotFoundException(
                                                 "Question option not found: " + optionId));
 
+                // An option is available only while both its question and assessment are active.
                 if (!option.getQuestion().isActive()) {
                         throw new QuestionNotFoundException(
                                         "Parent question is inactive.");
@@ -289,6 +292,7 @@ public class AssessmentService {
                                 .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 questionId);
 
+                // Deactivate the options and question together in the same transaction.
                 options.forEach(option -> option.setActive(false));
 
                 questionOptionRepository.saveAll(options);
@@ -425,6 +429,7 @@ public class AssessmentService {
                                         "Assessment must contain at least one active question.");
                 }
 
+                // Sum into a long before checking whether the total fits in the attempt score fields.
                 long totalPoints = questions.stream()
                                 .mapToLong(Question::getPoints)
                                 .sum();
@@ -455,6 +460,7 @@ public class AssessmentService {
                                                         + " must contain at least two active answer options.");
                 }
 
+                // Each question needs exactly one active correct option for single-choice grading.
                 long correctOptionCount = questionOptionRepository
                                 .countByQuestion_IdAndIsCorrectTrueAndActiveTrue(
                                                 questionId);
@@ -477,6 +483,7 @@ public class AssessmentService {
                                 .findByAssessment_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(
                                                 assessmentId);
 
+                // Trainer detail includes the correctness flags needed to review the answer key.
                 var questionDetails = questions.stream()
                                 .map(question -> {
 

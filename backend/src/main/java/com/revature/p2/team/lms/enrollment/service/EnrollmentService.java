@@ -34,6 +34,7 @@ public class EnrollmentService {
 
                 requireActiveLearner(learnerId);
 
+                // Include inactive rows so re-enrollment can reuse the unique learner/course record.
                 Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId,
                                 courseId);
 
@@ -46,6 +47,7 @@ public class EnrollmentService {
                                 throw new DuplicateEnrollmentException("Learner is already enrolled in this course.");
                         }
 
+                        // Reactivation keeps the original enrollment ID and enrollment date.
                         enrollment.setActive(true);
                         enrollment.setStatus(EnrollmentStatus.ACTIVE);
 
@@ -110,6 +112,7 @@ public class EnrollmentService {
 
                 Enrollment enrollment = getEnrollment(enrollmentId, learnerId);
 
+                // Keep the row available to assessment attempts while removing it from active enrollments.
                 enrollment.setActive(false);
                 enrollment.setStatus(EnrollmentStatus.CANCELLED);
 

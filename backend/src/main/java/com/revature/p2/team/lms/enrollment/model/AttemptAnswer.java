@@ -78,6 +78,7 @@ public class AttemptAnswer extends AuditableEntity {
                     + "to the attempted assessment.");
         }
 
+        // Store the points awarded at submission for later result review.
         this.awardedPoints = selectedOption.isCorrect()
                 ? question.getPoints()
                 : 0;
@@ -89,6 +90,7 @@ public class AttemptAnswer extends AuditableEntity {
             Long firstId,
             Long secondId) {
 
+        // Match the same object or the same persisted ID, including across JPA instances.
         return first == second
                 || (firstId != null
                     && firstId.equals(secondId));
