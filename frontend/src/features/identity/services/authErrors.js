@@ -1,16 +1,16 @@
-// Error thrown by the auth API, carrying the backend's ApiError fields.
-export class AuthApiError extends Error {
-    constructor(status, code, message) {
-        super(message);
+import { ApiError } from "../../../services/apiError.js";
+
+// Error thrown by the auth API. Same fields as the shared ApiError.
+export class AuthApiError extends ApiError {
+    constructor(status, code, message, details) {
+        super(status, code, message, details);
         this.name = "AuthApiError";
-        this.status = status;
-        this.code = code;
     }
 }
 
 // Turns any error into a message that is safe to show the user.
 export function toUserMessage(error) {
-    if (error instanceof AuthApiError) {
+    if (error instanceof ApiError) {
         if (error.status === 401) return "Invalid email or password.";
         if (error.status === 403) return "This account is inactive. Contact an administrator.";
         if (error.status === 409) return "An account with this email already exists.";

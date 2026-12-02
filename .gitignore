@@ -38,8 +38,9 @@ build/
 ### Mac OS ###
 .DS_Store
 
+# Node.js dependencies
+node_modules/
 # Generated frontend files
-/frontend/node_modules/
 /frontend/dist/
 /frontend/coverage/
 /frontend/.vitest/

@@ -17,7 +17,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.core.MethodParameter;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Unit tests for each branch of the shared error handler. */
 class GlobalExceptionHandlerTest {
@@ -96,5 +98,15 @@ class GlobalExceptionHandlerTest {
         assertThat(res.getBody().code()).isEqualTo("INTERNAL_ERROR");
         assertThat(res.getBody().message()).doesNotContain("hunter2");
         assertThat(res.getBody().fieldErrors()).isEmpty();
+    }
+
+    @Test
+    void wrongPathVariableTypeIs400() {
+        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException(
+                "abc", Long.class, "courseId", mock(MethodParameter.class), new NumberFormatException());
+        ResponseEntity<ApiError> res = handler.handleTypeMismatch(ex, request);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody().code()).isEqualTo("INVALID_PARAMETER");
+        assertThat(res.getBody().message()).contains("courseId");
     }
 }
