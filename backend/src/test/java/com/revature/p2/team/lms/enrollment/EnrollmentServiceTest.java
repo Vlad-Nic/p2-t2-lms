@@ -124,7 +124,7 @@ class EnrollmentServiceTest {
                 Enrollment enrollment = new Enrollment(learnerId, courseId);
 
                 when(enrollmentRepository
-                                .findByLearnerIdAndIsActiveTrue(learnerId))
+                                .findByLearnerIdAndActiveTrue(learnerId))
                                 .thenReturn(List.of(enrollment));
 
                 List<Enrollment> result = enrollmentService.getLearnerEnrollments(learnerId);
@@ -138,7 +138,7 @@ class EnrollmentServiceTest {
         void getLearnerEnrollments_shouldReturnEmptyList() {
 
                 when(enrollmentRepository
-                                .findByLearnerIdAndIsActiveTrue(learnerId))
+                                .findByLearnerIdAndActiveTrue(learnerId))
                                 .thenReturn(List.of());
 
                 List<Enrollment> result = enrollmentService.getLearnerEnrollments(learnerId);
@@ -152,7 +152,7 @@ class EnrollmentServiceTest {
                 Enrollment enrollment = new Enrollment(learnerId, courseId);
 
                 when(enrollmentRepository
-                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId))
                                 .thenReturn(Optional.of(enrollment));
 
                 assertTrue(enrollmentService.isLearnerEnrolled(learnerId, courseId));
@@ -162,7 +162,7 @@ class EnrollmentServiceTest {
         void isLearnerEnrolled_shouldReturnFalse_whenNotEnrolled() {
 
                 when(enrollmentRepository
-                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId))
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId))
                                 .thenReturn(Optional.empty());
 
                 assertFalse(enrollmentService.isLearnerEnrolled(learnerId, courseId));
@@ -259,5 +259,35 @@ class EnrollmentServiceTest {
 
                 verify(enrollmentRepository, never())
                                 .save(any(Enrollment.class));
+        }
+
+        @Test
+        void isLearnerEnrolled_shouldReturnFalse_whenCancelled() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                enrollment.setActive(true);
+                enrollment.setStatus(EnrollmentStatus.CANCELLED);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertFalse(enrollmentService.isLearnerEnrolled(learnerId, courseId));
+        }
+
+        @Test
+        void isLearnerEnrolled_shouldReturnTrue_whenCompleted() {
+
+                Enrollment enrollment = new Enrollment(learnerId, courseId);
+
+                enrollment.setActive(true);
+                enrollment.setStatus(EnrollmentStatus.COMPLETED);
+
+                when(enrollmentRepository
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId))
+                                .thenReturn(Optional.of(enrollment));
+
+                assertTrue(enrollmentService.isLearnerEnrolled(learnerId, courseId));
         }
 }

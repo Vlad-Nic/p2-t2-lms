@@ -26,8 +26,7 @@ public class EnrollmentService {
         @Transactional
         public Enrollment enroll(Long learnerId, Long courseId) {
 
-                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(
-                                learnerId, courseId);
+                Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId, courseId);
 
                 if (existingEnrollment.isPresent()) {
 
@@ -37,8 +36,7 @@ public class EnrollmentService {
                                 throw new DuplicateEnrollmentException("Learner is already enrolled in this course.");
                         }
 
-                        enrollment.setActive(true);
-                        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+                        enrollment.reactivate();
 
                         return enrollmentRepository.save(enrollment);
                 }
@@ -52,14 +50,15 @@ public class EnrollmentService {
         public List<Enrollment> getLearnerEnrollments(Long learnerId) {
 
                 return enrollmentRepository
-                                .findByLearnerIdAndIsActiveTrue(learnerId);
+                                .findByLearnerIdAndActiveTrue(learnerId);
         }
 
         @Transactional(readOnly = true)
         public boolean isLearnerEnrolled(Long learnerId, Long courseId) {
 
                 return enrollmentRepository
-                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId)
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId)
+                                .filter(enrollment -> enrollment.getStatus() != EnrollmentStatus.CANCELLED)
                                 .isPresent();
         }
 
@@ -84,8 +83,7 @@ public class EnrollmentService {
 
                 Enrollment enrollment = getEnrollment(enrollmentId, learnerId);
 
-                enrollment.setActive(false);
-                enrollment.setStatus(EnrollmentStatus.CANCELLED);
+                enrollment.cancel();
 
                 enrollmentRepository.save(enrollment);
         }
