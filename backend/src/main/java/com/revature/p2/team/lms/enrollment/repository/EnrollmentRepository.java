@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment.repository;
 
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
@@ -25,12 +24,12 @@ public interface EnrollmentRepository
             Long learnerId
     );
 
-    Optional<Enrollment> findByLearnerIdAndCourseIdAndIsActiveTrue(
+    Optional<Enrollment> findByLearnerIdAndCourseIdAndActiveTrue(
             Long learnerId,
             Long courseId
     );
 
-    List<Enrollment> findByLearnerIdAndIsActiveTrue(
+    List<Enrollment> findByLearnerIdAndActiveTrue(
             Long learnerId
     );
 }

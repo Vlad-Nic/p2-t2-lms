@@ -48,8 +48,7 @@ public class EnrollmentService {
                         }
 
                         // Reactivation keeps the original enrollment ID and enrollment date.
-                        enrollment.setActive(true);
-                        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+                        enrollment.reactivate();
 
                         return enrollmentRepository.save(enrollment);
                 }
@@ -63,14 +62,15 @@ public class EnrollmentService {
         public List<Enrollment> getLearnerEnrollments(Long learnerId) {
 
                 return enrollmentRepository
-                                .findByLearnerIdAndIsActiveTrue(learnerId);
+                                .findByLearnerIdAndActiveTrue(learnerId);
         }
 
         @Transactional(readOnly = true)
         public boolean isLearnerEnrolled(Long learnerId, Long courseId) {
 
                 return enrollmentRepository
-                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId)
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId)
+                                .filter(enrollment -> enrollment.getStatus() != EnrollmentStatus.CANCELLED)
                                 .isPresent();
         }
 
@@ -95,7 +95,7 @@ public class EnrollmentService {
                         Long courseId) {
 
                 Enrollment enrollment = enrollmentRepository
-                                .findByLearnerIdAndCourseIdAndIsActiveTrue(learnerId, courseId)
+                                .findByLearnerIdAndCourseIdAndActiveTrue(learnerId, courseId)
                                 .orElseThrow(() -> new AccessDeniedException("An active course enrollment is required."));
 
                 if (enrollment.getStatus() == EnrollmentStatus.CANCELLED) {
@@ -113,8 +113,7 @@ public class EnrollmentService {
                 Enrollment enrollment = getEnrollment(enrollmentId, learnerId);
 
                 // Keep the row available to assessment attempts while removing it from active enrollments.
-                enrollment.setActive(false);
-                enrollment.setStatus(EnrollmentStatus.CANCELLED);
+                enrollment.cancel();
 
                 enrollmentRepository.save(enrollment);
         }

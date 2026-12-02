@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.content.domain;
 
 import jakarta.persistence.*;
@@ -32,7 +31,8 @@ public class CourseModule {
     @OneToMany(
         mappedBy = "module",
         cascade = CascadeType.ALL,
-        orphanRemoval = true
+        orphanRemoval = true,
+        fetch = FetchType.LAZY
     )
     @OrderBy("position ASC")
     private List<Lesson> lessons = new ArrayList<>();
