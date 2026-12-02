@@ -57,3 +57,24 @@ test("register POSTs the details to /api/v1/auth/register", async () => {
     expect(result.id).toBe(100);
     expect(fetchImpl.mock.calls[0][0]).toBe("/api/v1/auth/register");
 });
+
+test("AuthApiError is an ApiError, so shared error handling recognises it", async () => {
+    const { AuthApiError, toUserMessage } = await import("../services/authErrors.js");
+    const { ApiError } = await import("../../../services/apiError.js");
+
+    const error = new AuthApiError(409, "EMAIL_ALREADY_REGISTERED", "taken");
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.name).toBe("AuthApiError");
+    expect(toUserMessage(new ApiError(403, "ACCOUNT_INACTIVE", "x"))).toBe(
+        "This account is inactive. Contact an administrator.",
+    );
+});
+
+test("the default client uses the browser's fetch", async () => {
+    const { httpAuthApi } = await import("../services/authApi.js");
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ id: 1 }) });
+
+    await expect(httpAuthApi.register({ email: "a@b.co" })).resolves.toEqual({ id: 1 });
+    expect(global.fetch.mock.calls[0][0]).toBe("/api/v1/auth/register");
+    delete global.fetch;
+});
