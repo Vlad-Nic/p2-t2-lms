@@ -3,11 +3,13 @@ package com.revature.p2.team.lms.enrollment.service;
 import com.revature.p2.team.lms.common.security.RoleName;
 import com.revature.p2.team.lms.identity.service.IdentityService;
 import com.revature.p2.team.lms.common.exceptions.NotFoundException;
+import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.enrollment.repository.EnrollmentRepository;
 import com.revature.p2.team.lms.enrollment.exception.DuplicateEnrollmentException;
 import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,13 +21,16 @@ import java.util.Optional;
 public class EnrollmentService {
 
         private final EnrollmentRepository enrollmentRepository;
+        private final ApplicationEventPublisher eventPublisher;
         private final IdentityService identityService;
 
         public EnrollmentService(
                         EnrollmentRepository enrollmentRepository,
+                        ApplicationEventPublisher eventPublisher,
                         IdentityService identityService) {
 
                 this.enrollmentRepository = enrollmentRepository;
+                this.eventPublisher = eventPublisher;
                 this.identityService = identityService;
         }
 
@@ -50,12 +55,28 @@ public class EnrollmentService {
                         // Reactivation keeps the original enrollment ID and enrollment date.
                         enrollment.reactivate();
 
-                        return enrollmentRepository.save(enrollment);
+                        return saveAndPublishConfirmation(enrollment);
                 }
 
                 Enrollment enrollment = new Enrollment(learnerId, courseId);
 
-                return enrollmentRepository.save(enrollment);
+                return saveAndPublishConfirmation(enrollment);
+        }
+
+        private Enrollment saveAndPublishConfirmation(Enrollment enrollment) {
+                Enrollment saved = enrollmentRepository.save(enrollment);
+                eventPublisher.publishEvent(new EnrollmentConfirmed(enrollment.getLearnerId()));
+                return saved;
+        }
+
+        @Transactional(readOnly = true)
+        public long countActiveEnrollments() {
+                return enrollmentRepository.countByActiveTrue();
+        }
+
+        @Transactional(readOnly = true)
+        public long countActiveCompletions() {
+                return enrollmentRepository.countByActiveTrueAndStatus(EnrollmentStatus.COMPLETED);
         }
 
         @Transactional(readOnly = true)

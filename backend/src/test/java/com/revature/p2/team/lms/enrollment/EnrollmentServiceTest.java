@@ -34,6 +34,9 @@ class EnrollmentServiceTest {
         @Mock
         private EnrollmentRepository enrollmentRepository;
 
+        @org.mockito.Mock
+        private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
         @Mock
         private IdentityService identityService;
 
