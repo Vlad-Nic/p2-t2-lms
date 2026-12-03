@@ -15,6 +15,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmailIgnoreCase(String email);
 
+    long countByActiveTrue();
+
     /** Names of the user's roles, counting only active links to active roles. */
     @Query("""
             select ur.role.name from UserRole ur

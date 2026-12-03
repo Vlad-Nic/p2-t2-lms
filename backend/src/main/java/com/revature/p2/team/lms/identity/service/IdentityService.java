@@ -11,6 +11,9 @@ import java.util.Optional;
  */
 public interface IdentityService {
 
+    /** Count active user accounts. */
+    long countActiveUsers();
+
     /** The user with this id (active or not), or empty if no such user exists. */
     Optional<UserSummary> findUserById(Long userId);
 
