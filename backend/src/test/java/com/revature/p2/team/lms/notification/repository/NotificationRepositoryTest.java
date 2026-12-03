@@ -39,7 +39,7 @@ class NotificationRepositoryTest {
 
         entityManager.clear();
 
-        assertThat(notificationRepository.findAllByRecipientId(firstUserId))
+        assertThat(notificationRepository.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(firstUserId))
                 .extracting(Notification::getId)
                 .containsExactly(firstNotification.getId());
     }

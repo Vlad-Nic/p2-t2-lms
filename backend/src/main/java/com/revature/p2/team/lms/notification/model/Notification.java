@@ -52,4 +52,8 @@ public class Notification extends AuditableEntity {
     public boolean isRead() {
         return read;
     }
+
+    public void markRead() {
+        read = true;
+    }
 }
