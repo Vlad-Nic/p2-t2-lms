@@ -1,10 +1,17 @@
-
 package com.revature.p2.team.lms.content.service;
 
 import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
+import com.revature.p2.team.lms.content.dto.ProgressResponse;
 import com.revature.p2.team.lms.content.domain.LearnerProgress;
+import com.revature.p2.team.lms.content.domain.LearningResource;
 import com.revature.p2.team.lms.content.domain.Lesson;
 import com.revature.p2.team.lms.content.domain.ProgressStatus;
+import com.revature.p2.team.lms.content.dto.LessonResponse;
+import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.dto.ResourceResponse;
+import com.revature.p2.team.lms.content.exception.InvalidOperationException;
+import com.revature.p2.team.lms.content.exception.ResourceNotFoundException;
 import com.revature.p2.team.lms.content.repository.CourseModuleRepository;
 import com.revature.p2.team.lms.content.repository.LearnerProgressRepository;
 import com.revature.p2.team.lms.content.repository.LessonRepository;
@@ -111,7 +118,7 @@ public class ContentServiceImpl implements ContentService {
     public Lesson addLesson(Long moduleId, String title, String description, boolean required, Long createdBy) {
 
         // Find the parent module
-        CourseModule module = courseModuleRepository.findById(moduleId).orElseThrow(() -> new IllegalArgumentException("Module not found: " + moduleId));
+        CourseModule module = courseModuleRepository.findById(moduleId).orElseThrow(() -> new ResourceNotFoundException("Module not found: " + moduleId));
 
         // Determine the next lesson position
         long lessonCount = lessonRepository.countByModule_Id(moduleId);
@@ -135,11 +142,11 @@ public class ContentServiceImpl implements ContentService {
         // Validate the progress percentage
         if (progressPercent == null || progressPercent < 0 || progressPercent > 100) {
 
-            throw new IllegalArgumentException("Progress must be between 0 and 100.");
+            throw new InvalidOperationException("Progress must be between 0 and 100.");
         }
 
         // Verify that the lesson exists
-        Lesson lesson = lessonRepository.findById(lessonId).orElseThrow(() -> new IllegalArgumentException("Lesson not found: " + lessonId));
+        Lesson lesson = lessonRepository.findById(lessonId).orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + lessonId));
 
         // Find an existing progress record or create one
         LearnerProgress progress =learnerProgressRepository.findByLearnerIdAndLesson_Id(learnerId, lessonId).orElseGet(() -> new LearnerProgress(learnerId, lesson, learnerId));
@@ -244,11 +251,75 @@ public class ContentServiceImpl implements ContentService {
         return true;
     }
     
-    // Retrieve all modules and their associated lessons
     @Override
     @Transactional(readOnly = true)
-    public List<CourseModule> getCourseContent(Long courseId) {
+    public List<ModuleResponse> getCourseContent(Long courseId) {
 
-        return courseModuleRepository.findAllByCourseIdOrderByPositionAsc(courseId);
+        List<CourseModule> modules = courseModuleRepository.findModulesWithLessonsByCourseId(courseId);
+
+        return modules.stream().map(this::convertToModuleResponse).toList();
+    }
+
+    private ModuleResponse convertToModuleResponse(CourseModule module) {
+
+        List<LessonResponse> lessons = module.getLessons().stream().map(this::convertToLessonResponse).toList();
+
+        return new ModuleResponse(module.getId(), module.getCourseId(), module.getTitle(), module.getDescription(), module.getPosition(), lessons);
+    }
+
+    private LessonResponse convertToLessonResponse(Lesson lesson) {
+
+        List<ResourceResponse> resources = lesson.getResources().stream().map(this::convertToResourceResponse).toList();
+
+        return new LessonResponse(lesson.getId(), lesson.getModule().getId(), lesson.getTitle(), lesson.getDescription(), lesson.getPosition(), lesson.isRequired(), resources);
+    }
+
+    private ResourceResponse convertToResourceResponse(LearningResource resource) {
+
+        return new ResourceResponse(resource.getId(), resource.getTitle(), resource.getDescription(), resource.getResourceType(), resource.getResourceUrl(), resource.getFileName(), resource.getMimeType(), resource.getDisplayOrder());
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public CourseProgressResponse getCourseProgress(Long learnerId, Long courseId) {
+
+        List<Lesson> requiredLessons = lessonRepository.findAllByModule_CourseIdAndRequiredTrue(courseId);
+
+        List<CourseModule> modules = courseModuleRepository.findModulesWithLessonsByCourseId(courseId);
+
+        List<ProgressResponse> lessonProgress = modules.stream()
+            .flatMap(module -> module.getLessons().stream())
+            .map(lesson -> {
+                LearnerProgress progress = learnerProgressRepository
+                    .findByLearnerIdAndLesson_Id(learnerId, lesson.getId())
+                    .orElseGet(() -> {
+                        LearnerProgress empty = new LearnerProgress(
+                            learnerId,
+                            lesson,
+                            learnerId
+                        );
+                        empty.setStatus(ProgressStatus.NOT_STARTED);
+                        empty.setProgressPercent(0);
+                        return empty;
+                    });
+
+                return new ProgressResponse(progress.getId(), progress.getLearnerId(), lesson.getId(), progress.getStatus(), progress.getProgressPercent(), progress.getStartedAt(), progress.getCompletedAt());
+            })
+            .toList();
+
+        long completedRequiredLessons = requiredLessons.stream()
+            .filter(lesson -> learnerProgressRepository
+                .findByLearnerIdAndLesson_Id(learnerId, lesson.getId())
+                .map(progress -> progress.getStatus() == ProgressStatus.COMPLETED)
+                .orElse(false))
+            .count();
+
+        int completionPercent = requiredLessons.isEmpty()
+            ? 0
+            : (int) ((completedRequiredLessons * 100) / requiredLessons.size());
+
+        boolean completed = !requiredLessons.isEmpty() && completedRequiredLessons == requiredLessons.size();
+
+        return new CourseProgressResponse(learnerId, courseId, completionPercent, completed, lessonProgress);
     }
 }
