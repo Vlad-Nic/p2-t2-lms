@@ -22,6 +22,11 @@ public class IdentityServiceImpl implements IdentityService {
     }
 
     @Override
+    public long countActiveUsers() {
+        return userRepository.countByActiveTrue();
+    }
+
+    @Override
     public Optional<UserSummary> findUserById(Long userId) {
         if (userId == null) {
             return Optional.empty();

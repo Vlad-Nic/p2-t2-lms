@@ -1,5 +1,6 @@
 package com.revature.p2.team.lms.enrollment.repository;
 
+import com.revature.p2.team.lms.enrollment.enums.EnrollmentStatus;
 import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -8,6 +9,10 @@ import java.util.Optional;
 
 public interface EnrollmentRepository
         extends JpaRepository<Enrollment, Long> {
+
+    long countByActiveTrue();
+
+    long countByActiveTrueAndStatus(EnrollmentStatus status);
 
     boolean existsByLearnerIdAndCourseId(
             Long learnerId,

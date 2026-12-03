@@ -54,3 +54,14 @@ Manual demo:
 3. Log in as a learner and confirm administrator metrics are absent.
 4. Confirm notifications work for both signed-in users.
 5. Narrow the browser and confirm the cards stack.
+
+
+## Learner completion summary (#71)
+
+On `/dashboard`, signed-in learners see their enrolled courses, completed
+courses, and completion rate rounded to the nearest whole percent.
+
+The Sprint 1 preview looks up sample totals by learner ID. The demo learner
+sees 8 enrolled and 6 completed (75%). Other learners see zero counts and an
+empty-state message. The widget also handles loading, missing data, and invalid
+totals.
