@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import org.flywaydb.core.Flyway;

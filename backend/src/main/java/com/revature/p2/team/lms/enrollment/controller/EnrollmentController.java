@@ -1,0 +1,84 @@
+package com.revature.p2.team.lms.enrollment.controller;
+
+import com.revature.p2.team.lms.common.security.CurrentUser;
+import com.revature.p2.team.lms.enrollment.dto.EnrollmentResponse;
+import com.revature.p2.team.lms.enrollment.model.Enrollment;
+import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1")
+@PreAuthorize("hasRole('LEARNER')")
+public class EnrollmentController {
+
+    private final EnrollmentService enrollmentService;
+    private final CurrentUser currentUser;
+
+    public EnrollmentController(
+            EnrollmentService enrollmentService,
+            CurrentUser currentUser) {
+
+        this.enrollmentService = enrollmentService;
+        this.currentUser = currentUser;
+    }
+
+    @PostMapping("/courses/{courseId}/enrolments")
+    public ResponseEntity<EnrollmentResponse> enroll(
+            @PathVariable Long courseId) {
+
+        Long learnerId = currentUser.id();
+
+        Enrollment enrollment =
+                enrollmentService.enroll(learnerId, courseId);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(EnrollmentResponse.from(enrollment));
+    }
+
+    @GetMapping("/enrolments")
+    public ResponseEntity<List<EnrollmentResponse>>
+            getLearnerEnrollments() {
+
+        Long learnerId = currentUser.id();
+
+        List<EnrollmentResponse> enrollments =
+                enrollmentService
+                        .getLearnerEnrollments(learnerId)
+                        .stream()
+                        .map(EnrollmentResponse::from)
+                        .toList();
+
+        return ResponseEntity.ok(enrollments);
+    }
+
+    @GetMapping("/enrolments/{enrollmentId}")
+    public ResponseEntity<EnrollmentResponse> getEnrollment(
+            @PathVariable Long enrollmentId) {
+
+        Long learnerId = currentUser.id();
+
+        Enrollment enrollment =
+                enrollmentService.getEnrollment(enrollmentId, learnerId);
+
+        return ResponseEntity.ok(
+                EnrollmentResponse.from(enrollment));
+    }
+
+    @DeleteMapping("/enrolments/{enrollmentId}")
+    public ResponseEntity<Void> deleteEnrollment(
+            @PathVariable Long enrollmentId) {
+
+        Long learnerId = currentUser.id();
+
+        enrollmentService.softDeleteEnrollment(enrollmentId, learnerId);
+
+        return ResponseEntity.noContent().build();
+    }
+}
