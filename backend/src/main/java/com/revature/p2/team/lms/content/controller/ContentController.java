@@ -1,19 +1,27 @@
-
 package com.revature.p2.team.lms.content.controller;
 
 import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.LearnerProgress;
 import com.revature.p2.team.lms.content.domain.Lesson;
 import com.revature.p2.team.lms.content.domain.LearningResource;
+import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
+import com.revature.p2.team.lms.content.dto.CreateLessonRequest;
+import com.revature.p2.team.lms.content.dto.CreateModuleRequest;
 import com.revature.p2.team.lms.content.dto.LessonResponse;
 import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.dto.ProgressRequest;
+import com.revature.p2.team.lms.content.dto.ProgressResponse;
+import com.revature.p2.team.lms.content.dto.ReorderModulesRequest;
 import com.revature.p2.team.lms.content.dto.ResourceResponse;
+
 import com.revature.p2.team.lms.content.service.ContentService;
 
-import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
 import java.util.stream.Collectors;
 
 @RestController
@@ -28,24 +36,107 @@ public class ContentController {
     }
 
     // --------------------------------------------------
-    // GET COURSE CONTENT
+    // 1. GET COURSE CONTENT
     // --------------------------------------------------
 
     @GetMapping("/courses/{courseId}/content")
     public ResponseEntity<List<ModuleResponse>> getCourseContent(
         @PathVariable Long courseId
     ) {
+        return ResponseEntity.ok(contentService.getCourseContent(courseId));
+    }
 
-        // Retrieve course modules through the service
-        List<CourseModule> modules =
-            contentService.getCourseContent(courseId);
+    // --------------------------------------------------
+    // 2. CREATE MODULE
+    // --------------------------------------------------
 
-        // Convert entities into response DTOs
-        List<ModuleResponse> response = modules.stream()
-            .map(this::convertToModuleResponse)
-            .collect(Collectors.toList());
+    @PostMapping("/courses/{courseId}/modules")
+    public ResponseEntity<ModuleResponse> createModule(
+        @PathVariable Long courseId,
+        @Valid @RequestBody CreateModuleRequest request
+    ) {
+
+        CourseModule module = contentService.createModule(courseId, request.getTitle(), request.getDescription(), request.getCreatedBy());
+
+        return ResponseEntity.status(201).body(convertToModuleResponse(module));
+    }
+
+    // --------------------------------------------------
+    // 3. REORDER MODULES
+    // --------------------------------------------------
+
+    @PutMapping("/courses/{courseId}/modules/reorder")
+    public ResponseEntity<List<ModuleResponse>> reorderModules(
+        @PathVariable Long courseId,
+        @Valid @RequestBody ReorderModulesRequest request
+    ) {
+
+        List<CourseModule> modules = contentService.reorderModules(courseId, request.getOrderedModuleIds());
+
+        List<ModuleResponse> response = modules.stream().map(this::convertToModuleResponse).collect(Collectors.toList());
 
         return ResponseEntity.ok(response);
+    }
+
+    // --------------------------------------------------
+    // 4. ADD LESSON
+    // --------------------------------------------------
+
+    @PostMapping("/modules/{moduleId}/lessons")
+    public ResponseEntity<LessonResponse> addLesson(
+        @PathVariable Long moduleId,
+        @Valid @RequestBody CreateLessonRequest request
+    ) {
+
+        Lesson lesson = contentService.addLesson(moduleId, request.getTitle(), request.getDescription(), request.isRequired(), request.getCreatedBy());
+
+        return ResponseEntity.status(201).body(convertToLessonResponse(lesson));
+    }
+
+    // --------------------------------------------------
+    // 5. UPDATE LEARNER PROGRESS
+    // --------------------------------------------------
+
+    @PutMapping("/learners/{learnerId}/lessons/{lessonId}/progress")
+    public ResponseEntity<ProgressResponse> updateProgress(
+        @PathVariable Long learnerId,
+        @PathVariable Long lessonId,
+        @Valid @RequestBody ProgressRequest request
+    ) {
+
+        LearnerProgress progress = contentService.updateProgress(learnerId, lessonId, request.getProgressPercent());
+
+        return ResponseEntity.ok(convertToProgressResponse(progress));
+    }
+
+    // --------------------------------------------------
+    // 6. MARK LESSON COMPLETE
+    // --------------------------------------------------
+
+    @PostMapping("/learners/{learnerId}/lessons/{lessonId}/complete")
+    public ResponseEntity<ProgressResponse> markComplete(
+        @PathVariable Long learnerId,
+        @PathVariable Long lessonId
+    ) {
+
+        LearnerProgress progress = contentService.markComplete(learnerId, lessonId);
+
+        return ResponseEntity.ok(convertToProgressResponse(progress));
+    }
+
+    // --------------------------------------------------
+    // 7. CHECK COURSE COMPLETION
+    // --------------------------------------------------
+
+    @GetMapping("/learners/{learnerId}/courses/{courseId}/completion")
+    public ResponseEntity<Boolean> isCourseComplete(
+        @PathVariable Long learnerId,
+        @PathVariable Long courseId
+    ) {
+
+        boolean completed = contentService.isCourseComplete(learnerId, courseId);
+
+        return ResponseEntity.ok(completed);
     }
 
     // --------------------------------------------------
@@ -56,54 +147,34 @@ public class ContentController {
         CourseModule module
     ) {
 
-        List<LessonResponse> lessons = module.getLessons()
-            .stream()
-            .map(this::convertToLessonResponse)
-            .collect(Collectors.toList());
+        List<LessonResponse> lessons = module.getLessons().stream().map(this::convertToLessonResponse).collect(Collectors.toList());
 
-        return new ModuleResponse(
-            module.getId(),
-            module.getCourseId(),
-            module.getTitle(),
-            module.getDescription(),
-            module.getPosition(),
-            lessons
-        );
+        return new ModuleResponse(module.getId(), module.getCourseId(), module.getTitle(), module.getDescription(), module.getPosition(), lessons);
     }
 
-    private LessonResponse convertToLessonResponse(
-        Lesson lesson
-    ) {
+    private LessonResponse convertToLessonResponse(Lesson lesson) {
 
-        List<ResourceResponse> resources = lesson.getResources()
-            .stream()
-            .map(this::convertToResourceResponse)
-            .collect(Collectors.toList());
+        List<ResourceResponse> resources = lesson.getResources().stream().map(this::convertToResourceResponse).collect(Collectors.toList());
 
-        return new LessonResponse(
-            lesson.getId(),
-            lesson.getModule().getId(),
-            lesson.getTitle(),
-            lesson.getDescription(),
-            lesson.getPosition(),
-            lesson.isRequired(),
-            resources
-        );
+        return new LessonResponse(lesson.getId(), lesson.getModule().getId(), lesson.getTitle(), lesson.getDescription(), lesson.getPosition(), lesson.isRequired(), resources);
     }
 
-    private ResourceResponse convertToResourceResponse(
-        LearningResource resource
-    ) {
+    private ResourceResponse convertToResourceResponse(LearningResource resource) {
 
-        return new ResourceResponse(
-            resource.getId(),
-            resource.getTitle(),
-            resource.getDescription(),
-            resource.getResourceType(),
-            resource.getResourceUrl(),
-            resource.getFileName(),
-            resource.getMimeType(),
-            resource.getDisplayOrder()
-        );
+        return new ResourceResponse(resource.getId(), resource.getTitle(), resource.getDescription(),resource.getResourceType(), resource.getResourceUrl(), resource.getFileName(), resource.getMimeType(), resource.getDisplayOrder());
+    }
+
+    private ProgressResponse convertToProgressResponse(LearnerProgress progress) {
+
+        return new ProgressResponse(progress.getId(), progress.getLearnerId(), progress.getLesson().getId(), progress.getStatus(), progress.getProgressPercent(), progress.getStartedAt(), progress.getCompletedAt());
+    }
+    
+    @GetMapping("/learners/{learnerId}/courses/{courseId}/progress")
+    public ResponseEntity<CourseProgressResponse> getCourseProgress(
+        @PathVariable Long learnerId,
+        @PathVariable Long courseId
+    ) {
+        return ResponseEntity.ok(contentService.getCourseProgress(learnerId, courseId));
     }
 }
+
