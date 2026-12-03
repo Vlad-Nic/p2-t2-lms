@@ -42,14 +42,28 @@ class EnrollmentNotificationTest {
 
     private Long learnerId;
 
-    @BeforeEach
-    void insertLearner() {
-        jdbcTemplate.update(
-                "INSERT INTO users (email, password_hash, first_name, last_name) VALUES (?, ?, ?, ?)",
-                EMAIL, "test-password-hash", "Test", "Learner");
-        learnerId = jdbcTemplate.queryForObject(
-                "SELECT id FROM users WHERE email = ?", Long.class, EMAIL);
-    }
+@BeforeEach
+void insertLearner() {
+
+    jdbcTemplate.update(
+            "INSERT INTO users (email, password_hash, first_name, last_name) VALUES (?, ?, ?, ?)",
+            EMAIL, "test-password-hash", "Test", "Learner");
+
+    learnerId = jdbcTemplate.queryForObject(
+            "SELECT id FROM users WHERE email = ?",
+            Long.class,
+            EMAIL);
+
+    Long learnerRoleId = jdbcTemplate.queryForObject(
+            "SELECT id FROM roles WHERE name = ?",
+            Long.class,
+            "LEARNER");
+
+    jdbcTemplate.update(
+            "INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
+            learnerId,
+            learnerRoleId);
+}
 
     @Test
     void successfulEnrollmentCreatesAnUnreadNotificationForTheLearner() {

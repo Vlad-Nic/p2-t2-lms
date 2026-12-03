@@ -6,12 +6,38 @@ import com.revature.p2.team.lms.enrollment.model.Enrollment;
 import com.revature.p2.team.lms.common.model.AuditableEntity;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class EnrollmentTest {
+
+    @Test
+    void persistenceCallbacks_shouldInitializeAndUpdateAuditTimestamps() {
+        Enrollment entity = BeanUtils.instantiateClass(Enrollment.class);
+        assertNull(entity.getCreatedAt());
+        assertNull(entity.getModifiedAt());
+
+        LocalDateTime beforePersist = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onCreate");
+
+        LocalDateTime createdAt = entity.getCreatedAt();
+        assertNotNull(createdAt);
+        assertFalse(createdAt.isBefore(beforePersist));
+        assertFalse(createdAt.isAfter(LocalDateTime.now()));
+        assertEquals(createdAt, entity.getModifiedAt());
+
+        ReflectionTestUtils.setField(entity, "modifiedAt", createdAt.minusDays(1));
+        LocalDateTime beforeUpdate = LocalDateTime.now();
+        ReflectionTestUtils.invokeMethod(entity, "onUpdate");
+
+        assertEquals(createdAt, entity.getCreatedAt());
+        assertFalse(entity.getModifiedAt().isBefore(beforeUpdate));
+        assertFalse(entity.getModifiedAt().isAfter(LocalDateTime.now()));
+    }
 
     @Test
     void constructor_initializesNewEnrollment() {
