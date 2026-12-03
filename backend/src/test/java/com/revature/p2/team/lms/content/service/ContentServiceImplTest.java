@@ -128,10 +128,13 @@ class ContentServiceImplTest {
 
     // The supplied implementation still throws IllegalArgumentException here.
     // Reactivate these edge cases instead of losing them during the merge.
+    // Finish creating/stubbing fixture mocks before starting repository stubbing.
+    // Calling moduleMock inside thenReturn would interrupt an unfinished when.
     @Test
     void reorderModules_nullOrderThrows() {
+        List<CourseModule> existingModules = List.of(moduleMock(1L));
         when(courseModuleRepository.findAllByCourseIdOrderByPositionAsc(COURSE_ID))
-                .thenReturn(List.of(moduleMock(1L)));
+                .thenReturn(existingModules);
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.reorderModules(COURSE_ID, null));
@@ -140,8 +143,9 @@ class ContentServiceImplTest {
 
     @Test
     void reorderModules_sizeMismatchThrows() {
+        List<CourseModule> existingModules = List.of(moduleMock(1L), moduleMock(2L));
         when(courseModuleRepository.findAllByCourseIdOrderByPositionAsc(COURSE_ID))
-                .thenReturn(List.of(moduleMock(1L), moduleMock(2L)));
+                .thenReturn(existingModules);
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.reorderModules(COURSE_ID, List.of(1L)));
@@ -149,8 +153,9 @@ class ContentServiceImplTest {
 
     @Test
     void reorderModules_duplicateIdsThrow() {
+        List<CourseModule> existingModules = List.of(moduleMock(1L), moduleMock(2L));
         when(courseModuleRepository.findAllByCourseIdOrderByPositionAsc(COURSE_ID))
-                .thenReturn(List.of(moduleMock(1L), moduleMock(2L)));
+                .thenReturn(existingModules);
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.reorderModules(COURSE_ID, List.of(1L, 1L)));
@@ -158,8 +163,9 @@ class ContentServiceImplTest {
 
     @Test
     void reorderModules_unknownIdsThrow() {
+        List<CourseModule> existingModules = List.of(moduleMock(1L), moduleMock(2L));
         when(courseModuleRepository.findAllByCourseIdOrderByPositionAsc(COURSE_ID))
-                .thenReturn(List.of(moduleMock(1L), moduleMock(2L)));
+                .thenReturn(existingModules);
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.reorderModules(COURSE_ID, List.of(1L, 99L)));
