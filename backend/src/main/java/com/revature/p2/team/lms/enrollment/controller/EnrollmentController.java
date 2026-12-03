@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Enrollment endpoints take the learner ID from the authenticated user.
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('LEARNER')")
@@ -28,7 +29,7 @@ public class EnrollmentController {
         this.currentUser = currentUser;
     }
 
-    @PostMapping("/courses/{courseId}/enrolments")
+    @PostMapping("/courses/{courseId}/enrollments")
     public ResponseEntity<EnrollmentResponse> enroll(
             @PathVariable Long courseId) {
 
@@ -42,7 +43,7 @@ public class EnrollmentController {
                 .body(EnrollmentResponse.from(enrollment));
     }
 
-    @GetMapping("/enrolments")
+    @GetMapping("/enrollments")
     public ResponseEntity<List<EnrollmentResponse>>
             getLearnerEnrollments() {
 
@@ -58,7 +59,7 @@ public class EnrollmentController {
         return ResponseEntity.ok(enrollments);
     }
 
-    @GetMapping("/enrolments/{enrollmentId}")
+    @GetMapping("/enrollments/{enrollmentId}")
     public ResponseEntity<EnrollmentResponse> getEnrollment(
             @PathVariable Long enrollmentId) {
 
@@ -71,7 +72,8 @@ public class EnrollmentController {
                 EnrollmentResponse.from(enrollment));
     }
 
-    @DeleteMapping("/enrolments/{enrollmentId}")
+    // Cancellation deactivates the enrollment and preserves its history.
+    @DeleteMapping("/enrollments/{enrollmentId}")
     public ResponseEntity<Void> deleteEnrollment(
             @PathVariable Long enrollmentId) {
 
