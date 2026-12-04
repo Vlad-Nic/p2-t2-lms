@@ -30,7 +30,7 @@ test("getCourseRating calls the course rating endpoint", async () => {
 test("createReview posts rating and content to the enrollment", async () => {
     const client = fakeClient();
     await expect(createReview(3, { rating: 5, content: "Great" }, client)).resolves.toBe("post-result");
-    expect(client.post).toHaveBeenCalledWith("/enrolments/3/reviews", { rating: 5, content: "Great" });
+    expect(client.post).toHaveBeenCalledWith("/enrollments/3/reviews", { rating: 5, content: "Great" });
 });
 
 test("getModerationQueue calls the admin queue endpoint", async () => {

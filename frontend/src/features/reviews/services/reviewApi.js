@@ -9,7 +9,7 @@ export function getCourseRating(courseId, client = apiClient) {
 }
 
 export function createReview(enrollmentId, { rating, content }, client = apiClient) {
-    return client.post(`/enrolments/${enrollmentId}/reviews`, { rating, content });
+    return client.post(`/enrollments/${enrollmentId}/reviews`, { rating, content });
 }
 
 export function getModerationQueue(client = apiClient) {
