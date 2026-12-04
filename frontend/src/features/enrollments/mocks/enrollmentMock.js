@@ -34,14 +34,43 @@ function currentLearnerId() {
     return id;
 }
 
+function requireActiveLearner() {
+    const learnerId = currentLearnerId();
+    const user = loadSession()?.user;
+
+    if (!user?.roles?.includes("LEARNER")) {
+        throw new Error("An active learner account is required.");
+    }
+
+    return learnerId;
+}
+
+function requireOwnedEnrollment(enrollmentId) {
+    const learnerId = currentLearnerId();
+
+    const enrollment = enrollments.find(
+        e => e.id === enrollmentId
+    );
+
+    if (!enrollment) {
+        throw new Error("Enrollment not found.");
+    }
+
+    if (enrollment.learnerId !== learnerId) {
+        throw new Error("You do not own this enrollment.");
+    }
+
+    return enrollment;
+}
+
 export const enrollmentMock = {
 
     async enroll(courseId) {
-        const learnerId = currentLearnerId();
+        const learnerId = requireActiveLearner();
 
         const existing = enrollments.find(
             e => e.courseId === courseId &&
-                 e.learnerId === learnerId
+                e.learnerId === learnerId
         );
 
         if (existing) {
@@ -80,31 +109,13 @@ export const enrollmentMock = {
     },
 
     async getEnrollment(enrollmentId) {
-        const learnerId = currentLearnerId();
-
-        const enrollment = enrollments.find(
-            e => e.id === enrollmentId &&
-                 e.learnerId === learnerId
-        );
-
-        if (!enrollment) {
-            throw new Error("Enrollment not found.");
-        }
+        const enrollment = requireOwnedEnrollment(enrollmentId);
 
         return { ...enrollment };
     },
 
     async cancelEnrollment(enrollmentId) {
-        const learnerId = currentLearnerId();
-
-        const enrollment = enrollments.find(
-            e => e.id === enrollmentId &&
-                 e.learnerId === learnerId
-        );
-
-        if (!enrollment) {
-            throw new Error("Enrollment not found.");
-        }
+        const enrollment = requireOwnedEnrollment(enrollmentId);
 
         enrollment.status = "CANCELLED";
     }
