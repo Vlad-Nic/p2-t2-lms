@@ -19,3 +19,7 @@ export function getModerationQueue(client = apiClient) {
 export function moderateReview(reviewId, status, client = apiClient) {
     return client.patch(`/reviews/${reviewId}/moderation`, { status });
 }
+
+export function getMyEnrollments(client = apiClient) {
+    return client.get("/enrollments");
+}

@@ -57,7 +57,7 @@ export default function ReviewForm({ enrollmentId, submitReview = createReview, 
     const submitting = status.state === "submitting";
 
     return (
-        <form aria-label="Leave a review" onSubmit={handleSubmit} noValidate>
+        <form className="review-form" aria-label="Leave a review" onSubmit={handleSubmit} noValidate>
             <RatingInput value={rating} onChange={setRating} disabled={submitting} />
 
             <label htmlFor="review-content">Your review (optional)</label>

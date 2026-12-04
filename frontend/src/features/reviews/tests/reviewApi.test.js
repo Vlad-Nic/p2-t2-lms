@@ -3,6 +3,7 @@ import {
     getCourseRating,
     getCourseReviews,
     getModerationQueue,
+    getMyEnrollments,
     moderateReview,
 } from "../services/reviewApi.js";
 
@@ -42,4 +43,10 @@ test("moderateReview patches the review status", async () => {
     const client = fakeClient();
     await expect(moderateReview(9, "PUBLISHED", client)).resolves.toBe("patch-result");
     expect(client.patch).toHaveBeenCalledWith("/reviews/9/moderation", { status: "PUBLISHED" });
+});
+
+test("getMyEnrollments calls the learner's enrollments endpoint", async () => {
+    const client = fakeClient();
+    await getMyEnrollments(client);
+    expect(client.get).toHaveBeenCalledWith("/enrollments");
 });
