@@ -1,3 +1,5 @@
+import "../../reviews.css";
+
 export default function RatingStars({ value = 0, max = 5 }) {
     const rounded = Math.round(Math.min(Math.max(value, 0), max));
     const label = `${Number(value).toFixed(1)} out of ${max} stars`;
