@@ -3,6 +3,8 @@ package com.revature.p2.team.lms.review.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
 import com.revature.p2.team.lms.review.model.Review;
@@ -19,5 +21,8 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     // review count: active reviews for a course with a given status
     long countByCourseIdAndModerationStatusAndActiveTrue(Long courseId, ReviewModerationStatus moderationStatus);
-}
 
+    // average rating: active reviews for a course with a given status, null when there are none
+    @Query("select avg(r.rating) from Review r where r.courseId = :courseId and r.moderationStatus = :status and r.active = true")
+    Double averageRating(@Param("courseId") Long courseId, @Param("status") ReviewModerationStatus status);
+}
