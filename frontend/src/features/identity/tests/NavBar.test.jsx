@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NavBar from "../../../components/organisms/NavBar.jsx";
+import { NAV_ITEMS } from "../../../config/navigation.js";
 
 function renderNav(user, onLogout = jest.fn()) {
     render(
@@ -21,7 +22,7 @@ test("a learner sees only the shared links", () => {
 
 test("an admin sees every link, and Log out calls onLogout", () => {
     const onLogout = renderNav({ firstName: "Alice", roles: ["ADMIN", "TRAINER"] });
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getAllByRole("link")).toHaveLength(NAV_ITEMS.length);
     expect(screen.getByText("Alice (ADMIN, TRAINER)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));

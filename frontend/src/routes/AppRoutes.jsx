@@ -10,6 +10,8 @@ import PlaceholderPage from "../pages/PlaceholderPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import CourseReviewsRoute from "../features/reviews/pages/CourseReviewsRoute.jsx";
+import ReviewModerationPage from "../features/reviews/pages/ReviewModerationPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
 
@@ -33,6 +35,8 @@ export default function AppRoutes() {
                     <Route path="/dashboard" element={<DashboardPage />} />
                     {/* M2: replace with CourseCatalogPage */}
                     <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
+                    {/* M5: reviews and rating for one course */}
+                    <Route path="/courses/:courseId/reviews" element={<CourseReviewsRoute />} />
 
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
                         <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
@@ -40,6 +44,10 @@ export default function AppRoutes() {
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
+                    </Route>
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/reviews")} />}>
+                        {/* M5: approve or hide submitted reviews */}
+                        <Route path="/admin/reviews" element={<ReviewModerationPage />} />
                     </Route>
                 </Route>
             </Route>
