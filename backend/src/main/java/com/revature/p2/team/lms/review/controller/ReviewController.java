@@ -34,7 +34,7 @@ public class ReviewController {
         this.reviewService = reviewService;
     }
 
-    @PostMapping("/enrolments/{enrollmentId}/reviews")
+    @PostMapping("/enrollments/{enrollmentId}/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Review a completed course (learner who owns the enrollment)")
     public ReviewResponse createReview(@PathVariable Long enrollmentId, @Valid @RequestBody CreateReviewRequest request) {

@@ -90,7 +90,7 @@ class ReviewControllerTest {
     }
 
     private ResultActions postReview(Long enrollmentId, String json, String token) throws Exception {
-        var request = post("/api/v1/enrolments/{id}/reviews", enrollmentId)
+        var request = post("/api/v1/enrollments/{id}/reviews", enrollmentId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
         if (token != null) {
