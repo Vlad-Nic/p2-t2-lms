@@ -92,6 +92,8 @@ const answerKeys = new Map([
     [1, correctAnswers]
 ]);
 
+const deletedAssessmentIds = new Set();
+
 let nextAssessmentId = 2;
 let nextQuestionId = 6;
 let nextOptionId = 21;
@@ -127,7 +129,7 @@ async function requireEnrollment(courseId) {
     return enrollment;
 }
 
-async function requireAssessment(assessmentId) {
+async function requireLearnerAssessment(assessmentId) {
     const assessment = assessments.find(
         a => a.id === assessmentId &&
             a.status === "PUBLISHED"
@@ -150,6 +152,74 @@ function requireTrainer() {
     }
 }
 
+function validateCourseId(courseId) {
+    if (!Number.isInteger(courseId) || courseId <= 0) {
+        throw new Error("A valid course ID is required.");
+    }
+}
+
+function validateAssessmentData(data) {
+    if (
+        typeof data?.title !== "string" ||
+        data.title.trim().length === 0
+    ) {
+        throw new Error("Assessment title is required.");
+    }
+
+    const title = data.title.trim();
+
+    if (title.length > 255) {
+        throw new Error(
+            "Assessment title must not exceed 255 characters."
+        );
+    }
+
+    const passingPercentage = data.passingPercentage;
+
+    if (
+        !Number.isFinite(passingPercentage) ||
+        passingPercentage < 0 ||
+        passingPercentage > 100
+    ) {
+        throw new Error(
+            "Passing percentage must be a number between 0 and 100."
+        );
+    }
+
+    return {
+        title,
+        description: data.description,
+        passingPercentage
+    };
+}
+
+function requireAssessment(assessmentId) {
+    const assessment = assessments.find(
+        item => item.id === assessmentId
+    );
+
+    if (
+        !assessment ||
+        deletedAssessmentIds.has(assessmentId)
+    ) {
+        throw new Error("Assessment not found.");
+    }
+
+    return assessment;
+}
+
+function requireDraftAssessment(assessmentId) {
+    const assessment = requireAssessment(assessmentId);
+
+    if (assessment.status !== "DRAFT") {
+        throw new Error(
+            "Only draft assessments can be modified."
+        );
+    }
+
+    return assessment;
+}
+
 export const assessmentMock = {
 
     async getPublishedAssessments(courseId) {
@@ -162,7 +232,7 @@ export const assessmentMock = {
     },
 
     async getLearnerAssessment(assessmentId) {
-        const assessment = await requireAssessment(assessmentId);
+        const assessment = await requireLearnerAssessment(assessmentId);
         const questions = questionBank.get(assessmentId) ?? [];
 
         return {
@@ -177,7 +247,7 @@ export const assessmentMock = {
     },
 
     async submitAssessment(assessmentId, answers) {
-        const assessment = await requireAssessment(assessmentId);
+        const assessment = await requireLearnerAssessment(assessmentId);
         const questions = questionBank.get(assessmentId) ?? [];
         const correctAnswers = answerKeys.get(assessmentId) ?? {};
 
@@ -284,24 +354,30 @@ export const assessmentMock = {
         return result;
     },
 
-
-async getCourseAssessments(courseId) {
+    async getCourseAssessments(courseId) {
         requireTrainer();
 
         return assessments
-            .filter(a => a.courseId === courseId)
-            .map(a => ({ ...a }));
+            .filter(
+                assessment =>
+                    assessment.courseId === courseId &&
+                    !deletedAssessmentIds.has(assessment.id)
+            )
+            .map(assessment => ({ ...assessment }));
     },
 
     async createAssessment(courseId, data) {
         requireTrainer();
+        validateCourseId(courseId);
+
+        const validatedData = validateAssessmentData(data);
 
         const assessment = {
             id: nextAssessmentId++,
             courseId,
-            title: data.title,
-            description: data.description,
-            passingPercentage: Number(data.passingPercentage),
+            title: validatedData.title,
+            description: validatedData.description,
+            passingPercentage: validatedData.passingPercentage,
             status: "DRAFT"
         };
 
@@ -315,9 +391,7 @@ async getCourseAssessments(courseId) {
     async getAssessment(assessmentId) {
         requireTrainer();
 
-        const assessment = assessments.find(
-            a => a.id === assessmentId
-        );
+        const assessment = requireAssessment(assessmentId);
 
         if (!assessment) {
             throw new Error("Assessment not found.");
@@ -336,6 +410,33 @@ async getCourseAssessments(courseId) {
                     }))
                 }))
         };
+    },
+
+    async updateAssessment(assessmentId, data) {
+        requireTrainer();
+
+        const assessment = requireDraftAssessment(
+            assessmentId
+        );
+
+        const validatedData = validateAssessmentData(data);
+
+        assessment.title = validatedData.title;
+        assessment.description = validatedData.description;
+        assessment.passingPercentage =
+            validatedData.passingPercentage;
+
+        return { ...assessment };
+    },
+
+    async deleteAssessment(assessmentId) {
+        requireTrainer();
+
+        const assessment = requireDraftAssessment(
+            assessmentId
+        );
+
+        deletedAssessmentIds.add(assessment.id);
     },
 
     async addQuestion(assessmentId, data) {
