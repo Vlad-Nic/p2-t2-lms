@@ -12,6 +12,8 @@ import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
+import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
+
 
 function HomeRedirect() {
     const { user } = useAuth();
@@ -34,9 +36,9 @@ export default function AppRoutes() {
                     {/* M2: replace with CourseCatalogPage */}
                     <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
 
-                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
-                        <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
-                    </Route>
+					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
+					    <Route path="/trainer" element={<TrainerContentManagerPage />} />
+					</Route>
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />

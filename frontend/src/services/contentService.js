@@ -17,3 +17,11 @@ export async function updateLessonProgress(learnerId, lessonId, progressPercent)
 export async function markLessonComplete(learnerId, lessonId) {
   return apiClient.post(`/learners/${learnerId}/lessons/${lessonId}/complete`);
 }
+
+export async function createModule(courseId, moduleData) {
+  return apiClient.post(`/courses/${courseId}/modules`, moduleData);
+}
+
+export async function addLesson(moduleId, lessonData) {
+  return apiClient.post(`/modules/${moduleId}/lessons`, lessonData);
+}

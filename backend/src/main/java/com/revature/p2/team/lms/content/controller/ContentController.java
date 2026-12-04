@@ -1,6 +1,7 @@
 package com.revature.p2.team.lms.content.controller;
 
 import com.revature.p2.team.lms.content.domain.CourseModule;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.revature.p2.team.lms.content.domain.LearnerProgress;
 import com.revature.p2.team.lms.content.domain.Lesson;
 import com.revature.p2.team.lms.content.domain.LearningResource;
@@ -39,6 +40,7 @@ public class ContentController {
     // 1. GET COURSE CONTENT
     // --------------------------------------------------
 
+    @PreAuthorize("hasAnyRole('LEARNER', 'TRAINER', 'ADMIN')")
     @GetMapping("/courses/{courseId}/content")
     public ResponseEntity<List<ModuleResponse>> getCourseContent(
         @PathVariable Long courseId
@@ -50,6 +52,7 @@ public class ContentController {
     // 2. CREATE MODULE
     // --------------------------------------------------
 
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
     @PostMapping("/courses/{courseId}/modules")
     public ResponseEntity<ModuleResponse> createModule(
         @PathVariable Long courseId,
@@ -65,6 +68,7 @@ public class ContentController {
     // 3. REORDER MODULES
     // --------------------------------------------------
 
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
     @PutMapping("/courses/{courseId}/modules/reorder")
     public ResponseEntity<List<ModuleResponse>> reorderModules(
         @PathVariable Long courseId,
@@ -82,6 +86,7 @@ public class ContentController {
     // 4. ADD LESSON
     // --------------------------------------------------
 
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
     @PostMapping("/modules/{moduleId}/lessons")
     public ResponseEntity<LessonResponse> addLesson(
         @PathVariable Long moduleId,
@@ -97,6 +102,7 @@ public class ContentController {
     // 5. UPDATE LEARNER PROGRESS
     // --------------------------------------------------
 
+    @PreAuthorize("hasAnyRole('LEARNER', 'TRAINER', 'ADMIN')")
     @PutMapping("/learners/{learnerId}/lessons/{lessonId}/progress")
     public ResponseEntity<ProgressResponse> updateProgress(
         @PathVariable Long learnerId,
