@@ -10,7 +10,10 @@ import PlaceholderPage from "../pages/PlaceholderPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import MyLearningPage from "../features/enrollments/pages/MyLearningPage.jsx";
+import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessmentsPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
+import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
 
 function HomeRedirect() {
@@ -32,11 +35,22 @@ export default function AppRoutes() {
                 <Route element={<AppLayout />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
                     {/* M2: replace with CourseCatalogPage */}
+
                     <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/my-learning")} />}>
+                        <Route path="/my-learning" element={<MyLearningPage />}/>
+                        <Route path="/my-learning/:courseId/assessments" element={<LearnerAssessmentsPage />}/>
+                    </Route>
 
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
                         <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
                     </Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer/assessments")} />}>
+                        <Route path="/trainer/assessments" element={<TrainerAssessmentsPage />} />
+                    </Route>
+
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
