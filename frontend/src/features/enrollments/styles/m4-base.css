@@ -1,0 +1,123 @@
+@import "./m4-theme.css";
+
+/* Page layout */
+.m4-page {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100%;
+    padding: var(--m4-space-xl);
+    background-color: var(--m4-color-background);
+}
+
+.m4-page-header {
+    margin-bottom: var(--m4-space-lg);
+}
+
+.m4-page-title {
+    margin: 0 0 var(--m4-space-sm);
+    font-family: var(--m4-font-heading);
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--m4-color-text);
+}
+
+.m4-page-description {
+    margin: 0;
+    color: var(--m4-color-muted);
+    line-height: 1.5;
+}
+
+/* Reusable card */
+.m4-card {
+    box-sizing: border-box;
+    padding: var(--m4-space-lg);
+    background-color: var(--m4-color-surface);
+    border: 1px solid var(--m4-color-border);
+    border-radius: var(--m4-radius-md);
+}
+
+/* Primary button */
+.m4-button-primary {
+    padding: 10px var(--m4-space-md);
+    border: 1px solid var(--m4-color-primary);
+    border-radius: var(--m4-radius-sm);
+    background-color: var(--m4-color-primary);
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--m4-transition);
+}
+
+.m4-button-primary:hover:not(:disabled) {
+    background-color: var(--m4-color-evergreen);
+}
+
+/* Secondary button */
+.m4-button-secondary {
+    padding: 10px var(--m4-space-md);
+    border: 1px solid var(--m4-color-primary);
+    border-radius: var(--m4-radius-sm);
+    background-color: transparent;
+    color: var(--m4-color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--m4-transition);
+}
+
+.m4-button-secondary:hover:not(:disabled) {
+    background-color: var(--m4-color-track);
+}
+
+/* Destructive button */
+.m4-button-danger {
+    padding: 10px var(--m4-space-md);
+    border: 1px solid var(--m4-color-error);
+    border-radius: var(--m4-radius-sm);
+    background-color: var(--m4-color-error);
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Disabled states */
+.m4-button-primary:disabled,
+.m4-button-secondary:disabled,
+.m4-button-danger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Keyboard accessibility */
+.m4-theme :focus-visible {
+    outline: var(--m4-focus-ring);
+    outline-offset: 3px;
+}
+
+/* Responsive layout */
+@media (max-width: 600px) {
+    .m4-page {
+        padding: var(--m4-space-md);
+    }
+
+    .m4-page-title {
+        font-size: 1.75rem;
+    }
+
+    .m4-card {
+        padding: var(--m4-space-md);
+    }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+
+    .m4-button-primary,
+    .m4-button-secondary,
+    .m4-button-danger {
+        transition: none;
+    }
+}
