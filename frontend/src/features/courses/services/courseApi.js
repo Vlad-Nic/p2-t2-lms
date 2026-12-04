@@ -1,5 +1,12 @@
-// HTTP boundary for Module 2. No mock successes and no automatic write retries.
+// HTTP boundary for Module 2. All requests go through the team's shared apiClient,
+// so the bearer token, expired-session handling and automatic logout on 401 work
+// the same way as the rest of the app. This file keeps only Module 2's own checks:
+// ID/body/pagination validation before a request and response-shape validation after.
+// No mock successes and no automatic write retries.
 // Server endpoints/migrations and trusted JWT/team checks are still separate work.
+import { apiClient as sharedApiClient } from "../../../services/apiClient.js";
+import { ApiError } from "../../../services/apiError.js";
+
 export class CourseApiError extends Error {
     constructor(status, code, message, fieldErrors = []) {
         super(message);
@@ -7,17 +14,6 @@ export class CourseApiError extends Error {
         this.status = status;
         this.code = code;
         this.fieldErrors = fieldErrors;
-    }
-}
-
-// Adapt the session format already used by the uploaded Identity frontend.
-// This only reads its token; the server, never this browser code, verifies it.
-function readSessionToken() {
-    try {
-        const session = JSON.parse(globalThis.sessionStorage?.getItem("lms.session") ?? "null");
-        return typeof session?.accessToken === "string" ? session.accessToken : null;
-    } catch {
-        throw new CourseApiError(0, "SESSION_UNAVAILABLE", "Unable to read your session. Please sign in again.");
     }
 }
 
@@ -52,58 +48,43 @@ function invalidResponse() {
     return new CourseApiError(502, "INVALID_RESPONSE", "The server returned an invalid response.");
 }
 
-// Injectable dependencies keep tests deterministic without changing production data.
-export function createCourseApi({
-                                    baseUrl = "/api/v1",
-                                    getAccessToken = readSessionToken,
-                                    fetchImpl = (...args) => globalThis.fetch(...args),
-                                } = {}) {
-    const base = baseUrl.replace(/\/+$/, "");
-
+// The client is injectable so tests can pass a shared client with a fake fetch.
+// Production code uses the single shared apiClient instance that AuthProvider
+// registers its logout handler on.
+export function createCourseApi({ client = sharedApiClient } = {}) {
     async function request(path, { method = "GET", body, noContent = false } = {}) {
-        const token = getAccessToken();
-        if (typeof token !== "string" || token.trim().length === 0) {
-            throw new CourseApiError(401, "AUTHENTICATION_REQUIRED", "Please sign in.");
-        }
-        const headers = { Accept: "application/json", Authorization: `Bearer ${token}` };
-        const options = { method, headers, cache: "no-store" };
-        if (body !== undefined) {
-            if (body === null || typeof body !== "object" || Array.isArray(body)) {
-                throw new CourseApiError(400, "INVALID_BODY", "A JSON object is required.");
-            }
-            headers["Content-Type"] = "application/json";
-            options.body = JSON.stringify(body);
+        // Reject a bad payload before anything is sent to the server.
+        if (body !== undefined && (body === null || typeof body !== "object" || Array.isArray(body))) {
+            throw new CourseApiError(400, "INVALID_BODY", "A JSON object is required.");
         }
 
-        let response;
+        let data;
         try {
-            response = await fetchImpl(`${base}${path}`, options);
+            // The shared client adds Authorization from the saved session (expired
+            // sessions are dropped) and calls the logout handler when the server answers 401.
+            data = await client.request(path, body === undefined ? { method } : { method, body });
         } catch (error) {
-            if (error?.name === "AbortError") throw error;
-            throw new CourseApiError(0, "NETWORK_ERROR", "Unable to reach the server.");
-        }
-
-        if (!response.ok) {
-            // Preserve HTTP status even if a proxy/backend returns HTML instead of JSON.
-            const data = await response.json().catch(() => ({}));
-            const code = typeof data?.code === "string" && /^[A-Z][A-Z0-9_]{0,99}$/.test(data.code)
-                ? data.code : "HTTP_ERROR";
-            const fields = response.status === 400 && Array.isArray(data?.fieldErrors)
-                ? data.fieldErrors.filter((entry) =>
+            if (!(error instanceof ApiError)) {
+                // fetch itself failed (offline, DNS, CORS): there is no HTTP status.
+                throw new CourseApiError(0, "NETWORK_ERROR", "Unable to reach the server.");
+            }
+            const code = /^[A-Z][A-Z0-9_]{0,99}$/.test(error.code) ? error.code : "HTTP_ERROR";
+            const fields = error.status === 400 && Array.isArray(error.fieldErrors)
+                ? error.fieldErrors.filter((entry) =>
                     typeof entry?.field === "string" && typeof entry?.message === "string",
                 ).map(({ field, message }) => ({ field, message }))
                 : [];
-            // Do not expose raw backend messages, stack traces or SQL in UI errors.
-            throw new CourseApiError(response.status, code, "The request could not be completed.", fields);
+            // Keep status/code for the pages, but never show raw backend messages, stack traces or SQL.
+            throw new CourseApiError(error.status, code, "The request could not be completed.", fields);
         }
-        if (noContent && response.status === 204) return undefined;
-        if (response.status === 204) throw invalidResponse();
-        if (noContent) throw invalidResponse();
-        try {
-            return await response.json();
-        } catch {
+
+        // The shared client returns null for 204 No Content (and for an unreadable body).
+        if (noContent) {
+            if (data === null) return undefined;
             throw invalidResponse();
         }
+        if (data === null) throw invalidResponse();
+        return data;
     }
 
     async function courseRequest(path, options, expectedId) {
@@ -174,8 +155,7 @@ export function createCourseApi({
     };
 }
 
-// Existing imports keep working; the factory is available for shared-client/session
-// integration. Default calls use Identity's existing lms.session/accessToken format.
+// Existing imports keep working. Default calls use the shared apiClient instance.
 const api = createCourseApi();
 export const searchCourses = (...args) => api.searchCourses(...args);
 export const searchCoursesPage = (...args) => api.searchCoursesPage(...args);

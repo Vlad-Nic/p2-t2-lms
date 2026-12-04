@@ -93,11 +93,23 @@ test("ignores an older response after the selected course changes", async () => 
 });
 
 test("the default HTTP API requires a session instead of inventing a course", async () => {
-    render(<CourseDetailsPage courseId={101} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Please sign in to view this course.",
-    );
-    expect(screen.queryByText("Java Basics")).not.toBeInTheDocument();
+    // Without a saved session the shared client sends no token; the server answers 401.
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: () => Promise.resolve({ code: "UNAUTHORIZED" }),
+    });
+    try {
+        render(<CourseDetailsPage courseId={101} />);
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "Please sign in to view this course.",
+        );
+        expect(screen.queryByText("Java Basics")).not.toBeInTheDocument();
+        expect(globalThis.fetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    } finally {
+        globalThis.fetch = originalFetch;
+    }
 });
 
 test("handles a loader that throws before returning a promise", async () => {
