@@ -323,12 +323,17 @@ function TrainerContentManagerPage() {
   };
 
   if (loading) {
-    return <div style={styles.message}>Loading trainer content manager...</div>;
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.heading}>Trainer workspace</h1>
+        <p style={styles.message}>Loading trainer content manager...</p>
+      </div>
+    );
   }
 
   return (
     <div style={styles.container}>
-      <h1 style={styles.heading}>Trainer Content Manager</h1>
+      <h1 style={styles.heading}>Trainer workspace</h1>
 
       {error && <div style={styles.error}>{error}</div>}
       {successMessage && <div style={styles.success}>{successMessage}</div>}
