@@ -3,16 +3,24 @@ import {
   getCourseContent,
   createModule,
   addLesson,
+  addResource,
+  updateModule,
+  deleteModule,
+  updateLesson,
+  deleteLesson,
 } from "../services/contentService";
+import { useParams } from "react-router-dom";
 
+// TODO: let the trainer pick their course (hardcoded for the demo)
 const COURSE_ID = 1;
-const CREATED_BY = 1; // replace later with logged-in trainer ID if available
+//const CREATED_BY = 1; // replace later with logged-in trainer ID
 
 function TrainerContentManagerPage() {
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  //const { courseId } = useParams();
 
   const [moduleForm, setModuleForm] = useState({
     title: "",
@@ -20,6 +28,20 @@ function TrainerContentManagerPage() {
   });
 
   const [lessonForms, setLessonForms] = useState({});
+  const [resourceForms, setResourceForms] = useState({});
+
+  const [editingModuleId, setEditingModuleId] = useState(null);
+  const [editingModuleForm, setEditingModuleForm] = useState({
+    title: "",
+    description: "",
+  });
+
+  const [editingLessonId, setEditingLessonId] = useState(null);
+  const [editingLessonForm, setEditingLessonForm] = useState({
+    title: "",
+    description: "",
+    required: true,
+  });
 
   const loadContent = async () => {
     try {
@@ -57,7 +79,7 @@ function TrainerContentManagerPage() {
       await createModule(COURSE_ID, {
         title: moduleForm.title,
         description: moduleForm.description,
-        createdBy: CREATED_BY,
+        //createdBy: CREATED_BY,
       });
 
       setSuccessMessage("Module created successfully.");
@@ -95,7 +117,7 @@ function TrainerContentManagerPage() {
         title: form.title,
         description: form.description,
         required: form.required ?? true,
-        createdBy: CREATED_BY,
+        //createdBy: CREATED_BY,
       });
 
       setSuccessMessage("Lesson created successfully.");
@@ -112,6 +134,191 @@ function TrainerContentManagerPage() {
       await loadContent();
     } catch (err) {
       setError(err.message || "Failed to create lesson.");
+    }
+  };
+
+  const handleResourceInputChange = (lessonId, field, value) => {
+    setResourceForms((prev) => ({
+      ...prev,
+      [lessonId]: {
+        ...prev[lessonId],
+        [field]: value,
+      },
+    }));
+  };
+
+  const handleCreateResource = async (e, lessonId) => {
+    e.preventDefault();
+
+    const form = resourceForms[lessonId] || {
+      title: "",
+      description: "",
+      resourceType: "LINK",
+      resourceUrl: "",
+      fileName: "",
+      mimeType: "",
+    };
+
+    try {
+      setError("");
+      setSuccessMessage("");
+
+      await addResource(lessonId, {
+        title: form.title,
+        description: form.description,
+        resourceType: form.resourceType,
+        resourceUrl: form.resourceUrl,
+        fileName: form.fileName || null,
+        mimeType: form.mimeType || null,
+        //createdBy: CREATED_BY,
+      });
+
+      setSuccessMessage("Resource created successfully.");
+
+      setResourceForms((prev) => ({
+        ...prev,
+        [lessonId]: {
+          title: "",
+          description: "",
+          resourceType: "LINK",
+          resourceUrl: "",
+          fileName: "",
+          mimeType: "",
+        },
+      }));
+
+      await loadContent();
+    } catch (err) {
+      setError(err.message || "Failed to create resource.");
+    }
+  };
+
+  const startEditModule = (module) => {
+    setEditingModuleId(module.id);
+    setEditingModuleForm({
+      title: module.title,
+      description: module.description || "",
+    });
+  };
+
+  const cancelEditModule = () => {
+    setEditingModuleId(null);
+    setEditingModuleForm({
+      title: "",
+      description: "",
+    });
+  };
+
+  const handleEditModuleChange = (field, value) => {
+    setEditingModuleForm((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleUpdateModule = async (moduleId) => {
+    try {
+      setError("");
+      setSuccessMessage("");
+
+      await updateModule(moduleId, {
+        title: editingModuleForm.title,
+        description: editingModuleForm.description,
+      });
+
+      setSuccessMessage("Module updated successfully.");
+      cancelEditModule();
+      await loadContent();
+    } catch (err) {
+      setError(err.message || "Failed to update module.");
+    }
+  };
+
+  const handleDeleteModule = async (moduleId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this module and all its lessons/resources?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError("");
+      setSuccessMessage("");
+
+      await deleteModule(moduleId);
+
+      setSuccessMessage("Module deleted successfully.");
+      await loadContent();
+    } catch (err) {
+      setError(err.message || "Failed to delete module.");
+    }
+  };
+
+  const startEditLesson = (lesson) => {
+    setEditingLessonId(lesson.id);
+    setEditingLessonForm({
+      title: lesson.title,
+      description: lesson.description || "",
+      required: lesson.required,
+    });
+  };
+
+  const cancelEditLesson = () => {
+    setEditingLessonId(null);
+    setEditingLessonForm({
+      title: "",
+      description: "",
+      required: true,
+    });
+  };
+
+  const handleEditLessonChange = (field, value) => {
+    setEditingLessonForm((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleUpdateLesson = async (lessonId) => {
+    try {
+      setError("");
+      setSuccessMessage("");
+
+      await updateLesson(lessonId, {
+        title: editingLessonForm.title,
+        description: editingLessonForm.description,
+        required: editingLessonForm.required,
+      });
+
+      setSuccessMessage("Lesson updated successfully.");
+      cancelEditLesson();
+      await loadContent();
+    } catch (err) {
+      setError(err.message || "Failed to update lesson.");
+    }
+  };
+
+  const handleDeleteLesson = async (lessonId) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this lesson and all its resources?"
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError("");
+      setSuccessMessage("");
+
+      await deleteLesson(lessonId);
+
+      setSuccessMessage("Lesson deleted successfully.");
+      await loadContent();
+    } catch (err) {
+      setError(err.message || "Failed to delete lesson.");
     }
   };
 
@@ -166,26 +373,291 @@ function TrainerContentManagerPage() {
 
             return (
               <div key={module.id} style={styles.moduleCard}>
-                <h3 style={styles.moduleTitle}>
-                  {module.position}. {module.title}
-                </h3>
-                <p style={styles.moduleDescription}>{module.description}</p>
+                {editingModuleId === module.id ? (
+                  <div style={styles.editBox}>
+                    <input
+                      type="text"
+                      value={editingModuleForm.title}
+                      onChange={(e) =>
+                        handleEditModuleChange("title", e.target.value)
+                      }
+                      style={styles.input}
+                    />
+                    <textarea
+                      value={editingModuleForm.description}
+                      onChange={(e) =>
+                        handleEditModuleChange("description", e.target.value)
+                      }
+                      style={styles.textarea}
+                    />
+                    <div style={styles.actionRow}>
+                      <button
+                        type="button"
+                        style={styles.button}
+                        onClick={() => handleUpdateModule(module.id)}
+                      >
+                        Save Module
+                      </button>
+                      <button
+                        type="button"
+                        style={styles.secondaryButton}
+                        onClick={cancelEditModule}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <h3 style={styles.moduleTitle}>
+                      {module.position}. {module.title}
+                    </h3>
+                    <p style={styles.moduleDescription}>{module.description}</p>
+
+                    <div style={styles.actionRow}>
+                      <button
+                        type="button"
+                        style={styles.button}
+                        onClick={() => startEditModule(module)}
+                      >
+                        Edit Module
+                      </button>
+                      <button
+                        type="button"
+                        style={styles.dangerButton}
+                        onClick={() => handleDeleteModule(module.id)}
+                      >
+                        Delete Module
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 <div style={styles.lessonList}>
                   {module.lessons && module.lessons.length > 0 ? (
-                    module.lessons.map((lesson) => (
-                      <div key={lesson.id} style={styles.lessonCard}>
-                        <strong>
-                          {lesson.position}. {lesson.title}
-                        </strong>
-                        <p style={styles.lessonDescription}>
-                          {lesson.description}
-                        </p>
-                        <p style={styles.lessonMeta}>
-                          {lesson.required ? "Required" : "Optional"}
-                        </p>
-                      </div>
-                    ))
+                    module.lessons.map((lesson) => {
+                      const resourceForm = resourceForms[lesson.id] || {
+                        title: "",
+                        description: "",
+                        resourceType: "LINK",
+                        resourceUrl: "",
+                        fileName: "",
+                        mimeType: "",
+                      };
+
+                      return (
+                        <div key={lesson.id} style={styles.lessonCard}>
+                          {editingLessonId === lesson.id ? (
+                            <div style={styles.editBox}>
+                              <input
+                                type="text"
+                                value={editingLessonForm.title}
+                                onChange={(e) =>
+                                  handleEditLessonChange("title", e.target.value)
+                                }
+                                style={styles.input}
+                              />
+                              <textarea
+                                value={editingLessonForm.description}
+                                onChange={(e) =>
+                                  handleEditLessonChange(
+                                    "description",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.textarea}
+                              />
+                              <label style={styles.checkboxLabel}>
+                                <input
+                                  type="checkbox"
+                                  checked={editingLessonForm.required}
+                                  onChange={(e) =>
+                                    handleEditLessonChange(
+                                      "required",
+                                      e.target.checked
+                                    )
+                                  }
+                                />
+                                Required lesson
+                              </label>
+                              <div style={styles.actionRow}>
+                                <button
+                                  type="button"
+                                  style={styles.button}
+                                  onClick={() => handleUpdateLesson(lesson.id)}
+                                >
+                                  Save Lesson
+                                </button>
+                                <button
+                                  type="button"
+                                  style={styles.secondaryButton}
+                                  onClick={cancelEditLesson}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              <strong>
+                                {lesson.position}. {lesson.title}
+                              </strong>
+                              <p style={styles.lessonDescription}>
+                                {lesson.description}
+                              </p>
+                              <p style={styles.lessonMeta}>
+                                {lesson.required ? "Required" : "Optional"}
+                              </p>
+
+                              <div style={styles.actionRow}>
+                                <button
+                                  type="button"
+                                  style={styles.button}
+                                  onClick={() => startEditLesson(lesson)}
+                                >
+                                  Edit Lesson
+                                </button>
+                                <button
+                                  type="button"
+                                  style={styles.dangerButton}
+                                  onClick={() => handleDeleteLesson(lesson.id)}
+                                >
+                                  Delete Lesson
+                                </button>
+                              </div>
+                            </>
+                          )}
+
+                          <div style={styles.resourceSection}>
+                            <h4 style={styles.resourceHeading}>Resources</h4>
+
+                            {lesson.resources && lesson.resources.length > 0 ? (
+                              lesson.resources.map((resource) => (
+                                <div key={resource.id} style={styles.resourceCard}>
+                                  <strong>{resource.title}</strong>
+                                  <p style={styles.resourceDescription}>
+                                    {resource.description}
+                                  </p>
+                                  <p style={styles.resourceMeta}>
+                                    {resource.resourceType}
+                                  </p>
+                                  <a
+                                    href={resource.resourceUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={styles.resourceLink}
+                                  >
+                                    Open Resource
+                                  </a>
+                                </div>
+                              ))
+                            ) : (
+                              <p style={styles.message}>No resources yet.</p>
+                            )}
+
+                            <form
+                              onSubmit={(e) => handleCreateResource(e, lesson.id)}
+                              style={styles.form}
+                            >
+                              <h5 style={styles.subheading}>Add Resource</h5>
+
+                              <input
+                                type="text"
+                                placeholder="Resource title"
+                                value={resourceForm.title}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "title",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.input}
+                                required
+                              />
+
+                              <textarea
+                                placeholder="Resource description"
+                                value={resourceForm.description}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "description",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.textarea}
+                              />
+
+                              <select
+                                value={resourceForm.resourceType}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "resourceType",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.input}
+                              >
+                                <option value="LINK">LINK</option>
+                                <option value="VIDEO">VIDEO</option>
+                                <option value="DOCUMENT">DOCUMENT</option>
+                                <option value="IMAGE">IMAGE</option>
+                                <option value="OTHER">OTHER</option>
+                              </select>
+
+                              <input
+                                type="text"
+                                placeholder="Resource URL"
+                                value={resourceForm.resourceUrl}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "resourceUrl",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.input}
+                                required
+                              />
+
+                              <input
+                                type="text"
+                                placeholder="File name (optional)"
+                                value={resourceForm.fileName}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "fileName",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.input}
+                              />
+
+                              <input
+                                type="text"
+                                placeholder="MIME type (optional)"
+                                value={resourceForm.mimeType}
+                                onChange={(e) =>
+                                  handleResourceInputChange(
+                                    lesson.id,
+                                    "mimeType",
+                                    e.target.value
+                                  )
+                                }
+                                style={styles.input}
+                              />
+
+                              <button type="submit" style={styles.button}>
+                                Add Resource
+                              </button>
+                            </form>
+                          </div>
+                        </div>
+                      );
+                    })
                   ) : (
                     <p style={styles.message}>No lessons yet.</p>
                   )}
@@ -309,6 +781,38 @@ const styles = {
     fontWeight: "bold",
     boxShadow: "0 4px 10px rgba(6, 182, 212, 0.2)",
   },
+  secondaryButton: {
+    width: "fit-content",
+    padding: "0.65rem 1rem",
+    border: "1px solid #94a3b8",
+    borderRadius: "8px",
+    backgroundColor: "#f8fafc",
+    color: "#334155",
+    cursor: "pointer",
+    fontWeight: "bold",
+  },
+  dangerButton: {
+    width: "fit-content",
+    padding: "0.65rem 1rem",
+    border: "none",
+    borderRadius: "8px",
+    backgroundColor: "#ef4444",
+    color: "#ffffff",
+    cursor: "pointer",
+    fontWeight: "bold",
+  },
+  actionRow: {
+    display: "flex",
+    gap: "0.75rem",
+    flexWrap: "wrap",
+    marginTop: "0.75rem",
+  },
+  editBox: {
+    backgroundColor: "#f8fdff",
+    border: "1px solid #dbeafe",
+    borderRadius: "10px",
+    padding: "1rem",
+  },
   moduleCard: {
     backgroundColor: "#f8fdff",
     border: "1px solid #dbeafe",
@@ -323,6 +827,7 @@ const styles = {
   moduleDescription: {
     color: "#475569",
     marginBottom: "1rem",
+    whiteSpace: "pre-wrap",
   },
   lessonList: {
     marginBottom: "1rem",
@@ -337,6 +842,7 @@ const styles = {
   lessonDescription: {
     color: "#475569",
     margin: "0.4rem 0",
+    whiteSpace: "pre-wrap",
   },
   lessonMeta: {
     color: "#0891b2",
@@ -348,6 +854,39 @@ const styles = {
     alignItems: "center",
     gap: "0.5rem",
     color: "#155e75",
+  },
+  resourceSection: {
+    marginTop: "1rem",
+    padding: "1rem",
+    backgroundColor: "#f0fdff",
+    borderRadius: "10px",
+    border: "1px solid #cffafe",
+  },
+  resourceHeading: {
+    color: "#0c4a6e",
+    marginBottom: "0.75rem",
+  },
+  resourceCard: {
+    backgroundColor: "#ffffff",
+    border: "1px solid #bae6fd",
+    borderRadius: "8px",
+    padding: "0.75rem",
+    marginBottom: "0.75rem",
+  },
+  resourceDescription: {
+    color: "#475569",
+    margin: "0.35rem 0",
+    whiteSpace: "pre-wrap",
+  },
+  resourceMeta: {
+    color: "#0891b2",
+    fontWeight: "bold",
+    fontSize: "0.9rem",
+  },
+  resourceLink: {
+    color: "#0284c7",
+    fontWeight: "bold",
+    textDecoration: "none",
   },
   message: {
     color: "#155e75",

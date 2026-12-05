@@ -5,6 +5,8 @@ import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
 import com.revature.p2.team.lms.content.domain.LearnerProgress;
 import com.revature.p2.team.lms.content.domain.Lesson;
 import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.domain.LearningResource;
+import com.revature.p2.team.lms.content.domain.ResourceType;
 
 import java.util.List;
 
@@ -31,5 +33,32 @@ public interface ContentService {
     List<ModuleResponse> getCourseContent(Long courseId);
     
     CourseProgressResponse getCourseProgress(Long learnerId, Long courseId);
+    
+    LearningResource addResource(
+    	    Long lessonId,
+    	    String title,
+    	    String description,
+    	    ResourceType resourceType,
+    	    String resourceUrl,
+    	    String fileName,
+    	    String mimeType,
+    	    Long createdBy
+    	);
+    CourseModule updateModule(
+    	    Long moduleId,
+    	    String title,
+    	    String description
+    	);
+
+    	void deleteModule(Long moduleId);
+
+    	Lesson updateLesson(
+    	    Long lessonId,
+    	    String title,
+    	    String description,
+    	    boolean required
+    	);
+
+    	void deleteLesson(Long lessonId);
 
 }

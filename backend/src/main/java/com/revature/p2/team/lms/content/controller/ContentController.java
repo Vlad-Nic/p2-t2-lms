@@ -14,6 +14,11 @@ import com.revature.p2.team.lms.content.dto.ProgressRequest;
 import com.revature.p2.team.lms.content.dto.ProgressResponse;
 import com.revature.p2.team.lms.content.dto.ReorderModulesRequest;
 import com.revature.p2.team.lms.content.dto.ResourceResponse;
+import com.revature.p2.team.lms.content.dto.CreateResourceRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.revature.p2.team.lms.content.dto.UpdateLessonRequest;
+import com.revature.p2.team.lms.content.dto.UpdateModuleRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.revature.p2.team.lms.content.service.ContentService;
 
@@ -96,6 +101,27 @@ public class ContentController {
         Lesson lesson = contentService.addLesson(moduleId, request.getTitle(), request.getDescription(), request.isRequired(), request.getCreatedBy());
 
         return ResponseEntity.status(201).body(convertToLessonResponse(lesson));
+    }
+    
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
+    @PostMapping("/lessons/{lessonId}/resources")
+    public ResponseEntity<ResourceResponse> addResource(
+        @PathVariable Long lessonId,
+        @Valid @RequestBody CreateResourceRequest request
+    ) {
+
+        LearningResource resource = contentService.addResource(
+            lessonId,
+            request.getTitle(),
+            request.getDescription(),
+            request.getResourceType(),
+            request.getResourceUrl(),
+            request.getFileName(),
+            request.getMimeType(),
+            request.getCreatedBy()
+        );
+
+        return ResponseEntity.status(201).body(convertToResourceResponse(resource));
     }
 
     // --------------------------------------------------
@@ -181,6 +207,57 @@ public class ContentController {
         @PathVariable Long courseId
     ) {
         return ResponseEntity.ok(contentService.getCourseProgress(learnerId, courseId));
+    }
+    
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
+    @PutMapping("/modules/{moduleId}")
+    public ResponseEntity<ModuleResponse> updateModule(
+        @PathVariable Long moduleId,
+        @Valid @RequestBody UpdateModuleRequest request
+    ) {
+
+        CourseModule module = contentService.updateModule(
+            moduleId,
+            request.getTitle(),
+            request.getDescription()
+        );
+
+        return ResponseEntity.ok(convertToModuleResponse(module));
+    }
+    
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
+    @DeleteMapping("/modules/{moduleId}")
+    public ResponseEntity<Void> deleteModule(@PathVariable Long moduleId) {
+
+        contentService.deleteModule(moduleId);
+
+        return ResponseEntity.noContent().build();
+    }
+    
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
+    @PutMapping("/lessons/{lessonId}")
+    public ResponseEntity<LessonResponse> updateLesson(
+        @PathVariable Long lessonId,
+        @Valid @RequestBody UpdateLessonRequest request
+    ) {
+
+        Lesson lesson = contentService.updateLesson(
+            lessonId,
+            request.getTitle(),
+            request.getDescription(),
+            request.isRequired()
+        );
+
+        return ResponseEntity.ok(convertToLessonResponse(lesson));
+    }
+    
+    @PreAuthorize("hasAnyRole('TRAINER', 'ADMIN')")
+    @DeleteMapping("/lessons/{lessonId}")
+    public ResponseEntity<Void> deleteLesson(@PathVariable Long lessonId) {
+
+        contentService.deleteLesson(lessonId);
+
+        return ResponseEntity.noContent().build();
     }
 }
 
