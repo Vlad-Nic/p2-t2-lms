@@ -12,6 +12,7 @@ import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
+import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
 
 function HomeRedirect() {
     const { user } = useAuth();
@@ -40,6 +41,10 @@ export default function AppRoutes() {
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
+                    </Route>
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/users")} />}>
+                        {/* M1: admin user management */}
+                        <Route path="/admin/users" element={<ManageUsersPage />} />
                     </Route>
                 </Route>
             </Route>

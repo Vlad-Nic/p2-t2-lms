@@ -17,11 +17,13 @@ test("a learner sees only the shared links", () => {
     expect(screen.getByRole("link", { name: "Course catalogue" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Trainer workspace" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Manage users" })).not.toBeInTheDocument();
 });
 
 test("an admin sees every link, and Log out calls onLogout", () => {
     const onLogout = renderNav({ firstName: "Alice", roles: ["ADMIN", "TRAINER"] });
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Manage users" })).toHaveAttribute("href", "/admin/users");
     expect(screen.getByText("Alice (ADMIN, TRAINER)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
