@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CourseModuleRepository extends JpaRepository<CourseModule, Long> {
 
@@ -26,5 +27,13 @@ public interface CourseModuleRepository extends JpaRepository<CourseModule, Long
     List<CourseModule> findModulesWithLessonsByCourseId(
         @Param("courseId") Long courseId
     );
+    
+    @Query("""
+    	    select distinct cm
+    	    from CourseModule cm
+    	    left join fetch cm.lessons
+    	    where cm.id = :moduleId
+    	""")
+    	Optional<CourseModule> findByIdWithLessons(@Param("moduleId") Long moduleId);
 }
 
