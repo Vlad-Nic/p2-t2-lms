@@ -2,8 +2,11 @@ package com.revature.p2.team.lms.content.repository;
 
 import com.revature.p2.team.lms.content.domain.Lesson;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface LessonRepository
         extends JpaRepository<Lesson, Long> {
@@ -31,5 +34,13 @@ public interface LessonRepository
     List<Lesson> findAllByModule_CourseIdAndRequiredTrue(
         Long courseId
     );
+    
+    @Query("""
+    	    select distinct l
+    	    from Lesson l
+    	    left join fetch l.resources
+    	    where l.id = :lessonId
+    	""")
+    	Optional<Lesson> findByIdWithResources(@Param("lessonId") Long lessonId);
 
 }

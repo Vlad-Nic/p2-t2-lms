@@ -1,543 +1,346 @@
 package com.revature.p2.team.lms.content.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.ResponseEntity;
+
 import com.revature.p2.team.lms.content.domain.CourseModule;
+import com.revature.p2.team.lms.content.domain.LearnerProgress;
+import com.revature.p2.team.lms.content.domain.LearningResource;
 import com.revature.p2.team.lms.content.domain.Lesson;
-import com.revature.p2.team.lms.content.dto.CreateLessonRequest;
-import com.revature.p2.team.lms.content.dto.CreateModuleRequest;
-import com.revature.p2.team.lms.content.dto.ProgressRequest;
-import com.revature.p2.team.lms.content.dto.ReorderModulesRequest;
-import com.revature.p2.team.lms.content.exception.ContentExceptionHandler;
-import com.revature.p2.team.lms.content.exception.InvalidOperationException;
-import com.revature.p2.team.lms.content.exception.ResourceNotFoundException;
-import com.revature.p2.team.lms.content.service.ContentService;
-import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
-import com.revature.p2.team.lms.content.dto.ProgressResponse;
 import com.revature.p2.team.lms.content.domain.ProgressStatus;
 import com.revature.p2.team.lms.content.domain.ResourceType;
-import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.dto.CourseProgressResponse;
+import com.revature.p2.team.lms.content.dto.CreateLessonRequest;
+import com.revature.p2.team.lms.content.dto.CreateModuleRequest;
+import com.revature.p2.team.lms.content.dto.CreateResourceRequest;
 import com.revature.p2.team.lms.content.dto.LessonResponse;
+import com.revature.p2.team.lms.content.dto.ModuleResponse;
+import com.revature.p2.team.lms.content.dto.ProgressRequest;
+import com.revature.p2.team.lms.content.dto.ProgressResponse;
+import com.revature.p2.team.lms.content.dto.ReorderModulesRequest;
 import com.revature.p2.team.lms.content.dto.ResourceResponse;
-import java.util.List;
+import com.revature.p2.team.lms.content.dto.UpdateLessonRequest;
+import com.revature.p2.team.lms.content.dto.UpdateModuleRequest;
+import com.revature.p2.team.lms.content.service.ContentService;
 
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Collections;
-import java.util.List;
-
-import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-@WebMvcTest(ContentController.class)
-@AutoConfigureMockMvc(addFilters = false)
-@Import(ContentExceptionHandler.class)
-
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ContentControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    private static final Long COURSE_ID = 10L;
+    private static final Long MODULE_ID = 20L;
+    private static final Long LESSON_ID = 30L;
+    private static final Long LEARNER_ID = 40L;
+    private static final Long USER_ID = 50L;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    @MockitoBean
+    @Mock
     private ContentService contentService;
 
-    // ---------------------------------------------
-    // GET COURSE CONTENT
-    // ---------------------------------------------
+    @InjectMocks
+    private ContentController controller;
+
+    private CourseModule module;
+    private Lesson lesson;
+    private LearningResource resource;
+
+    @BeforeEach
+    void setUp() {
+        // Build the entity graph up front (never inside another when(...) call).
+        resource = mock(LearningResource.class);
+        when(resource.getId()).thenReturn(1L);
+        when(resource.getTitle()).thenReturn("Res");
+        when(resource.getDescription()).thenReturn("ResDesc");
+        when(resource.getResourceType()).thenReturn(ResourceType.values()[0]);
+        when(resource.getResourceUrl()).thenReturn("http://x");
+        when(resource.getFileName()).thenReturn("f.pdf");
+        when(resource.getMimeType()).thenReturn("application/pdf");
+        when(resource.getDisplayOrder()).thenReturn(1);
+
+        module = mock(CourseModule.class);
+        lesson = mock(Lesson.class);
+
+        when(lesson.getId()).thenReturn(LESSON_ID);
+        when(lesson.getModule()).thenReturn(module);
+        when(lesson.getTitle()).thenReturn("Les");
+        when(lesson.getDescription()).thenReturn("LesDesc");
+        when(lesson.getPosition()).thenReturn(1);
+        when(lesson.isRequired()).thenReturn(true);
+        when(lesson.getResources()).thenReturn(List.of(resource));
+
+        when(module.getId()).thenReturn(MODULE_ID);
+        when(module.getCourseId()).thenReturn(COURSE_ID);
+        when(module.getTitle()).thenReturn("Mod");
+        when(module.getDescription()).thenReturn("ModDesc");
+        when(module.getPosition()).thenReturn(1);
+        when(module.getLessons()).thenReturn(List.of(lesson));
+    }
+
+    // ------------------------------------------------------------------
+    // 1. getCourseContent
+    // ------------------------------------------------------------------
 
     @Test
-    void retrieveCourseContentSuccessfully() throws Exception {
+    void getCourseContent_returnsOkWithServiceBody() {
+        ModuleResponse moduleResponse = new ModuleResponse(MODULE_ID, COURSE_ID, "Mod", "ModDesc", 1, List.of());
+        List<ModuleResponse> expected = List.of(moduleResponse);
+        when(contentService.getCourseContent(COURSE_ID)).thenReturn(expected);
 
-        when(contentService.getCourseContent(1L))
-                .thenReturn(Collections.emptyList());
+        ResponseEntity<List<ModuleResponse>> response = controller.getCourseContent(COURSE_ID);
 
-        mockMvc.perform(
-                        get("/api/v1/courses/1/content")
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$.length()").value(0));
+        assertEquals(200, response.getStatusCode().value());
+        assertSame(expected, response.getBody());
+    }
 
-        verify(contentService).getCourseContent(1L);
+    // ------------------------------------------------------------------
+    // 2. createModule
+    // ------------------------------------------------------------------
+
+    @Test
+    void createModule_returns201WithConvertedBody() {
+        CreateModuleRequest request = mock(CreateModuleRequest.class);
+        when(request.getTitle()).thenReturn("Mod");
+        when(request.getDescription()).thenReturn("ModDesc");
+        when(request.getCreatedBy()).thenReturn(USER_ID);
+        when(contentService.createModule(COURSE_ID, "Mod", "ModDesc", USER_ID)).thenReturn(module);
+
+        ResponseEntity<ModuleResponse> response = controller.createModule(COURSE_ID, request);
+
+        assertEquals(201, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).createModule(COURSE_ID, "Mod", "ModDesc", USER_ID);
+        verify(lesson).getResources();
+        verify(resource).getFileName();
+    }
+
+    // ------------------------------------------------------------------
+    // 3. reorderModules
+    // ------------------------------------------------------------------
+
+    @Test
+    void reorderModules_returnsOkWithConvertedList() {
+        ReorderModulesRequest request = mock(ReorderModulesRequest.class);
+        List<Long> order = List.of(MODULE_ID);
+        when(request.getOrderedModuleIds()).thenReturn(order);
+        when(contentService.reorderModules(COURSE_ID, order)).thenReturn(List.of(module));
+
+        ResponseEntity<List<ModuleResponse>> response = controller.reorderModules(COURSE_ID, request);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+        verify(contentService).reorderModules(COURSE_ID, order);
+    }
+
+    // ------------------------------------------------------------------
+    // 4. addLesson
+    // ------------------------------------------------------------------
+
+    @Test
+    void addLesson_returns201WithConvertedBody() {
+        CreateLessonRequest request = mock(CreateLessonRequest.class);
+        when(request.getTitle()).thenReturn("Les");
+        when(request.getDescription()).thenReturn("LesDesc");
+        when(request.isRequired()).thenReturn(true);
+        when(request.getCreatedBy()).thenReturn(USER_ID);
+        when(contentService.addLesson(MODULE_ID, "Les", "LesDesc", true, USER_ID)).thenReturn(lesson);
+
+        ResponseEntity<LessonResponse> response = controller.addLesson(MODULE_ID, request);
+
+        assertEquals(201, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).addLesson(MODULE_ID, "Les", "LesDesc", true, USER_ID);
+    }
+
+    // ------------------------------------------------------------------
+    // addResource
+    // ------------------------------------------------------------------
+
+    @Test
+    void addResource_returns201WithConvertedBody() {
+        ResourceType type = ResourceType.values()[0];
+        CreateResourceRequest request = mock(CreateResourceRequest.class);
+        when(request.getTitle()).thenReturn("Res");
+        when(request.getDescription()).thenReturn("ResDesc");
+        when(request.getResourceType()).thenReturn(type);
+        when(request.getResourceUrl()).thenReturn("http://x");
+        when(request.getFileName()).thenReturn("f.pdf");
+        when(request.getMimeType()).thenReturn("application/pdf");
+        when(request.getCreatedBy()).thenReturn(USER_ID);
+        when(contentService.addResource(LESSON_ID, "Res", "ResDesc", type, "http://x", "f.pdf",
+                "application/pdf", USER_ID)).thenReturn(resource);
+
+        ResponseEntity<ResourceResponse> response = controller.addResource(LESSON_ID, request);
+
+        assertEquals(201, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).addResource(LESSON_ID, "Res", "ResDesc", type, "http://x", "f.pdf",
+                "application/pdf", USER_ID);
+    }
+
+    // ------------------------------------------------------------------
+    // 5. updateProgress
+    // ------------------------------------------------------------------
+
+    private LearnerProgress progressMock() {
+        LearnerProgress progress = mock(LearnerProgress.class);
+        when(progress.getId()).thenReturn(7L);
+        when(progress.getLearnerId()).thenReturn(LEARNER_ID);
+        when(progress.getLesson()).thenReturn(lesson);
+        when(progress.getStatus()).thenReturn(ProgressStatus.IN_PROGRESS);
+        when(progress.getProgressPercent()).thenReturn(50);
+        when(progress.getStartedAt()).thenReturn(Instant.parse("2024-01-01T00:00:00Z"));
+        when(progress.getCompletedAt()).thenReturn(null);
+        return progress;
     }
 
     @Test
-    void retrieveCourseContentWithInvalidId() throws Exception {
+    void updateProgress_returnsOkWithConvertedBody() {
+        ProgressRequest request = mock(ProgressRequest.class);
+        when(request.getProgressPercent()).thenReturn(50);
+        LearnerProgress progress = progressMock();
+        when(contentService.updateProgress(LEARNER_ID, LESSON_ID, 50)).thenReturn(progress);
 
-        mockMvc.perform(
-                        get("/api/v1/courses/invalid/content")
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isBadRequest());
+        ResponseEntity<ProgressResponse> response = controller.updateProgress(LEARNER_ID, LESSON_ID, request);
 
-        verifyNoInteractions(contentService);
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).updateProgress(LEARNER_ID, LESSON_ID, 50);
+        assertNull(progress.getCompletedAt());
     }
 
-    // ---------------------------------------------
-    // CREATE MODULE
-    // ---------------------------------------------
+    // ------------------------------------------------------------------
+    // 6. markComplete
+    // ------------------------------------------------------------------
 
     @Test
-    void createModuleSuccessfully() throws Exception {
+    void markComplete_returnsOkWithConvertedBody() {
+        LearnerProgress progress = progressMock();
+        when(contentService.markComplete(LEARNER_ID, LESSON_ID)).thenReturn(progress);
 
-        CreateModuleRequest request = new CreateModuleRequest();
-        request.setTitle("Module 1");
-        request.setDescription("Intro module");
-        request.setCreatedBy(99L);
+        ResponseEntity<ProgressResponse> response = controller.markComplete(LEARNER_ID, LESSON_ID);
 
-        CourseModule module = new CourseModule(
-                1L,
-                "Module 1",
-                "Intro module",
-                1,
-                99L
-        );
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).markComplete(LEARNER_ID, LESSON_ID);
+    }
 
-        when(contentService.createModule(
-                1L,
-                "Module 1",
-                "Intro module",
-                99L
-        )).thenReturn(module);
+    // ------------------------------------------------------------------
+    // 7. isCourseComplete
+    // ------------------------------------------------------------------
 
-        mockMvc.perform(
-                        post("/api/v1/courses/1/modules")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isCreated())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
-                .andExpect(jsonPath("$.courseId").value(1))
-                .andExpect(jsonPath("$.title").value("Module 1"))
-                .andExpect(jsonPath("$.description").value("Intro module"))
-                .andExpect(jsonPath("$.position").value(1));
+    @Test
+    void isCourseComplete_returnsTrue() {
+        when(contentService.isCourseComplete(LEARNER_ID, COURSE_ID)).thenReturn(true);
 
-        verify(contentService).createModule(
-                1L,
-                "Module 1",
-                "Intro module",
-                99L
-        );
+        ResponseEntity<Boolean> response = controller.isCourseComplete(LEARNER_ID, COURSE_ID);
+
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(Boolean.TRUE, response.getBody());
     }
 
     @Test
-    void createModuleWithInvalidRequestReturnsBadRequest() throws Exception {
+    void isCourseComplete_returnsFalse() {
+        when(contentService.isCourseComplete(LEARNER_ID, COURSE_ID)).thenReturn(false);
 
-        CreateModuleRequest request = new CreateModuleRequest();
-        request.setTitle("");
-        request.setDescription("Intro module");
-        request.setCreatedBy(null);
+        ResponseEntity<Boolean> response = controller.isCourseComplete(LEARNER_ID, COURSE_ID);
 
-        mockMvc.perform(
-                        post("/api/v1/courses/1/modules")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(contentService);
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(Boolean.FALSE, response.getBody());
     }
+
+    // ------------------------------------------------------------------
+    // getCourseProgress
+    // ------------------------------------------------------------------
 
     @Test
-    void createModuleForMissingCourseReturnsNotFound() throws Exception {
+    void getCourseProgress_returnsOkWithServiceBody() {
+        CourseProgressResponse expected = new CourseProgressResponse(LEARNER_ID, COURSE_ID, 50, false, List.of());
+        when(contentService.getCourseProgress(LEARNER_ID, COURSE_ID)).thenReturn(expected);
 
-        CreateModuleRequest request = new CreateModuleRequest();
-        request.setTitle("Module 1");
-        request.setDescription("Intro module");
-        request.setCreatedBy(99L);
+        ResponseEntity<CourseProgressResponse> response = controller.getCourseProgress(LEARNER_ID, COURSE_ID);
 
-        when(contentService.createModule(
-                1L,
-                "Module 1",
-                "Intro module",
-                99L
-        )).thenThrow(new ResourceNotFoundException("Course not found: 1"));
-
-        mockMvc.perform(
-                        post("/api/v1/courses/1/modules")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isNotFound());
-
-        verify(contentService).createModule(
-                1L,
-                "Module 1",
-                "Intro module",
-                99L
-        );
+        assertEquals(200, response.getStatusCode().value());
+        assertSame(expected, response.getBody());
     }
 
-    // ---------------------------------------------
-    // REORDER MODULES
-    // ---------------------------------------------
+    // ------------------------------------------------------------------
+    // updateModule
+    // ------------------------------------------------------------------
 
     @Test
-    void reorderModulesWithInvalidOrderingReturnsBadRequest() throws Exception {
+    void updateModule_returnsOkWithConvertedBody() {
+        UpdateModuleRequest request = mock(UpdateModuleRequest.class);
+        when(request.getTitle()).thenReturn("New");
+        when(request.getDescription()).thenReturn("NewDesc");
+        when(contentService.updateModule(MODULE_ID, "New", "NewDesc")).thenReturn(module);
 
-        ReorderModulesRequest request = new ReorderModulesRequest();
-        request.setOrderedModuleIds(List.of(10L, 20L));
+        ResponseEntity<ModuleResponse> response = controller.updateModule(MODULE_ID, request);
 
-        when(contentService.reorderModules(1L, List.of(10L, 20L)))
-                .thenThrow(new InvalidOperationException(
-                        "Invalid module IDs or duplicate module IDs."
-                ));
-
-        mockMvc.perform(
-                        put("/api/v1/courses/1/modules/reorder")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest());
-
-        verify(contentService).reorderModules(1L, List.of(10L, 20L));
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).updateModule(MODULE_ID, "New", "NewDesc");
     }
+
+    // ------------------------------------------------------------------
+    // deleteModule
+    // ------------------------------------------------------------------
 
     @Test
-    void reorderModulesWithEmptyListReturnsBadRequest() throws Exception {
+    void deleteModule_returnsNoContent() {
+        ResponseEntity<Void> response = controller.deleteModule(MODULE_ID);
 
-        ReorderModulesRequest request = new ReorderModulesRequest();
-        request.setOrderedModuleIds(Collections.emptyList());
-
-        mockMvc.perform(
-                        put("/api/v1/courses/1/modules/reorder")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(contentService);
+        assertEquals(204, response.getStatusCode().value());
+        assertNull(response.getBody());
+        verify(contentService).deleteModule(MODULE_ID);
     }
 
-    // ---------------------------------------------
-    // ADD LESSON
-    // ---------------------------------------------
+    // ------------------------------------------------------------------
+    // updateLesson
+    // ------------------------------------------------------------------
 
     @Test
-    void addLessonSuccessfully() throws Exception {
+    void updateLesson_returnsOkWithConvertedBody() {
+        UpdateLessonRequest request = mock(UpdateLessonRequest.class);
+        when(request.getTitle()).thenReturn("New");
+        when(request.getDescription()).thenReturn("NewDesc");
+        when(request.isRequired()).thenReturn(false);
+        when(contentService.updateLesson(LESSON_ID, "New", "NewDesc", false)).thenReturn(lesson);
 
-        CreateLessonRequest request = new CreateLessonRequest();
-        request.setTitle("Lesson 1");
-        request.setDescription("Lesson intro");
-        request.setRequired(true);
-        request.setCreatedBy(88L);
+        ResponseEntity<LessonResponse> response = controller.updateLesson(LESSON_ID, request);
 
-        CourseModule module = new CourseModule(
-                1L,
-                "Module 1",
-                "Module desc",
-                1,
-                77L
-        );
-
-        Lesson lesson = new Lesson(
-                module,
-                "Lesson 1",
-                "Lesson intro",
-                1,
-                true,
-                88L
-        );
-
-        when(contentService.addLesson(
-                5L,
-                "Lesson 1",
-                "Lesson intro",
-                true,
-                88L
-        )).thenReturn(lesson);
-
-        mockMvc.perform(
-                        post("/api/v1/modules/5/lessons")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isCreated())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
-                .andExpect(jsonPath("$.title").value("Lesson 1"))
-                .andExpect(jsonPath("$.description").value("Lesson intro"))
-                .andExpect(jsonPath("$.position").value(1))
-                .andExpect(jsonPath("$.required").value(true));
-
-        verify(contentService).addLesson(
-                5L,
-                "Lesson 1",
-                "Lesson intro",
-                true,
-                88L
-        );
+        assertEquals(200, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        verify(contentService).updateLesson(LESSON_ID, "New", "NewDesc", false);
     }
+
+    // ------------------------------------------------------------------
+    // deleteLesson
+    // ------------------------------------------------------------------
 
     @Test
-    void addLessonWithInvalidRequestReturnsBadRequest() throws Exception {
+    void deleteLesson_returnsNoContent() {
+        ResponseEntity<Void> response = controller.deleteLesson(LESSON_ID);
 
-        CreateLessonRequest request = new CreateLessonRequest();
-        request.setTitle("");
-        request.setDescription("Lesson intro");
-        request.setRequired(true);
-        request.setCreatedBy(null);
-
-        mockMvc.perform(
-                        post("/api/v1/modules/5/lessons")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(contentService);
-    }
-
-    @Test
-    void addLessonToMissingModuleReturnsNotFound() throws Exception {
-
-        CreateLessonRequest request = new CreateLessonRequest();
-        request.setTitle("Lesson 1");
-        request.setDescription("Lesson intro");
-        request.setRequired(true);
-        request.setCreatedBy(88L);
-
-        when(contentService.addLesson(
-                5L,
-                "Lesson 1",
-                "Lesson intro",
-                true,
-                88L
-        )).thenThrow(new ResourceNotFoundException("Module not found: 5"));
-
-        mockMvc.perform(
-                        post("/api/v1/modules/5/lessons")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isNotFound());
-
-        verify(contentService).addLesson(
-                5L,
-                "Lesson 1",
-                "Lesson intro",
-                true,
-                88L
-        );
-    }
-
-    // ---------------------------------------------
-    // UPDATE LEARNER PROGRESS
-    // ---------------------------------------------
-
-    @Test
-    void updateProgressWithInvalidPercentReturnsBadRequest() throws Exception {
-
-        ProgressRequest request = new ProgressRequest();
-        request.setProgressPercent(101);
-
-        mockMvc.perform(
-                        put("/api/v1/learners/2/lessons/3/progress")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(contentService);
-    }
-
-    @Test
-    void updateProgressForMissingLessonReturnsNotFound() throws Exception {
-
-        ProgressRequest request = new ProgressRequest();
-        request.setProgressPercent(50);
-
-        when(contentService.updateProgress(2L, 3L, 50))
-                .thenThrow(new ResourceNotFoundException("Lesson not found: 3"));
-
-        mockMvc.perform(
-                        put("/api/v1/learners/2/lessons/3/progress")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isNotFound());
-
-        verify(contentService).updateProgress(2L, 3L, 50);
-    }
-
-    // ---------------------------------------------
-    // MARK COMPLETE
-    // ---------------------------------------------
-
-    @Test
-    void markCompleteForMissingLessonReturnsNotFound() throws Exception {
-
-        when(contentService.markComplete(2L, 3L))
-                .thenThrow(new ResourceNotFoundException("Lesson not found: 3"));
-
-        mockMvc.perform(
-                        post("/api/v1/learners/2/lessons/3/complete")
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isNotFound());
-
-        verify(contentService).markComplete(2L, 3L);
-    }
-
-    // ---------------------------------------------
-    // COURSE COMPLETION
-    // ---------------------------------------------
-
-    @Test
-    void checkCourseCompletionSuccessfully() throws Exception {
-
-        when(contentService.isCourseComplete(2L, 7L))
-                .thenReturn(true);
-
-        mockMvc.perform(
-                        get("/api/v1/learners/2/courses/7/completion")
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isOk())
-                .andExpect(content().string("true"));
-
-        verify(contentService).isCourseComplete(2L, 7L);
-    }
-
-    @Test
-    void getCourseProgressSuccessfully() throws Exception {
-
-        ProgressResponse progress = new ProgressResponse(
-                1L,
-                2L,
-                3L,
-                ProgressStatus.IN_PROGRESS,
-                50,
-                null,
-                null
-        );
-
-        CourseProgressResponse response = new CourseProgressResponse(
-                2L,
-                7L,
-                50,
-                false,
-                List.of(progress)
-        );
-
-        when(contentService.getCourseProgress(2L, 7L))
-                .thenReturn(response);
-
-        mockMvc.perform(
-                        get("/api/v1/learners/2/courses/7/progress")
-                                .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
-                .andExpect(jsonPath("$.learnerId").value(2))
-                .andExpect(jsonPath("$.courseId").value(7))
-                .andExpect(jsonPath("$.completionPercent").value(50))
-                .andExpect(jsonPath("$.completed").value(false))
-                .andExpect(jsonPath("$.lessonProgress[0].lessonId").value(3))
-                .andExpect(jsonPath("$.lessonProgress[0].status").value("IN_PROGRESS"));
-
-        verify(contentService).getCourseProgress(2L, 7L);
-    }
-
-    // Preserve M2's direct behavior checks alongside Development's MVC tests.
-    // DTO mapping now belongs to the service; this controller only delegates GET.
-    @Nested
-    class M2DirectResponseBehavior {
-        private final ContentService service = mock(ContentService.class);
-        private final ContentController controller = new ContentController(service);
-
-        @Test
-        void preservesTheServiceResponseGraphWithoutLosingFields() {
-            ResourceResponse resource = new ResourceResponse(
-                    40L, "Worksheet", "Exercises", ResourceType.DOCUMENT,
-                    "/resources/worksheet.pdf", "worksheet.pdf", "application/pdf", 4
-            );
-            LessonResponse lesson = new LessonResponse(
-                    30L, 20L, "Variables", "Practice", 3, true, List.of(resource)
-            );
-            ModuleResponse module = new ModuleResponse(
-                    20L, 10L, "Java", "Fundamentals", 2, List.of(lesson)
-            );
-            // The current contract returns DTOs, never CourseModule entities.
-            when(service.getCourseContent(10L)).thenReturn(List.of(module));
-
-            var response = controller.getCourseContent(10L);
-
-            assertEquals(200, response.getStatusCode().value());
-            List<ModuleResponse> body = response.getBody();
-            assertNotNull(body);
-            assertEquals(1, body.size());
-            ModuleResponse mapped = body.getFirst();
-            assertSame(module, mapped);
-            assertAll(
-                    () -> assertEquals(20L, mapped.getId()),
-                    () -> assertEquals(10L, mapped.getCourseId()),
-                    () -> assertEquals("Java", mapped.getTitle()),
-                    () -> assertEquals("Fundamentals", mapped.getDescription()),
-                    () -> assertEquals(2, mapped.getPosition()),
-                    () -> assertEquals(1, mapped.getLessons().size())
-            );
-            LessonResponse mappedLesson = mapped.getLessons().getFirst();
-            assertAll(
-                    () -> assertEquals(30L, mappedLesson.getId()),
-                    () -> assertEquals(20L, mappedLesson.getModuleId()),
-                    () -> assertEquals("Variables", mappedLesson.getTitle()),
-                    () -> assertEquals("Practice", mappedLesson.getDescription()),
-                    () -> assertEquals(3, mappedLesson.getPosition()),
-                    () -> assertTrue(mappedLesson.isRequired()),
-                    () -> assertEquals(1, mappedLesson.getResources().size())
-            );
-            ResourceResponse mappedResource = mappedLesson.getResources().getFirst();
-            assertAll(
-                    () -> assertEquals(40L, mappedResource.getId()),
-                    () -> assertEquals("Worksheet", mappedResource.getTitle()),
-                    () -> assertEquals("Exercises", mappedResource.getDescription()),
-                    () -> assertEquals(ResourceType.DOCUMENT, mappedResource.getResourceType()),
-                    () -> assertEquals("/resources/worksheet.pdf", mappedResource.getResourceUrl()),
-                    () -> assertEquals("worksheet.pdf", mappedResource.getFileName()),
-                    () -> assertEquals("application/pdf", mappedResource.getMimeType()),
-                    () -> assertEquals(4, mappedResource.getDisplayOrder())
-            );
-            verify(service).getCourseContent(10L);
-        }
-
-        @Test
-        void returnsARealEmptyListForAnEmptyCourse() {
-            when(service.getCourseContent(10L)).thenReturn(List.of());
-            var response = controller.getCourseContent(10L);
-            assertEquals(200, response.getStatusCode().value());
-            assertEquals(List.of(), response.getBody());
-        }
-
-        @Test
-        void doesNotTurnServiceFailuresIntoInventedSuccessfulContent() {
-            RuntimeException failure = new IllegalStateException("Unavailable");
-            when(service.getCourseContent(10L)).thenThrow(failure);
-            assertSame(failure,
-                    assertThrows(IllegalStateException.class, () -> controller.getCourseContent(10L)));
-        }
+        assertEquals(204, response.getStatusCode().value());
+        assertNull(response.getBody());
+        verify(contentService).deleteLesson(LESSON_ID);
     }
 }

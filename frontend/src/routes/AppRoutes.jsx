@@ -15,6 +15,7 @@ import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessm
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
+import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
 import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
 
 function HomeRedirect() {
@@ -44,9 +45,9 @@ export default function AppRoutes() {
                         <Route path="/my-learning/:courseId/assessments" element={<LearnerAssessmentsPage />}/>
                     </Route>
 
-                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
-                        <Route path="/trainer" element={<PlaceholderPage title="Trainer workspace" owner="M2/M3/M4" />} />
-                    </Route>
+					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
+					    <Route path="/trainer" element={<TrainerContentManagerPage />} />
+					</Route>
 
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer/assessments")} />}>
                         <Route path="/trainer/assessments" element={<TrainerAssessmentsPage />} />
