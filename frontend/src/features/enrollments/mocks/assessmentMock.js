@@ -1,4 +1,3 @@
-
 import { loadSession } from "../../identity/services/session.js";
 import { enrollmentMock } from "./enrollmentMock.js";
 
@@ -84,15 +83,20 @@ const correctAnswers = {
     5: 20
 };
 
+for (const question of questions) {
+    for (const option of question.options) {
+        option.correct =
+            correctAnswers[question.id] === option.id;
+    }
+}
+
 const questionBank = new Map([
     [1, questions]
 ]);
 
-const answerKeys = new Map([
-    [1, correctAnswers]
-]);
-
 const deletedAssessmentIds = new Set();
+const deletedQuestionIds = new Set();
+const deletedOptionIds = new Set();
 
 let nextAssessmentId = 2;
 let nextQuestionId = 6;
@@ -193,6 +197,122 @@ function validateAssessmentData(data) {
     };
 }
 
+function validateQuestionData(data) {
+    if (
+        typeof data?.questionText !== "string" ||
+        data.questionText.trim().length === 0
+    ) {
+        throw new Error("Question text is required.");
+    }
+
+    const questionText = data.questionText.trim();
+
+    const points = data.points;
+
+    if (points === null || points === undefined) {
+        throw new Error("Question points are required.");
+    }
+
+    if (!Number.isInteger(points) || points <= 0) {
+        throw new Error(
+            "Question points must be greater than zero."
+        );
+    }
+
+    const displayOrder = data.displayOrder;
+
+    if (
+        displayOrder === null ||
+        displayOrder === undefined
+    ) {
+        throw new Error("Display order is required.");
+    }
+
+    if (
+        !Number.isInteger(displayOrder) ||
+        displayOrder <= 0
+    ) {
+        throw new Error(
+            "Display order must be greater than zero."
+        );
+    }
+
+    return {
+        questionText,
+        points,
+        displayOrder
+    };
+}
+
+function validateOptionData(data) {
+    if (
+        typeof data?.optionText !== "string" ||
+        data.optionText.trim().length === 0
+    ) {
+        throw new Error("Option text is required.");
+    }
+
+    const optionText = data.optionText.trim();
+
+    const correct = data.correct;
+
+    if (correct === null || correct === undefined) {
+        throw new Error(
+            "Correct-answer flag is required."
+        );
+    }
+
+    if (typeof correct !== "boolean") {
+        throw new Error(
+            "Correct-answer flag must be a boolean."
+        );
+    }
+
+    const displayOrder = data.displayOrder;
+
+    if (
+        displayOrder === null ||
+        displayOrder === undefined
+    ) {
+        throw new Error("Display order is required.");
+    }
+
+    if (
+        !Number.isInteger(displayOrder) ||
+        displayOrder <= 0
+    ) {
+        throw new Error(
+            "Display order must be greater than zero."
+        );
+    }
+
+    return {
+        optionText,
+        correct,
+        displayOrder
+    };
+}
+
+function toOptionResponse(questionId, option) {
+    return {
+        id: option.id,
+        questionId,
+        optionText: option.optionText,
+        correct: option.correct,
+        displayOrder: option.displayOrder
+    };
+}
+
+function toQuestionResponse(assessmentId, question) {
+    return {
+        id: question.id,
+        assessmentId,
+        questionText: question.questionText,
+        points: question.points,
+        displayOrder: question.displayOrder
+    };
+}
+
 function requireAssessment(assessmentId) {
     const assessment = assessments.find(
         item => item.id === assessmentId
@@ -220,6 +340,96 @@ function requireDraftAssessment(assessmentId) {
     return assessment;
 }
 
+function requireQuestion(questionId) {
+    if (deletedQuestionIds.has(questionId)) {
+        throw new Error("Question not found.");
+    }
+
+    for (const [assessmentId, questions] of questionBank) {
+        const question = questions.find(
+            item => item.id === questionId
+        );
+
+        if (question) {
+            requireAssessment(assessmentId);
+
+            return {
+                assessmentId,
+                question
+            };
+        }
+    }
+
+    throw new Error("Question not found.");
+}
+
+function requireOption(optionId) {
+    if (deletedOptionIds.has(optionId)) {
+        throw new Error("Option not found.");
+    }
+
+    for (const questions of questionBank.values()) {
+        for (const question of questions) {
+            const option = question.options.find(
+                item => item.id === optionId
+            );
+
+            if (option) {
+                const { assessmentId } =
+                    requireQuestion(question.id);
+
+                return {
+                    assessmentId,
+                    question,
+                    option
+                };
+            }
+        }
+    }
+
+    throw new Error("Option not found.");
+}
+
+function getActiveQuestions(assessmentId) {
+    return (questionBank.get(assessmentId) ?? [])
+        .filter(question =>
+            !deletedQuestionIds.has(question.id)
+        );
+}
+
+function getActiveOptions(question) {
+    return question.options.filter(
+        option => !deletedOptionIds.has(option.id)
+    );
+}
+
+function compareByDisplayOrderAndId(first, second) {
+    return (
+        first.displayOrder - second.displayOrder ||
+        first.id - second.id
+    );
+}
+
+function toTrainerQuestionDetail(question) {
+    return {
+        ...question,
+        options: getActiveOptions(question)
+            .map(option => ({ ...option }))
+    };
+}
+
+function toLearnerQuestionDetail(question) {
+    return {
+        ...question,
+        options: getActiveOptions(question)
+            .map(option => ({
+                id: option.id,
+                optionText: option.optionText,
+                displayOrder: option.displayOrder
+            }))
+    };
+}
+
 export const assessmentMock = {
 
     async getPublishedAssessments(courseId) {
@@ -232,24 +442,19 @@ export const assessmentMock = {
     },
 
     async getLearnerAssessment(assessmentId) {
-        const assessment = await requireLearnerAssessment(assessmentId);
-        const questions = questionBank.get(assessmentId) ?? [];
+        const assessment =
+            await requireLearnerAssessment(assessmentId);
 
         return {
             assessment: { ...assessment },
-            questions: questions.map(question => ({
-                ...question,
-                options: question.options.map(option => ({
-                    ...option
-                }))
-            }))
+            questions: getActiveQuestions(assessmentId)
+                .map(toLearnerQuestionDetail)
         };
     },
 
     async submitAssessment(assessmentId, answers) {
         const assessment = await requireLearnerAssessment(assessmentId);
-        const questions = questionBank.get(assessmentId) ?? [];
-        const correctAnswers = answerKeys.get(assessmentId) ?? {};
+        const questions = getActiveQuestions(assessmentId);
 
         const enrollment = await requireEnrollment(
             assessment.courseId
@@ -266,7 +471,7 @@ export const assessmentMock = {
                 q => q.id === answer.questionId
             );
 
-            if (!question || !question.options.some(
+            if (!question || !getActiveOptions(question).some(
                 o => o.id === answer.selectedOptionId
             )) {
                 throw new Error("Invalid answer selection.");
@@ -277,8 +482,10 @@ export const assessmentMock = {
                 questionId: answer.questionId,
                 selectedOptionId: answer.selectedOptionId,
                 awardedPoints:
-                    correctAnswers[answer.questionId] ===
-                        answer.selectedOptionId
+                    getActiveOptions(question).some(option =>
+                        option.id === answer.selectedOptionId &&
+                        option.correct === true
+                    )
                         ? question.points
                         : 0
             };
@@ -383,7 +590,6 @@ export const assessmentMock = {
 
         assessments.push(assessment);
         questionBank.set(assessment.id, []);
-        answerKeys.set(assessment.id, {});
 
         return { ...assessment };
     },
@@ -393,22 +599,10 @@ export const assessmentMock = {
 
         const assessment = requireAssessment(assessmentId);
 
-        if (!assessment) {
-            throw new Error("Assessment not found.");
-        }
-
-        const key = answerKeys.get(assessmentId) ?? {};
-
         return {
             assessment: { ...assessment },
-            questions: (questionBank.get(assessmentId) ?? [])
-                .map(question => ({
-                    ...question,
-                    options: question.options.map(option => ({
-                        ...option,
-                        correct: key[question.id] === option.id
-                    }))
-                }))
+            questions: getActiveQuestions(assessmentId)
+                .map(toTrainerQuestionDetail)
         };
     },
 
@@ -442,86 +636,176 @@ export const assessmentMock = {
     async addQuestion(assessmentId, data) {
         requireTrainer();
 
-        const assessment = assessments.find(
-            a => a.id === assessmentId
-        );
+        requireDraftAssessment(assessmentId);
 
-        if (!assessment || assessment.status !== "DRAFT") {
-            throw new Error("Only draft assessments can be edited.");
-        }
+        const validatedData = validateQuestionData(data);
 
         const questions = questionBank.get(assessmentId);
 
         const question = {
             id: nextQuestionId++,
-            questionText: data.questionText,
-            points: Number(data.points),
-            displayOrder: data.displayOrder,
+            questionText: validatedData.questionText,
+            points: validatedData.points,
+            displayOrder: validatedData.displayOrder,
             options: []
         };
 
         questions.push(question);
 
-        return { ...question };
+        return toQuestionResponse(
+            assessmentId,
+            question
+        );
     },
 
-    async addOption(assessmentId, questionId, data) {
+    async getQuestions(assessmentId) {
         requireTrainer();
 
-        const assessment = assessments.find(
-            a => a.id === assessmentId
+        requireAssessment(assessmentId);
+
+        return getActiveQuestions(assessmentId)
+            .sort(compareByDisplayOrderAndId)
+            .map(question =>
+                toQuestionResponse(assessmentId, question)
+            );
+    },
+
+    async updateQuestion(questionId, data) {
+        requireTrainer();
+
+        const { assessmentId, question } =
+            requireQuestion(questionId);
+
+        requireDraftAssessment(assessmentId);
+
+        const validatedData = validateQuestionData(data);
+
+        question.questionText = validatedData.questionText;
+        question.points = validatedData.points;
+        question.displayOrder = validatedData.displayOrder;
+
+        return toQuestionResponse(
+            assessmentId,
+            question
         );
+    },
 
-        if (!assessment || assessment.status !== "DRAFT") {
-            throw new Error("Only draft assessments can be edited.");
-        }
+    async deleteQuestion(questionId) {
+        requireTrainer();
 
-        const question = questionBank.get(assessmentId)
-            ?.find(q => q.id === questionId);
+        const { assessmentId, question } =
+            requireQuestion(questionId);
 
-        if (!question) {
-            throw new Error("Question not found.");
-        }
+        requireDraftAssessment(assessmentId);
+
+        deletedQuestionIds.add(question.id);
+    },
+
+    async addOption(questionId, data) {
+        requireTrainer();
+
+        const { assessmentId, question } =
+            requireQuestion(questionId);
+
+        requireDraftAssessment(assessmentId);
+
+        const validatedData = validateOptionData(data);
 
         const option = {
             id: nextOptionId++,
-            optionText: data.optionText,
-            displayOrder: data.displayOrder
+            optionText: validatedData.optionText,
+            correct: validatedData.correct,
+            displayOrder: validatedData.displayOrder
         };
 
         question.options.push(option);
 
-        if (data.correct) {
-            answerKeys.get(assessmentId)[questionId] = option.id;
-        }
+        return toOptionResponse(questionId, option);
+    },
 
-        return { ...option, correct: data.correct };
+    async getOptions(questionId) {
+        requireTrainer();
+
+        const { question } = requireQuestion(questionId);
+
+        return getActiveOptions(question)
+            .sort(compareByDisplayOrderAndId)
+            .map(option =>
+                toOptionResponse(questionId, option)
+            );
+    },
+
+    async updateOption(optionId, data) {
+        requireTrainer();
+
+        const { assessmentId, question, option } =
+            requireOption(optionId);
+
+        requireDraftAssessment(assessmentId);
+
+        const validatedData = validateOptionData(data);
+
+        option.optionText = validatedData.optionText;
+        option.correct = validatedData.correct;
+        option.displayOrder = validatedData.displayOrder;
+
+        return toOptionResponse(question.id, option);
+    },
+
+    async deleteOption(optionId) {
+        requireTrainer();
+
+        const { assessmentId, option } =
+            requireOption(optionId);
+
+        requireDraftAssessment(assessmentId);
+
+        deletedOptionIds.add(option.id);
     },
 
     async publishAssessment(assessmentId) {
         requireTrainer();
 
-        const assessment = assessments.find(
-            a => a.id === assessmentId
-        );
+        const assessment = requireAssessment(assessmentId);
 
-        if (!assessment || assessment.status !== "DRAFT") {
-            throw new Error("Only draft assessments can be published.");
+        if (assessment.status !== "DRAFT") {
+            throw new Error(
+                "Only draft assessments can be published."
+            );
         }
 
-        const questions = questionBank.get(assessmentId);
-        const key = answerKeys.get(assessmentId);
+        const questions = getActiveQuestions(assessmentId);
 
-        if (!questions.length) {
-            throw new Error("Add at least one question before publishing.");
+        if (questions.length === 0) {
+            throw new Error(
+                "Add at least one question before publishing."
+            );
         }
 
-        if (questions.some(q =>
-            q.options.length < 2 ||
-            !q.options.some(o => o.id === key[q.id])
-        )) {
+        if (
+            questions.some(question => {
+                const options = getActiveOptions(question);
+
+                return (
+                    options.length < 2 ||
+                    !options.some(option => option.correct)
+                );
+            })
+        ) {
             throw new Error(
                 "Every question needs at least two options and a correct answer."
+            );
+        }
+
+        if (
+            questions.some(question =>
+                getActiveOptions(question)
+                    .filter(option => option.correct)
+                    .length !== 1
+            )
+        ) {
+            throw new Error(
+                "Every question must have exactly one correct answer."
             );
         }
 

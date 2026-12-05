@@ -124,7 +124,6 @@ export default function TrainerAssessmentsPage() {
 
             for (const option of data.options) {
                 await assessmentService.addOption(
-                    assessmentId,
                     question.id,
                     option
                 );
