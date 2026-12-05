@@ -118,12 +118,31 @@ function currentLearnerId() {
     return id;
 }
 
+function requireLearner() {
+    const learnerId = currentLearnerId();
+
+    const roles = loadSession()?.user?.roles ?? [];
+
+    if (!roles.includes("LEARNER")) {
+        throw new Error(
+            "An active learner account is required."
+        );
+    }
+
+    return learnerId;
+}
+
 async function requireEnrollment(courseId) {
-    const enrollments = await enrollmentMock.getEnrollments();
+    const learnerId = requireLearner();
+
+    const enrollments =
+        await enrollmentMock.getEnrollments();
 
     const enrollment = enrollments.find(
-        e => e.courseId === courseId &&
-            e.status !== "CANCELLED"
+        item =>
+            item.courseId === courseId &&
+            item.learnerId === learnerId &&
+            item.status === "ACTIVE"
     );
 
     if (!enrollment) {
@@ -135,17 +154,25 @@ async function requireEnrollment(courseId) {
     return enrollment;
 }
 
-async function requireLearnerAssessment(assessmentId) {
-    const assessment = assessments.find(
-        a => a.id === assessmentId &&
-            a.status === "PUBLISHED"
-    );
+async function requireLearnerAssessmentAccess(assessmentId) {
+    requireLearner();
 
-    if (!assessment) {
+    const assessment = requireAssessment(assessmentId);
+
+    if (assessment.status !== "PUBLISHED") {
         throw new Error("Assessment not found.");
     }
 
-    await requireEnrollment(assessment.courseId);
+    const enrollment = await requireEnrollment(
+        assessment.courseId
+    );
+
+    return { assessment, enrollment };
+}
+
+async function requireLearnerAssessment(assessmentId) {
+    const { assessment } =
+        await requireLearnerAssessmentAccess(assessmentId);
 
     return assessment;
 }
@@ -477,15 +504,121 @@ function validateAssessmentForPublication(assessmentId) {
     }
 }
 
+function validateSubmissionAnswers(answers, questions) {
+    if (!Array.isArray(answers) || answers.length === 0) {
+        throw new Error("At least one answer is required.");
+    }
+
+    for (const answer of answers) {
+        if (answer == null) {
+            throw new Error("Answer cannot be null.");
+        }
+
+        if (
+            !Number.isInteger(answer.questionId) ||
+            answer.questionId <= 0
+        ) {
+            throw new Error(
+                "A valid question ID is required."
+            );
+        }
+
+        if (
+            !Number.isInteger(answer.selectedOptionId) ||
+            answer.selectedOptionId <= 0
+        ) {
+            throw new Error(
+                "A valid selected option ID is required."
+            );
+        }
+    }
+
+    const uniqueQuestionIds = new Set(
+        answers.map(answer => answer.questionId)
+    );
+
+    if (
+        answers.length !== questions.length ||
+        uniqueQuestionIds.size !== questions.length
+    ) {
+        throw new Error(
+            "Answer every question before submitting."
+        );
+    }
+}
+
+function gradeSubmissionAnswers(answers, questions) {
+    const answersByQuestionId = new Map(
+        answers.map(answer => [
+            answer.questionId,
+            answer
+        ])
+    );
+
+    return [...questions]
+        .sort(compareByDisplayOrderAndId)
+        .map(question => {
+            const answer = answersByQuestionId.get(
+                question.id
+            );
+
+            const selectedOption = answer
+                ? getActiveOptions(question).find(
+                    option =>
+                        option.id === answer.selectedOptionId
+                )
+                : undefined;
+
+            if (!selectedOption) {
+                throw new Error("Invalid answer selection.");
+            }
+
+            return {
+                questionId: question.id,
+                selectedOptionId: selectedOption.id,
+                awardedPoints:
+                    selectedOption.correct === true
+                        ? question.points
+                        : 0
+            };
+        });
+}
+
+function copyAttemptResult(result) {
+    return {
+        attempt: { ...result.attempt },
+        answers: result.answers.map(
+            answer => ({ ...answer })
+        )
+    };
+}
+
+function getLearnerAttemptSummaries(learnerId, assessmentId) {
+    return attempts
+        .filter(result =>
+            result.attempt.learnerId === learnerId &&
+            (
+                assessmentId === undefined ||
+                result.attempt.assessmentId === assessmentId
+            )
+        )
+        .map(result => ({ ...result.attempt }))
+        .reverse();
+}
+
 export const assessmentMock = {
 
     async getPublishedAssessments(courseId) {
         await requireEnrollment(courseId);
 
-        return assessments.filter(
-            a => a.courseId === courseId &&
-                a.status === "PUBLISHED"
-        );
+        return assessments
+            .filter(
+                assessment =>
+                    assessment.courseId === courseId &&
+                    assessment.status === "PUBLISHED" &&
+                    !deletedAssessmentIds.has(assessment.id)
+            )
+            .map(assessment => ({ ...assessment }));
     },
 
     async getLearnerAssessment(assessmentId) {
@@ -500,43 +633,17 @@ export const assessmentMock = {
     },
 
     async submitAssessment(assessmentId, answers) {
-        const assessment = await requireLearnerAssessment(assessmentId);
+        const { assessment, enrollment } =
+            await requireLearnerAssessmentAccess(assessmentId);
+
         const questions = getActiveQuestions(assessmentId);
 
-        const enrollment = await requireEnrollment(
-            assessment.courseId
+        validateSubmissionAnswers(answers, questions);
+
+        const gradedAnswers = gradeSubmissionAnswers(
+            answers,
+            questions
         );
-
-        if (answers.length !== questions.length ||
-            new Set(answers.map(a => a.questionId)).size
-            !== questions.length) {
-            throw new Error("Answer every question before submitting.");
-        }
-
-        const gradedAnswers = answers.map(answer => {
-            const question = questions.find(
-                q => q.id === answer.questionId
-            );
-
-            if (!question || !getActiveOptions(question).some(
-                o => o.id === answer.selectedOptionId
-            )) {
-                throw new Error("Invalid answer selection.");
-            }
-
-            return {
-                id: nextAnswerId++,
-                questionId: answer.questionId,
-                selectedOptionId: answer.selectedOptionId,
-                awardedPoints:
-                    getActiveOptions(question).some(option =>
-                        option.id === answer.selectedOptionId &&
-                        option.correct === true
-                    )
-                        ? question.points
-                        : 0
-            };
-        });
 
         const maxScore = questions.reduce(
             (total, question) => total + question.points,
@@ -555,59 +662,56 @@ export const assessmentMock = {
                 id: nextAttemptId++,
                 assessmentId,
                 enrollmentId: enrollment.id,
-                learnerId: currentLearnerId(),
+                learnerId: enrollment.learnerId,
                 score,
                 maxScore,
                 percentage,
-                passed: percentage >= assessment.passingPercentage,
+                passed:
+                    percentage >= assessment.passingPercentage,
                 submittedAt: new Date().toISOString()
             },
-            answers: gradedAnswers
+            answers: gradedAnswers.map(answer => ({
+                id: nextAnswerId++,
+                ...answer
+            }))
         };
 
         attempts.push(result);
 
-        return result;
+        return copyAttemptResult(result);
     },
 
     async getAssessmentAttempts(assessmentId) {
-        const learnerId = currentLearnerId();
+        const learnerId = requireLearner();
 
-        return attempts
-            .filter(result =>
-                result.attempt.assessmentId === assessmentId &&
-                result.attempt.learnerId === learnerId
-            )
-            .map(result => result.attempt)
-            .reverse();
+        return getLearnerAttemptSummaries(
+            learnerId,
+            assessmentId
+        );
     },
 
     async getMyAttempts() {
-        const learnerId = currentLearnerId();
+        const learnerId = requireLearner();
 
-        return attempts
-            .filter(result =>
-                result.attempt.learnerId === learnerId
-            )
-            .map(result => result.attempt)
-            .reverse();
+        return getLearnerAttemptSummaries(learnerId);
     },
 
     async getAttemptDetails(attemptId) {
-        const learnerId = currentLearnerId();
+        const learnerId = requireLearner();
 
         const result = attempts.find(
-            r => r.attempt.id === attemptId &&
-                r.attempt.learnerId === learnerId
+            item =>
+                item.attempt.id === attemptId &&
+                item.attempt.learnerId === learnerId
         );
 
         if (!result) {
             throw new Error("Attempt not found.");
         }
 
-        return result;
+        return copyAttemptResult(result);
     },
-
+    
     async getCourseAssessments(courseId) {
         requireTrainer();
 
