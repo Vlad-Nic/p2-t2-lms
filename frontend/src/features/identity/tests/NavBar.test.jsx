@@ -30,6 +30,19 @@ test("a trainer sees shared and trainer links", () => {
     expect(screen.getByRole("link", { name: "Manage assessments" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My learning" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Manage users" })).not.toBeInTheDocument();
+});
+
+test("a trainer sees shared and trainer links", () => {
+    renderNav({ firstName: "Tina", roles: ["TRAINER"] });
+
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Course catalogue" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Trainer workspace" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage assessments" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "My learning" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Manage users" })).not.toBeInTheDocument();
 });
 
 test("an admin sees every link, and Log out calls onLogout", () => {
@@ -38,6 +51,8 @@ test("an admin sees every link, and Log out calls onLogout", () => {
     expect(screen.getByRole("link", { name: "Manage assessments" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Admin" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "My learning" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "Manage users" })).toHaveAttribute("href", "/admin/users");
     expect(screen.getByText("Alice (ADMIN, TRAINER)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));

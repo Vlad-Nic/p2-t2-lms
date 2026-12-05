@@ -1,6 +1,8 @@
 package com.revature.p2.team.lms.review.repository;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,6 +39,8 @@ class ReviewRepositoryTest {
 
     private Long learnerId;
 
+    private final Map<Long, Long> enrollments = new HashMap<>();
+
     @BeforeEach
     void setUp() {
         jdbcTemplate.update(
@@ -46,7 +50,18 @@ class ReviewRepositoryTest {
                 "SELECT id FROM users WHERE email = ?", Long.class, "testlearner@example.com");
     }
 
-    private Review saveReview(Long enrollmentId, Long courseId, int rating, ReviewModerationStatus status) {
+    private Long enrollment(long number) {
+        return enrollments.computeIfAbsent(number, n -> {
+            jdbcTemplate.update(
+                    "INSERT INTO enrollment (learner_id, course_id, status) VALUES (?, ?, ?)",
+                    learnerId, 1000 + n, "COMPLETED");
+            return jdbcTemplate.queryForObject(
+                    "SELECT id FROM enrollment WHERE learner_id = ? AND course_id = ?", Long.class, learnerId, 1000 + n);
+        });
+    }
+
+    private Review saveReview(long enrollmentNumber, Long courseId, int rating, ReviewModerationStatus status) {
+        Long enrollmentId = enrollment(enrollmentNumber);
         Review review = new Review(enrollmentId, courseId, learnerId, rating, "Review for enrollment " + enrollmentId);
         if (status != ReviewModerationStatus.WAITING) {
             review.moderate(status, "admin");
@@ -60,7 +75,7 @@ class ReviewRepositoryTest {
 
     @Test
     void savesNewReviewAsWaitingWithAuditFields() {
-        Review saved = reviewRepository.saveAndFlush(new Review(1L, COURSE_ID, learnerId, 5, "Great course"));
+        Review saved = reviewRepository.saveAndFlush(new Review(enrollment(1), COURSE_ID, learnerId, 5, "Great course"));
 
         assertThat(saved.getId()).isNotNull();
         assertThat(saved.getModerationStatus()).isEqualTo(ReviewModerationStatus.WAITING);
@@ -76,8 +91,8 @@ class ReviewRepositoryTest {
     void existsByEnrollmentIdFindsOnlySavedEnrollment() {
         saveReview(1L, COURSE_ID, 4, ReviewModerationStatus.WAITING);
 
-        assertThat(reviewRepository.existsByEnrollmentId(1L)).isTrue();
-        assertThat(reviewRepository.existsByEnrollmentId(2L)).isFalse();
+        assertThat(reviewRepository.existsByEnrollmentId(enrollment(1))).isTrue();
+        assertThat(reviewRepository.existsByEnrollmentId(enrollment(2))).isFalse();
     }
 
     @Test
@@ -116,13 +131,13 @@ class ReviewRepositoryTest {
     void databaseRejectsRatingOutsideOneToFive() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                 "INSERT INTO reviews (enrollment_id, course_id, learner_id, rating) VALUES (?, ?, ?, ?)",
-                1L, COURSE_ID, learnerId, 6))
+                enrollment(1), COURSE_ID, learnerId, 6))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void rejectsLearnerThatDoesNotExist() {
-        Review review = new Review(1L, COURSE_ID, learnerId + 999, 4, "Unknown learner");
+        Review review = new Review(enrollment(1), COURSE_ID, learnerId + 999, 4, "Unknown learner");
 
         assertThatThrownBy(() -> reviewRepository.saveAndFlush(review))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -155,7 +170,7 @@ class ReviewRepositoryTest {
         List<Review> reviews = reviewRepository
                 .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(COURSE_ID, ReviewModerationStatus.PUBLISHED);
 
-        assertThat(reviews).extracting(Review::getEnrollmentId).containsExactly(2L, 1L);
+        assertThat(reviews).extracting(Review::getEnrollmentId).containsExactly(enrollment(2), enrollment(1));
     }
 
     @Test
@@ -169,7 +184,7 @@ class ReviewRepositoryTest {
 
         List<Review> queue = reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING);
 
-        assertThat(queue).extracting(Review::getEnrollmentId).containsExactly(2L, 1L);
+        assertThat(queue).extracting(Review::getEnrollmentId).containsExactly(enrollment(2), enrollment(1));
     }
 
     @Test
@@ -179,8 +194,7 @@ class ReviewRepositoryTest {
         saveReview(3L, COURSE_ID, 1, ReviewModerationStatus.WAITING);
         saveReview(4L, OTHER_COURSE_ID, 3, ReviewModerationStatus.PUBLISHED);
 
-        assertThat(reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(COURSE_ID, ReviewModerationStatus.PUBLISHED))
-                .isEqualTo(2);
+        assertThat(reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(COURSE_ID, ReviewModerationStatus.PUBLISHED)).isEqualTo(2);
     }
 
     @Test
@@ -200,6 +214,6 @@ class ReviewRepositoryTest {
                 .isEmpty();
         assertThat(reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(COURSE_ID, ReviewModerationStatus.PUBLISHED))
                 .isEqualTo(1);
-        assertThat(reviewRepository.existsByEnrollmentId(2L)).isTrue();
+        assertThat(reviewRepository.existsByEnrollmentId(enrollment(2))).isTrue();
     }
 }
