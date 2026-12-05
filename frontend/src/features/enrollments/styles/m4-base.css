@@ -557,3 +557,96 @@
         transition: none;
     }
 }
+
+/* Reusable assessment form */
+
+.m4-assessment-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m4-space-md);
+    min-width: 0;
+}
+
+.m4-assessment-form h2 {
+    margin: 0;
+    color: var(--m4-color-evergreen);
+    font-family: var(--m4-font-heading);
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.m4-assessment-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m4-space-sm);
+}
+
+.m4-assessment-form-field label {
+    color: var(--m4-color-evergreen);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.m4-assessment-form-field input,
+.m4-assessment-form-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+
+    border: 1px solid var(--m4-color-border);
+    border-radius: var(--m4-radius-md);
+
+    background-color: var(--m4-color-surface);
+    color: var(--m4-color-evergreen);
+
+    font-family: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.m4-assessment-form-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.m4-assessment-form-field input:focus-visible,
+.m4-assessment-form-field textarea:focus-visible {
+    outline: 2px solid var(--m4-color-clay);
+    outline-offset: 2px;
+}
+
+.m4-assessment-form-field [aria-invalid="true"] {
+    border-color: var(--m4-color-error);
+}
+
+.m4-assessment-form-field input:disabled,
+.m4-assessment-form-field textarea:disabled {
+    background-color: var(--m4-color-track);
+    color: var(--m4-color-muted);
+    cursor: not-allowed;
+}
+
+.m4-assessment-form-help,
+.m4-assessment-form-error {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+.m4-assessment-form-help {
+    color: var(--m4-color-muted);
+}
+
+.m4-assessment-form-error {
+    color: var(--m4-color-error);
+    font-weight: 600;
+}
+
+.m4-assessment-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--m4-space-sm);
+    padding-top: var(--m4-space-sm);
+}

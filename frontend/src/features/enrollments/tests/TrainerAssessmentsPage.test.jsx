@@ -915,4 +915,775 @@ describe("TrainerAssessmentsPage", () => {
             ).not.toBeInTheDocument();
         });
     });
+
+    describe("assessment creation", () => {
+        const creationData = {
+            title: "New Java Assessment",
+            description: "Evaluate Java knowledge.",
+            passingPercentage: 80,
+        };
+
+        const createdAssessment = {
+            id: 25,
+            courseId: 101,
+            ...creationData,
+            status: "DRAFT",
+        };
+
+        function getCreationTitle() {
+            return screen.getByRole("textbox", {
+                name: "Assessment title",
+            });
+        }
+
+        function getCreationDescription() {
+            return screen.getByRole("textbox", {
+                name: "Description",
+            });
+        }
+
+        function getCreationPercentage() {
+            return screen.getByRole("spinbutton", {
+                name: "Passing percentage",
+            });
+        }
+
+        function getCreateButton() {
+            return screen.getByRole("button", {
+                name: "Create draft",
+            });
+        }
+
+        function fillCreationForm(data = creationData) {
+            fireEvent.change(getCreationTitle(), {
+                target: { value: data.title },
+            });
+
+            fireEvent.change(getCreationDescription(), {
+                target: { value: data.description },
+            });
+
+            fireEvent.change(getCreationPercentage(), {
+                target: {
+                    value: String(data.passingPercentage),
+                },
+            });
+        }
+
+        function submitCreationForm() {
+            fireEvent.submit(
+                getCreationTitle().closest("form")
+            );
+        }
+
+        beforeEach(() => {
+            assessmentService.createAssessment
+                .mockResolvedValue(createdAssessment);
+
+            assessmentService.getAssessment
+                .mockResolvedValue({
+                    assessment: createdAssessment,
+                    questions: [],
+                });
+        });
+
+        describe("form integration", () => {
+            test("renders the reusable AssessmentForm", async () => {
+                await renderLoadedPage();
+
+                expect(
+                    getCreationTitle().closest("form")
+                ).toHaveClass("m4-assessment-form");
+            });
+
+            test("initializes the creation form correctly", async () => {
+                await renderLoadedPage();
+
+                expect(getCreationTitle()).toHaveValue("");
+                expect(getCreationDescription()).toHaveValue("");
+                expect(getCreationPercentage()).toHaveValue(70);
+            });
+
+            test("does not create an assessment automatically", async () => {
+                await renderLoadedPage();
+
+                expect(
+                    assessmentService.createAssessment
+                ).not.toHaveBeenCalled();
+            });
+
+            test("rejects a blank assessment title", async () => {
+                await renderLoadedPage();
+
+                submitCreationForm();
+
+                expect(
+                    screen.getByText(
+                        "Assessment title is required."
+                    )
+                ).toBeInTheDocument();
+
+                expect(
+                    assessmentService.createAssessment
+                ).not.toHaveBeenCalled();
+            });
+
+            test("rejects an invalid passing percentage", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm({
+                    ...creationData,
+                    passingPercentage: 101,
+                });
+
+                submitCreationForm();
+
+                expect(
+                    screen.getByText(
+                        "Passing percentage must be between 0 and 100."
+                    )
+                ).toBeInTheDocument();
+
+                expect(
+                    assessmentService.createAssessment
+                ).not.toHaveBeenCalled();
+            });
+
+            test("disables creation while assessments are loading", async () => {
+                const pending = deferredPromise();
+
+                assessmentService.getCourseAssessments
+                    .mockReturnValueOnce(pending.promise);
+
+                render(<TrainerAssessmentsPage />);
+
+                expect(getCreationTitle()).toBeDisabled();
+                expect(getCreationDescription()).toBeDisabled();
+                expect(getCreationPercentage()).toBeDisabled();
+                expect(getCreateButton()).toBeDisabled();
+
+                await act(async () => {
+                    pending.resolve(javaAssessments);
+                });
+
+                expect(getCreationTitle()).toBeEnabled();
+            });
+
+            test("disables creation when no course is selected", async () => {
+                await renderLoadedPage();
+
+                fireEvent.change(getCourseSelector(), {
+                    target: { value: "" },
+                });
+
+                await screen.findByRole("heading", {
+                    name: "Select a course.",
+                });
+
+                expect(getCreationTitle()).toBeDisabled();
+                expect(getCreationDescription()).toBeDisabled();
+                expect(getCreationPercentage()).toBeDisabled();
+                expect(getCreateButton()).toBeDisabled();
+
+                submitCreationForm();
+
+                expect(
+                    assessmentService.createAssessment
+                ).not.toHaveBeenCalled();
+            });
+
+            test("disables creation after a listing failure", async () => {
+                assessmentService.getCourseAssessments
+                    .mockRejectedValueOnce(
+                        new Error("Course assessments unavailable.")
+                    );
+
+                render(<TrainerAssessmentsPage />);
+
+                await screen.findByRole("alert");
+
+                expect(getCreationTitle()).toBeDisabled();
+                expect(getCreateButton()).toBeDisabled();
+
+                submitCreationForm();
+
+                expect(
+                    assessmentService.createAssessment
+                ).not.toHaveBeenCalled();
+            });
+
+            test("enables creation after successful listing retry", async () => {
+                assessmentService.getCourseAssessments
+                    .mockRejectedValueOnce(
+                        new Error("Temporary failure.")
+                    );
+
+                render(<TrainerAssessmentsPage />);
+
+                await screen.findByRole("alert");
+
+                fireEvent.click(
+                    screen.getByRole("button", {
+                        name: "Try again",
+                    })
+                );
+
+                await screen.findByRole("heading", {
+                    name: publishedAssessment.title,
+                });
+
+                expect(getCreationTitle()).toBeEnabled();
+                expect(getCreateButton()).toBeEnabled();
+            });
+        });
+
+        describe("successful creation", () => {
+            test("submits the correct course ID and assessment data", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                fireEvent.click(getCreateButton());
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledTimes(1);
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledWith(
+                    101,
+                    creationData
+                );
+            });
+
+            test("uses the newly selected course ID", async () => {
+                await renderLoadedPage();
+
+                assessmentService.getCourseAssessments
+                    .mockResolvedValueOnce([sqlAssessment]);
+
+                fireEvent.change(getCourseSelector(), {
+                    target: { value: "102" },
+                });
+
+                await screen.findByRole("heading", {
+                    name: sqlAssessment.title,
+                });
+
+                const sqlDraft = {
+                    ...createdAssessment,
+                    courseId: 102,
+                };
+
+                assessmentService.createAssessment
+                    .mockResolvedValueOnce(sqlDraft);
+
+                assessmentService.getAssessment
+                    .mockResolvedValueOnce({
+                        assessment: sqlDraft,
+                        questions: [],
+                    });
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledWith(
+                    102,
+                    creationData
+                );
+            });
+
+            test("submits trimmed metadata", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm({
+                    title: "  New Java Assessment  ",
+                    description: "  Evaluate Java knowledge.  ",
+                    passingPercentage: 80,
+                });
+
+                submitCreationForm();
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledWith(
+                    101,
+                    creationData
+                );
+            });
+
+            test.each([0, 75.5, 100])(
+                "submits a valid passing percentage of %p",
+                async passingPercentage => {
+                    await renderLoadedPage();
+
+                    fillCreationForm({
+                        ...creationData,
+                        passingPercentage,
+                    });
+
+                    submitCreationForm();
+
+                    await screen.findByRole("button", {
+                        name: "Back to assessments",
+                    });
+
+                    expect(
+                        assessmentService.createAssessment
+                    ).toHaveBeenCalledWith(101, {
+                        ...creationData,
+                        passingPercentage,
+                    });
+                }
+            );
+
+            test("retrieves details using the newly created assessment ID", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.getAssessment
+                ).toHaveBeenCalledWith(25);
+            });
+
+            test("opens the newly created draft", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(
+                    await screen.findByRole("heading", {
+                        name: createdAssessment.title,
+                        level: 2,
+                    })
+                ).toBeInTheDocument();
+
+                expect(
+                    screen.getByText("Draft", {
+                        exact: true,
+                    })
+                ).toBeInTheDocument();
+            });
+
+            test("displays successful creation feedback", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(
+                    await screen.findByText(
+                        "Assessment draft created successfully."
+                    )
+                ).toBeInTheDocument();
+            });
+
+            test("adds the created assessment to the existing list", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                fireEvent.click(
+                    await screen.findByRole("button", {
+                        name: "Back to assessments",
+                    })
+                );
+
+                expect(
+                    await screen.findByRole("heading", {
+                        name: createdAssessment.title,
+                        level: 3,
+                    })
+                ).toBeInTheDocument();
+
+                expect(
+                    screen.getAllByRole("article")
+                ).toHaveLength(3);
+            });
+
+            test("does not require another list request after creation", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.getCourseAssessments
+                ).toHaveBeenCalledTimes(1);
+            });
+
+            test("resets the creation form after successful creation", async () => {
+                await renderLoadedPage();
+
+                fillCreationForm();
+                submitCreationForm();
+
+                fireEvent.click(
+                    await screen.findByRole("button", {
+                        name: "Back to assessments",
+                    })
+                );
+
+                expect(getCreationTitle()).toHaveValue("");
+                expect(getCreationDescription()).toHaveValue("");
+                expect(getCreationPercentage()).toHaveValue(70);
+            });
+        });
+
+        describe("pending creation", () => {
+            test("disables the form while creation is pending", async () => {
+                await renderLoadedPage();
+
+                const pending = deferredPromise();
+
+                assessmentService.createAssessment
+                    .mockReturnValueOnce(pending.promise);
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(getCreationTitle()).toBeDisabled();
+                expect(getCreationDescription()).toBeDisabled();
+                expect(getCreationPercentage()).toBeDisabled();
+
+                expect(
+                    screen.getByRole("button", {
+                        name: "Saving...",
+                    })
+                ).toBeDisabled();
+
+                await act(async () => {
+                    pending.resolve(createdAssessment);
+                });
+            });
+
+            test("disables course selection and detail retrieval while saving", async () => {
+                await renderLoadedPage();
+
+                const pending = deferredPromise();
+
+                assessmentService.createAssessment
+                    .mockReturnValueOnce(pending.promise);
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(getCourseSelector()).toBeDisabled();
+
+                for (const button of screen.getAllByRole(
+                    "button",
+                    { name: "View details" }
+                )) {
+                    expect(button).toBeDisabled();
+                }
+
+                await act(async () => {
+                    pending.resolve(createdAssessment);
+                });
+            });
+
+            test("prevents duplicate submissions while saving", async () => {
+                await renderLoadedPage();
+
+                const pending = deferredPromise();
+
+                assessmentService.createAssessment
+                    .mockReturnValueOnce(pending.promise);
+
+                fillCreationForm();
+
+                submitCreationForm();
+                submitCreationForm();
+                submitCreationForm();
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledTimes(1);
+
+                await act(async () => {
+                    pending.resolve(createdAssessment);
+                });
+            });
+
+            test("does not retrieve details before creation completes", async () => {
+                await renderLoadedPage();
+
+                const pending = deferredPromise();
+
+                assessmentService.createAssessment
+                    .mockReturnValueOnce(pending.promise);
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(
+                    assessmentService.getAssessment
+                ).not.toHaveBeenCalled();
+
+                await act(async () => {
+                    pending.resolve(createdAssessment);
+                });
+
+                expect(
+                    assessmentService.getAssessment
+                ).toHaveBeenCalledWith(25);
+            });
+        });
+
+        describe("creation failures", () => {
+            test("displays the service error when creation fails", async () => {
+                await renderLoadedPage();
+
+                assessmentService.createAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Assessment creation failed.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                expect(
+                    await screen.findByRole("alert")
+                ).toHaveTextContent(
+                    "Assessment creation failed."
+                );
+            });
+
+            test.each([
+                null,
+                undefined,
+                {},
+                { message: "" },
+                { message: "   " },
+            ])(
+                "displays fallback feedback for rejection %p",
+                async rejection => {
+                    await renderLoadedPage();
+
+                    assessmentService.createAssessment
+                        .mockRejectedValueOnce(rejection);
+
+                    fillCreationForm();
+                    submitCreationForm();
+
+                    expect(
+                        await screen.findByRole("alert")
+                    ).toHaveTextContent(
+                        "Unable to create assessment. Please try again."
+                    );
+                }
+            );
+
+            test("preserves entered values after creation fails", async () => {
+                await renderLoadedPage();
+
+                assessmentService.createAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Creation failed.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("alert");
+
+                expect(getCreationTitle()).toHaveValue(
+                    creationData.title
+                );
+
+                expect(getCreationDescription()).toHaveValue(
+                    creationData.description
+                );
+
+                expect(getCreationPercentage()).toHaveValue(
+                    creationData.passingPercentage
+                );
+            });
+
+            test("restores controls after creation fails", async () => {
+                await renderLoadedPage();
+
+                assessmentService.createAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Creation failed.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("alert");
+
+                expect(getCreationTitle()).toBeEnabled();
+                expect(getCreationDescription()).toBeEnabled();
+                expect(getCreationPercentage()).toBeEnabled();
+                expect(getCreateButton()).toBeEnabled();
+                expect(getCourseSelector()).toBeEnabled();
+            });
+
+            test("preserves the existing list after creation fails", async () => {
+                await renderLoadedPage();
+
+                assessmentService.createAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Creation failed.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("alert");
+
+                expect(
+                    screen.getAllByRole("article")
+                ).toHaveLength(2);
+
+                expect(
+                    assessmentService.getAssessment
+                ).not.toHaveBeenCalled();
+
+                expect(
+                    assessmentService.getCourseAssessments
+                ).toHaveBeenCalledTimes(1);
+            });
+
+            test("allows retrying a failed creation request", async () => {
+                await renderLoadedPage();
+
+                assessmentService.createAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Temporary failure.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("alert");
+
+                submitCreationForm();
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledTimes(2);
+
+                expect(
+                    screen.queryByRole("alert")
+                ).not.toBeInTheDocument();
+            });
+        });
+
+        describe("partial creation failures", () => {
+            async function createWithDetailFailure() {
+                await renderLoadedPage();
+
+                assessmentService.getAssessment
+                    .mockRejectedValueOnce(
+                        new Error("Details unavailable.")
+                    );
+
+                fillCreationForm();
+                submitCreationForm();
+
+                await screen.findByRole("alert");
+            }
+
+            test("distinguishes successful creation from failed detail retrieval", async () => {
+                await createWithDetailFailure();
+
+                expect(
+                    screen.getByRole("alert")
+                ).toHaveTextContent(
+                    "Assessment draft created, but its details could not be loaded."
+                );
+
+                expect(
+                    screen.getByText(
+                        "Assessment draft created successfully."
+                    )
+                ).toBeInTheDocument();
+            });
+
+            test("retains the created assessment in the list", async () => {
+                await createWithDetailFailure();
+
+                expect(
+                    screen.getByRole("heading", {
+                        name: createdAssessment.title,
+                        level: 3,
+                    })
+                ).toBeInTheDocument();
+
+                expect(
+                    screen.getAllByRole("article")
+                ).toHaveLength(3);
+            });
+
+            test("resets the form because creation succeeded", async () => {
+                await createWithDetailFailure();
+
+                expect(getCreationTitle()).toHaveValue("");
+                expect(getCreationDescription()).toHaveValue("");
+                expect(getCreationPercentage()).toHaveValue(70);
+            });
+
+            test("allows retrieving the created draft without creating it again", async () => {
+                await createWithDetailFailure();
+
+                const card = getAssessmentCard(
+                    createdAssessment.title
+                );
+
+                fireEvent.click(
+                    within(card).getByRole("button", {
+                        name: "View details",
+                    })
+                );
+
+                await screen.findByRole("button", {
+                    name: "Back to assessments",
+                });
+
+                expect(
+                    assessmentService.createAssessment
+                ).toHaveBeenCalledTimes(1);
+
+                expect(
+                    assessmentService.getAssessment
+                ).toHaveBeenCalledTimes(2);
+
+                expect(
+                    assessmentService.getAssessment
+                ).toHaveBeenLastCalledWith(25);
+            });
+        });
+    });
 });

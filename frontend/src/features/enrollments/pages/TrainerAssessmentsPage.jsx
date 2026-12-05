@@ -9,6 +9,7 @@ import FeedbackMessage from "../components/molecules/FeedbackMessage.jsx";
 import LoadingState from "../components/molecules/LoadingState.jsx";
 import EmptyState from "../components/molecules/EmptyState.jsx";
 import QuestionEditor from "../components/organisms/QuestionEditor.jsx";
+import AssessmentForm from "../components/organisms/AssessmentForm.jsx";
 import { assessmentService } from "../services/assessmentService.js";
 import { demoCourses } from "../mocks/enrollmentMock.js";
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
@@ -32,9 +33,7 @@ export default function TrainerAssessmentsPage() {
     const [assessments, setAssessments] = useState([]);
     const [detail, setDetail] = useState(null);
 
-    const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
-    const [passingPercentage, setPassingPercentage] = useState(70);
+    const [creationFormVersion, setCreationFormVersion] = useState(0);
 
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
@@ -85,10 +84,13 @@ export default function TrainerAssessmentsPage() {
         loadAssessmentList();
     }, [courseId]);
 
-    async function createAssessment(event) {
-        event.preventDefault();
-
-        if (courseId === null || busy || loading) {
+    async function createAssessment(data) {
+        if (
+            courseId === null
+            || busy
+            || loading
+            || loadError
+        ) {
             return;
         }
 
@@ -97,24 +99,46 @@ export default function TrainerAssessmentsPage() {
         setMessage("");
 
         try {
-            const assessment =
-                await assessmentService.createAssessment(courseId, {
-                    title: title.trim(),
-                    description: description.trim(),
-                    passingPercentage: Number(passingPercentage)
-                });
+            const createdAssessment =
+                await assessmentService.createAssessment(
+                    courseId,
+                    data
+                );
 
-            setDetail(
-                await assessmentService.getAssessment(assessment.id)
+            setAssessments(previous => [
+                ...previous.filter(
+                    assessment =>
+                        assessment.id !== createdAssessment.id
+                ),
+                createdAssessment,
+            ]);
+
+            setCreationFormVersion(
+                previous => previous + 1
             );
 
-            setTitle("");
-            setDescription("");
-            setPassingPercentage(70);
+            setMessage(
+                "Assessment draft created successfully."
+            );
 
-            await loadAssessments();
+            try {
+                const createdDetail =
+                    await assessmentService.getAssessment(
+                        createdAssessment.id
+                    );
 
-            setMessage("Assessment draft created successfully.");
+                setDetail(createdDetail);
+            } catch (err) {
+                const detailError = getErrorMessage(
+                    err,
+                    "Please try opening the assessment again."
+                );
+
+                setError(
+                    "Assessment draft created, but its details could not be loaded. "
+                    + detailError
+                );
+            }
         } catch (err) {
             setError(
                 getErrorMessage(
@@ -411,64 +435,16 @@ export default function TrainerAssessmentsPage() {
 
                     <div className="m4-trainer-grid">
 
-                        <form
-                            className="m4-card m4-editor-form"
+                        <AssessmentForm
+                            key={`${courseId}-${creationFormVersion}`}
                             onSubmit={createAssessment}
-                        >
-                            <h2>Create assessment</h2>
-
-                            <label>
-                                Assessment title
-                                <input
-                                    required
-                                    value={title}
-                                    onChange={event =>
-                                        setTitle(event.target.value)
-                                    }
-                                />
-                            </label>
-
-                            <label>
-                                Description
-                                <textarea
-                                    rows={4}
-                                    value={description}
-                                    onChange={event =>
-                                        setDescription(event.target.value)
-                                    }
-                                />
-                            </label>
-
-                            <label>
-                                Passing percentage
-                                <input
-                                    type="number"
-                                    required
-                                    min={0}
-                                    max={100}
-                                    step={1}
-                                    value={passingPercentage}
-                                    onChange={event =>
-                                        setPassingPercentage(
-                                            event.target.value
-                                        )
-                                    }
-                                />
-                            </label>
-
-                            <Button
-                                type="submit"
-                                className="m4-button-primary"
-                                disabled={
-                                    busy
-                                    || loading
-                                    || courseId === null
-                                    || !title.trim()
-                                }
-                            >
-                                Create draft
-                            </Button>
-                        </form>
+                            busy={busy}
+                            disabled={
+                                loading
+                                || courseId === null
+                                || Boolean(loadError)
+                            }
+                        />
 
                         <section className="m4-card m4-trainer-assessment-list">
                             <h2>Course assessments</h2>
