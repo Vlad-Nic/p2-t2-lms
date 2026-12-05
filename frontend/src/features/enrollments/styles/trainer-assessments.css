@@ -124,3 +124,35 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Trainer assessment listing integration */
+
+.m4-trainer-course-selection {
+    margin-bottom: var(--m4-space-lg);
+}
+
+.m4-trainer-feedback {
+    margin-bottom: var(--m4-space-md);
+}
+
+.m4-trainer-assessment-list {
+    min-width: 0;
+}
+
+.m4-trainer-assessment-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--m4-space-md);
+}
+
+.m4-trainer-load-failure {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--m4-space-md);
+}
+
+.m4-trainer-load-failure .m4-feedback-message {
+    box-sizing: border-box;
+    width: 100%;
+}

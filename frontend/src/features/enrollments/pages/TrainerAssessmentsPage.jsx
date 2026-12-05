@@ -1,7 +1,13 @@
-
 import { useEffect, useState } from "react";
 
 import Button from "../../../components/atoms/Button.jsx";
+import StatusBadge from "../components/atoms/StatusBadge.jsx";
+import CourseSelector from "../components/molecules/CourseSelector.jsx";
+import AssessmentCard from "../components/molecules/AssessmentCard.jsx";
+import PageHeader from "../components/molecules/PageHeader.jsx";
+import FeedbackMessage from "../components/molecules/FeedbackMessage.jsx";
+import LoadingState from "../components/molecules/LoadingState.jsx";
+import EmptyState from "../components/molecules/EmptyState.jsx";
 import QuestionEditor from "../components/organisms/QuestionEditor.jsx";
 import { assessmentService } from "../services/assessmentService.js";
 import { demoCourses } from "../mocks/enrollmentMock.js";
@@ -11,6 +17,15 @@ import "../styles/m4-base.css";
 import "../styles/my-learning.css";
 import "../styles/assessments.css";
 import "../styles/trainer-assessments.css";
+
+function getErrorMessage(error, fallback) {
+    const message = error?.message;
+
+    return typeof message === "string"
+        && message.trim() !== ""
+        ? message
+        : fallback;
+}
 
 export default function TrainerAssessmentsPage() {
     const [courseId, setCourseId] = useState(101);
@@ -22,6 +37,7 @@ export default function TrainerAssessmentsPage() {
     const [passingPercentage, setPassingPercentage] = useState(70);
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
@@ -33,31 +49,48 @@ export default function TrainerAssessmentsPage() {
         setAssessments(data);
     }
 
-    useEffect(() => {
-        async function load() {
-            setLoading(true);
-            setError("");
-            setMessage("");
-            setDetail(null);
+    async function loadAssessmentList() {
+        setLoading(true);
+        setLoadError("");
+        setError("");
+        setMessage("");
+        setDetail(null);
+        setAssessments([]);
 
-            try {
-                await loadAssessments();
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        if (USE_MOCK_API) {
-            load();
-        } else {
+        try {
+            await loadAssessments();
+        } catch (err) {
+            setLoadError(
+                getErrorMessage(
+                    err,
+                    "Unable to load assessments. Please try again."
+                )
+            );
+        } finally {
             setLoading(false);
         }
+    }
+
+    useEffect(() => {
+        if (!USE_MOCK_API || courseId === null) {
+            setAssessments([]);
+            setDetail(null);
+            setLoadError("");
+            setError("");
+            setMessage("");
+            setLoading(false);
+            return;
+        }
+
+        loadAssessmentList();
     }, [courseId]);
 
     async function createAssessment(event) {
         event.preventDefault();
+
+        if (courseId === null || busy || loading) {
+            return;
+        }
 
         setBusy(true);
         setError("");
@@ -83,7 +116,12 @@ export default function TrainerAssessmentsPage() {
 
             setMessage("Assessment draft created successfully.");
         } catch (err) {
-            setError(err.message);
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to create assessment. Please try again."
+                )
+            );
         } finally {
             setBusy(false);
         }
@@ -95,11 +133,17 @@ export default function TrainerAssessmentsPage() {
         setMessage("");
 
         try {
-            setDetail(
-                await assessmentService.getAssessment(assessmentId)
-            );
+            const data =
+                await assessmentService.getAssessment(assessmentId);
+
+            setDetail(data);
         } catch (err) {
-            setError(err.message);
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to load assessment details. Please try again."
+                )
+            );
         } finally {
             setBusy(false);
         }
@@ -137,7 +181,12 @@ export default function TrainerAssessmentsPage() {
 
             return true;
         } catch (err) {
-            setError(err.message);
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to add question. Please try again."
+                )
+            );
             return false;
         } finally {
             setBusy(false);
@@ -180,7 +229,12 @@ export default function TrainerAssessmentsPage() {
                     : "Assessment closed successfully."
             );
         } catch (err) {
-            setError(err.message);
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to update assessment status. Please try again."
+                )
+            );
         } finally {
             setBusy(false);
         }
@@ -215,13 +269,10 @@ export default function TrainerAssessmentsPage() {
                     FIELDWORK / TRAINER WORKSPACE
                 </p>
 
-                <h1 className="m4-page-title">
-                    Manage assessments.
-                </h1>
-
-                <p className="m4-page-description">
-                    Create assessments and evaluate learner understanding.
-                </p>
+                <PageHeader
+                    title="Manage assessments."
+                    description="Create assessments and evaluate learner understanding."
+                />
 
                 <p className="m4-enrollment-date">
                     Preview mode — simulated assessment service
@@ -229,15 +280,19 @@ export default function TrainerAssessmentsPage() {
             </header>
 
             {error && (
-                <div className="m4-error-message" role="alert">
-                    {error}
-                </div>
+                <FeedbackMessage
+                    type="error"
+                    message={error}
+                    className="m4-trainer-feedback"
+                />
             )}
 
             {message && (
-                <div className="m4-success-message" role="status">
-                    {message}
-                </div>
+                <FeedbackMessage
+                    type="success"
+                    message={message}
+                    className="m4-trainer-feedback"
+                />
             )}
 
             {detail ? (
@@ -252,9 +307,7 @@ export default function TrainerAssessmentsPage() {
                     </Button>
 
                     <section className="m4-card">
-                        <span className="m4-status">
-                            {detail.assessment.status}
-                        </span>
+                        <StatusBadge status={detail.assessment.status} />
 
                         <h2>{detail.assessment.title}</h2>
 
@@ -347,26 +400,13 @@ export default function TrainerAssessmentsPage() {
                 </div>
             ) : (
                 <>
-                    <div className="m4-card m4-editor-form">
-                        <label>
-                            Select course
-                            <select
-                                value={courseId}
-                                disabled={busy || loading}
-                                onChange={event =>
-                                    setCourseId(Number(event.target.value))
-                                }
-                            >
-                                {demoCourses.map(course => (
-                                    <option
-                                        key={course.id}
-                                        value={course.id}
-                                    >
-                                        {course.title}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                    <div className="m4-card m4-trainer-course-selection">
+                        <CourseSelector
+                            courses={demoCourses}
+                            value={courseId}
+                            onChange={setCourseId}
+                            disabled={busy || loading}
+                        />
                     </div>
 
                     <div className="m4-trainer-grid">
@@ -420,50 +460,56 @@ export default function TrainerAssessmentsPage() {
                                 type="submit"
                                 className="m4-button-primary"
                                 disabled={
-                                    busy || loading || !title.trim()
+                                    busy
+                                    || loading
+                                    || courseId === null
+                                    || !title.trim()
                                 }
                             >
                                 Create draft
                             </Button>
                         </form>
 
-                        <section className="m4-card">
+                        <section className="m4-card m4-trainer-assessment-list">
                             <h2>Course assessments</h2>
 
                             {loading ? (
-                                <p role="status">Loading assessments...</p>
-                            ) : assessments.length === 0 ? (
-                                <p>No assessments created yet.</p>
-                            ) : (
-                                assessments.map(assessment => (
-                                    <article
-                                        className="m4-trainer-list-item"
-                                        key={assessment.id}
+                                <LoadingState message="Loading assessments..." />
+                            ) : courseId === null ? (
+                                <EmptyState
+                                    title="Select a course."
+                                    description="Choose a course to view and manage its assessments."
+                                />
+                            ) : loadError ? (
+                                <div className="m4-trainer-load-failure">
+                                    <FeedbackMessage
+                                        type="error"
+                                        message={loadError}
+                                    />
+
+                                    <Button
+                                        className="m4-button-secondary"
+                                        onClick={loadAssessmentList}
                                     >
-                                        <span className="m4-status">
-                                            {assessment.status}
-                                        </span>
-
-                                        <h3>{assessment.title}</h3>
-
-                                        <p>{assessment.description}</p>
-
-                                        <p>
-                                            Pass mark:{" "}
-                                            {assessment.passingPercentage}%
-                                        </p>
-
-                                        <Button
-                                            className="m4-button-secondary"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                openAssessment(assessment.id)
-                                            }
-                                        >
-                                            Manage assessment
-                                        </Button>
-                                    </article>
-                                ))
+                                        Try again
+                                    </Button>
+                                </div>
+                            ) : assessments.length === 0 ? (
+                                <EmptyState
+                                    title="No assessments yet."
+                                    description="Create an assessment draft to get started."
+                                />
+                            ) : (
+                                <div className="m4-trainer-assessment-cards">
+                                    {assessments.map(assessment => (
+                                        <AssessmentCard
+                                            key={assessment.id}
+                                            assessment={assessment}
+                                            onViewDetails={openAssessment}
+                                            busy={busy}
+                                        />
+                                    ))}
+                                </div>
                             )}
                         </section>
                     </div>

@@ -427,3 +427,133 @@
         padding: var(--m4-space-lg);
     }
 }
+
+/* Reusable course selector */
+
+.m4-course-selector {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m4-space-sm);
+    width: 100%;
+}
+
+.m4-course-selector label {
+    color: var(--m4-color-evergreen);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.m4-course-selector select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+
+    border: 1px solid var(--m4-color-border);
+    border-radius: var(--m4-radius-md);
+
+    background-color: var(--m4-color-surface);
+    color: var(--m4-color-evergreen);
+
+    font-family: inherit;
+    font-size: 0.9375rem;
+
+    cursor: pointer;
+}
+
+.m4-course-selector select:focus-visible {
+    outline: 2px solid var(--m4-color-clay);
+    outline-offset: 2px;
+}
+
+.m4-course-selector select:disabled {
+    background-color: var(--m4-color-track);
+    color: var(--m4-color-muted);
+    cursor: not-allowed;
+}
+
+/* Reusable assessment card */
+
+.m4-assessment-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m4-space-md);
+
+    min-width: 0;
+
+    transition:
+        border-color var(--m4-transition),
+        box-shadow var(--m4-transition);
+}
+
+.m4-assessment-card--selected {
+    border-color: var(--m4-color-teal);
+    box-shadow: 0 0 0 1px var(--m4-color-teal);
+}
+
+.m4-assessment-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--m4-space-sm);
+}
+
+.m4-assessment-card-header h3 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+
+    color: var(--m4-color-evergreen);
+    font-family: var(--m4-font-heading);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.m4-assessment-card-description {
+    margin: 0;
+
+    color: var(--m4-color-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.m4-assessment-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--m4-space-md);
+
+    margin-top: auto;
+    padding-top: var(--m4-space-md);
+
+    border-top: 1px solid var(--m4-color-border);
+}
+
+.m4-assessment-card-metric {
+    display: flex;
+    flex-direction: column;
+    gap: var(--m4-space-xs);
+}
+
+.m4-assessment-card-metric-label {
+    color: var(--m4-color-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.m4-assessment-card-metric-value {
+    color: var(--m4-color-evergreen);
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .m4-assessment-card {
+        transition: none;
+    }
+}
