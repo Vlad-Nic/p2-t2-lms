@@ -1,304 +1,154 @@
-
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-
 import Button from "../../../components/atoms/Button.jsx";
+import Card from "../components/atoms/Card.jsx";
+import StatusBadge from "../components/atoms/StatusBadge.jsx";
+import FeedbackMessage from "../components/molecules/FeedbackMessage.jsx";
+import LoadingState from "../components/molecules/LoadingState.jsx";
+import EmptyState from "../components/molecules/EmptyState.jsx";
 import AssessmentAttempt from "../components/organisms/AssessmentAttempt.jsx";
 import AssessmentResult from "../components/organisms/AssessmentResult.jsx";
 import { assessmentService } from "../services/assessmentService.js";
+import { enrollmentService } from "../services/enrollmentService.js";
 import { demoCourses } from "../mocks/enrollmentMock.js";
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
-
 import "../styles/m4-base.css";
 import "../styles/my-learning.css";
 import "../styles/assessments.css";
 
+function errorMessage(err, fallback) {
+    return typeof err?.message === "string" && err.message.trim() ? err.message : fallback;
+}
+
 export default function LearnerAssessmentsPage() {
     const { courseId } = useParams();
-    const navigate = useNavigate();
+    return <LearnerWorkspace key={courseId} courseId={courseId} />;
+}
 
+function LearnerWorkspace({ courseId }) {
+    const navigate = useNavigate();
     const [assessments, setAssessments] = useState([]);
+    const [attempts, setAttempts] = useState([]);
     const [detail, setDetail] = useState(null);
     const [result, setResult] = useState(null);
-    const [attempts, setAttempts] = useState([]);
+    const [stage, setStage] = useState("list");
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const [stage, setStage] = useState("list");
-
-    const course = USE_MOCK_API
-        ? demoCourses.find(c => c.id === Number(courseId))
-        : null;
+    const [loadError, setLoadError] = useState("");
+    const [historyError, setHistoryError] = useState("");
+    const [retry, setRetry] = useState(0);
+    const course = USE_MOCK_API ? demoCourses.find(c => c.id === Number(courseId)) : null;
 
     useEffect(() => {
-        async function loadAssessments() {
+        let active = true;
+        async function load() {
             setLoading(true);
+            setLoadError("");
+            setHistoryError("");
             setError("");
-            setStage("list");
-            setDetail(null);
-            setResult(null);
-
+            setAssessments([]);
+            setAttempts([]);
             try {
-                const data =
-                    await assessmentService.getPublishedAssessments(
-                        Number(courseId)
-                    );
-
+                const data = await assessmentService.getPublishedAssessments(Number(courseId));
+                if (!active) return;
                 setAssessments(data);
-
-                const history = await Promise.all(
-                    data.map(a =>
-                        assessmentService.getAssessmentAttempts(a.id)
-                    )
-                );
-
-                setAttempts(history.flat().sort(
-                    (a, b) =>
-                        new Date(b.submittedAt) -
-                        new Date(a.submittedAt)
-                ));
+                try {
+                    const [history, enrollments] = await Promise.all([
+                        assessmentService.getMyAttempts(),
+                        enrollmentService.getEnrollments(),
+                    ]);
+                    const ids = new Set(enrollments.filter(e => String(e.courseId) === courseId).map(e => String(e.id)));
+                    if (active) setAttempts(history.filter(a => ids.has(String(a.enrollmentId)))
+                        .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt) || b.id - a.id));
+                } catch (err) {
+                    if (active) setHistoryError(errorMessage(err, "Unable to load attempt history."));
+                }
             } catch (err) {
-                setError(err.message);
+                if (active) setLoadError(errorMessage(err, "Unable to load assessments. Please try again."));
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         }
+        load();
+        return () => { active = false; };
+    }, [courseId, retry]);
 
-        loadAssessments();
-    }, [courseId]);
-
-    async function startAssessment(assessmentId) {
-        setBusy(true);
-        setError("");
-
+    async function startAssessment(id) {
+        if (busy) return;
+        setBusy(true); setError("");
         try {
-            const data =
-                await assessmentService.getLearnerAssessment(
-                    assessmentId
-                );
-
-            if (!data.questions.length) {
-                throw new Error("This assessment has no questions.");
-            }
-
-            setDetail(data);
-            setResult(null);
-            setStage("attempt");
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setBusy(false);
-        }
+            const data = await assessmentService.getLearnerAssessment(id);
+            if (!data.questions.length) throw new Error("This assessment has no questions.");
+            setDetail(data); setResult(null); setStage("attempt");
+        } catch (err) { setError(errorMessage(err, "Unable to open assessment.")); }
+        finally { setBusy(false); }
     }
 
     async function submitAssessment(answers) {
-        setBusy(true);
-        setError("");
-
+        if (busy) return;
+        setBusy(true); setError("");
         try {
-            const data =
-                await assessmentService.submitAssessment(
-                    detail.assessment.id,
-                    answers
-                );
+            const data = await assessmentService.submitAssessment(detail.assessment.id, answers);
+            setResult(data); setStage("result");
+            setAttempts(previous => [data.attempt, ...previous.filter(a => a.id !== data.attempt.id)]);
+        } catch (err) { setError(errorMessage(err, "Unable to submit assessment. Please try again.")); }
+        finally { setBusy(false); }
+    }
 
-            setResult(data);
-            setStage("result");
-
-            setAttempts(previous => [
-                data.attempt,
-                ...previous.filter(a => a.id !== data.attempt.id)
-            ]);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setBusy(false);
-        }
+    async function viewAttempt(attempt) {
+        if (busy) return;
+        setBusy(true); setError("");
+        try {
+            const data = await assessmentService.getAttemptDetails(attempt.id);
+            let metadata = null;
+            if (assessments.some(a => a.id === attempt.assessmentId)) {
+                try { metadata = await assessmentService.getLearnerAssessment(attempt.assessmentId); }
+                catch { /* Historical scores remain usable without question metadata. */ }
+            }
+            setDetail(metadata); setResult(data); setStage("history");
+        } catch (err) { setError(errorMessage(err, "Unable to load attempt details.")); }
+        finally { setBusy(false); }
     }
 
     function backToList() {
-        setStage("list");
-        setDetail(null);
-        setResult(null);
-        setError("");
+        setStage("list"); setDetail(null); setResult(null); setError("");
     }
-
     function exitAssessment() {
-        if (window.confirm(
-            "Exit this assessment? Your unsaved answers will be lost."
-        )) {
-            backToList();
-        }
+        if (!busy && window.confirm("Exit this assessment? Your unsaved answers will be lost.")) backToList();
     }
-
-    return (
-        <main className="m4-theme m4-page">
-
-            <header className="m4-page-header">
-
-                {stage === "list" && (
-                    <Button
-                        className="m4-button-secondary"
-                        onClick={() => navigate("/my-learning")}
-                    >
-                        Back to My Learning
-                    </Button>
-                )}
-
-                <p className="m4-eyebrow">
-                    FIELDWORK / ASSESSMENTS
-                </p>
-
-                <h1 className="m4-page-title">
-                    {stage === "list"
-                        ? "Test your knowledge."
-                        : stage === "result"
-                            ? "Your results."
-                            : detail?.assessment.title}
-                </h1>
-
-                <p className="m4-page-description">
-                    {course?.title ?? `Course #${courseId}`}
-                </p>
-
-                {USE_MOCK_API && (
-                    <p className="m4-enrollment-date">
-                        Preview mode — simulated assessment service
-                    </p>
-                )}
-            </header>
-
-            {error && (
-                <div className="m4-error-message" role="alert">
-                    {error}
-                </div>
-            )}
-
-            {loading ? (
-                <p role="status">Loading assessments...</p>
-            ) : stage === "list" ? (
-                <>
-                    <section className="m4-learning-section">
-                        <h2>Available assessments</h2>
-
-                        {assessments.length === 0 ? (
-                            <div className="m4-card m4-empty-state">
-                                <h3>No assessments available yet.</h3>
-                                <p>
-                                    Published assessments will appear here.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="m4-course-grid">
-                                {assessments.map(assessment => (
-                                    <article
-                                        className="m4-card"
-                                        key={assessment.id}
-                                    >
-                                        <span className="m4-status">
-                                            Available
-                                        </span>
-
-                                        <h2>{assessment.title}</h2>
-                                        <p>{assessment.description}</p>
-
-                                        <p>
-                                            Passing score:{" "}
-                                            <strong>
-                                                {assessment.passingPercentage}%
-                                            </strong>
-                                        </p>
-
-                                        <Button
-                                            className="m4-button-primary"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                startAssessment(assessment.id)
-                                            }
-                                        >
-                                            Start assessment
-                                        </Button>
-                                    </article>
-                                ))}
-                            </div>
-                        )}
-                    </section>
-
-                    <section className="m4-learning-section">
-                        <h2>Attempt history</h2>
-
-                        {attempts.length === 0 ? (
-                            <div className="m4-card">
-                                No assessments attempted yet.
-                            </div>
-                        ) : (
-                            <div className="m4-card m4-table-wrapper">
-                                <table className="m4-attempt-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Assessment</th>
-                                            <th>Score</th>
-                                            <th>Result</th>
-                                            <th>Submitted</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {attempts.map(attempt => (
-                                            <tr key={attempt.id}>
-                                                <td>
-                                                    {assessments.find(
-                                                        a => a.id ===
-                                                            attempt.assessmentId
-                                                    )?.title ??
-                                                        "Assessment"}
-                                                </td>
-                                                <td>
-                                                    {Number(
-                                                        attempt.percentage
-                                                    ).toFixed(0)}%
-                                                </td>
-                                                <td>
-                                                    <span className={
-                                                        attempt.passed
-                                                            ? "m4-status"
-                                                            : "m4-failed-status"
-                                                    }>
-                                                        {attempt.passed
-                                                            ? "Passed"
-                                                            : "Failed"}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    {new Date(
-                                                        attempt.submittedAt
-                                                    ).toLocaleString()}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </section>
-                </>
-            ) : stage === "attempt" ? (
-                <AssessmentAttempt
-                    detail={detail}
-                    busy={busy}
-                    onSubmit={submitAssessment}
-                    onCancel={exitAssessment}
-                />
-            ) : (
-                <AssessmentResult
-                    result={result}
-                    detail={detail}
-                    onRetake={() =>
-                        startAssessment(detail.assessment.id)
-                    }
-                    onBack={backToList}
-                />
-            )}
-        </main>
-    );
+    return <main className="m4-theme m4-page">
+        <header className="m4-page-header">
+            {stage === "list" && <Button className="m4-button-secondary" disabled={busy} onClick={() => navigate("/my-learning")}>Back to My Learning</Button>}
+            <p className="m4-eyebrow">FIELDWORK / ASSESSMENTS</p>
+            <h1 className="m4-page-title">{stage === "list" ? "Test your knowledge." : stage === "attempt" ? detail.assessment.title : "Your results."}</h1>
+            <p className="m4-page-description">{course?.title ?? `Course #${courseId}`}</p>
+            {USE_MOCK_API && <p className="m4-enrollment-date">Preview mode — simulated assessment service</p>}
+        </header>
+        <FeedbackMessage type="error" message={error} />
+        {loading ? <LoadingState message="Loading assessments..." /> : loadError ? <Card>
+            <FeedbackMessage type="error" message={loadError} />
+            <Button className="m4-button-secondary" onClick={() => setRetry(n => n + 1)}>Try again</Button>
+        </Card> : stage === "list" ? <>
+            <section className="m4-learning-section">
+                <h2>Available assessments</h2>
+                {assessments.length === 0 ? <EmptyState title="No assessments available yet." description="Published assessments will appear here." /> : <div className="m4-course-grid">
+                    {assessments.map(a => <Card as="article" key={a.id}>
+                        <StatusBadge status={a.status} />
+                        <h3>{a.title}</h3><p>{a.description}</p><p>Passing score: <strong>{a.passingPercentage}%</strong></p>
+                        <Button className="m4-button-primary" disabled={busy} onClick={() => startAssessment(a.id)}>Start assessment</Button>
+                    </Card>)}
+                </div>}
+            </section>
+            <section className="m4-learning-section">
+                <h2>Attempt history</h2>
+                {historyError ? <Card className="m4-history-error"><FeedbackMessage type="error" message={historyError} /><Button className="m4-button-secondary" disabled={busy} onClick={() => setRetry(n => n + 1)}>Retry history</Button></Card> : null}
+                {attempts.length === 0 ? (!historyError && <EmptyState title="No assessments attempted yet." />) : <Card className="m4-table-wrapper">
+                    <table className="m4-attempt-table"><thead><tr><th>Assessment</th><th>Score</th><th>Result</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>
+                        {attempts.map(a => <tr key={a.id}><td>{assessments.find(item => item.id === a.assessmentId)?.title ?? `Assessment #${a.assessmentId}`}</td><td>{Number(a.percentage).toFixed(0)}%</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary" disabled={busy} onClick={() => viewAttempt(a)}>View attempt #{a.id}</Button></td></tr>)}
+                    </tbody></table>
+                </Card>}
+            </section>
+        </> : stage === "attempt" ? <AssessmentAttempt key={detail.assessment.id} detail={detail} busy={busy} onSubmit={submitAssessment} onCancel={exitAssessment} /> : <AssessmentResult result={result} detail={detail} busy={busy} historical={stage === "history"} onRetake={() => startAssessment(detail.assessment.id)} onBack={backToList} />}
+    </main>;
 }

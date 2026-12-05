@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import ProgressBar from "../atoms/ProgressBar.jsx";
 import Button from "../../../../components/atoms/Button.jsx";
 
 export default function AssessmentAttempt({
@@ -17,9 +18,10 @@ export default function AssessmentAttempt({
     const answeredCount = Object.keys(answers).length;
     const allAnswered = answeredCount === questions.length;
 
-    const progress = answeredCount / questions.length * 100;
+    if (!question) return <p>No questions available.</p>;
 
     function selectAnswer(optionId) {
+        if (busy) return;
         setAnswers(previous => ({
             ...previous,
             [question.id]: optionId
@@ -52,12 +54,7 @@ export default function AssessmentAttempt({
                 </span>
             </div>
 
-            <progress
-                className="m4-progress"
-                value={progress}
-                max={100}
-                aria-label="Assessment progress"
-            />
+            <ProgressBar value={answeredCount} max={questions.length} label="Assessment progress" />
 
             <div className="m4-question-navigation">
                 {questions.map((q, index) => (

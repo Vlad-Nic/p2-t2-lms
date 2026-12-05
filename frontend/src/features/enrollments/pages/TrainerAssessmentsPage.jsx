@@ -1,3 +1,4 @@
+import TrainerResults from "../components/organisms/TrainerResults.jsx";
 import { useEffect, useState } from "react";
 
 import Button from "../../../components/atoms/Button.jsx";
@@ -391,6 +392,8 @@ export default function TrainerAssessmentsPage() {
                         onEdit={() => { setEditing(true); setError(""); setMessage(""); }}
                         onCancel={() => { setEditing(false); setError(""); }}
                         onUpdate={updateAssessment} onDelete={deleteAssessment} onStatus={changeStatus} />
+
+                    {detail.assessment.status !== "DRAFT" && <TrainerResults key={detail.assessment.id} detail={detail} busy={busy} />}
 
                     <QuestionManagement key={detail.assessment.id} questions={detail.questions}
                         editable={detail.assessment.status === "DRAFT" && !editing} busy={busy}

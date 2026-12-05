@@ -92,3 +92,12 @@ Avoid direct cross-module data ownership assumptions. Confirm shared types and A
 ## Development
 
 Run the existing React application from `frontend/` using its root `package.json` scripts: `npm ci`, `npm run dev`, `npm run test:run`, `npm run test:coverage`, and `npm run build`. Do not initialize a separate React project or dependency tree inside this feature folder.
+
+
+## Learner attempts and results (Batch 2)
+
+- Learner assessment listing distinguishes retrieval failures from empty lists and supports retry.
+- Attempt navigation uses the reusable ProgressBar and preserves answers after failed submissions.
+- Course history uses `getMyAttempts()` and enrollment IDs from `getEnrollments()` to include closed assessments. Historical details use `getAttemptDetails()`. The current DTO does not contain historical question text or pass marks, so unavailable metadata is shown explicitly rather than invented. Cancelled enrollments excluded by the enrollment API cannot be mapped to a course by this screen.
+- Trainers can open learner results for published or closed assessments with `getAssessmentResults()` and `getResultDetails()`. Learners are identified by ID until user metadata integration is available.
+- Run `npm run test:run -- LearnerWorkflow.test.jsx TrainerResults.test.jsx` for the new tests. Live authorization and backend integration remain to be verified.
