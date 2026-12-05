@@ -185,6 +185,21 @@ function requireTrainer() {
     }
 }
 
+function requireResultViewer() {
+    currentLearnerId();
+
+    const roles = loadSession()?.user?.roles ?? [];
+
+    if (
+        !roles.includes("TRAINER") &&
+        !roles.includes("ADMIN")
+    ) {
+        throw new Error(
+            "Trainer or administrator access required."
+        );
+    }
+}
+
 function validateCourseId(courseId) {
     if (!Number.isInteger(courseId) || courseId <= 0) {
         throw new Error("A valid course ID is required.");
@@ -593,17 +608,25 @@ function copyAttemptResult(result) {
     };
 }
 
-function getLearnerAttemptSummaries(learnerId, assessmentId) {
+function getAttemptSummaries(predicate) {
     return attempts
-        .filter(result =>
-            result.attempt.learnerId === learnerId &&
-            (
-                assessmentId === undefined ||
-                result.attempt.assessmentId === assessmentId
-            )
-        )
+        .filter(result => predicate(result.attempt))
         .map(result => ({ ...result.attempt }))
         .reverse();
+}
+
+function getLearnerAttemptSummaries(
+    learnerId,
+    assessmentId
+) {
+    return getAttemptSummaries(
+        attempt =>
+            attempt.learnerId === learnerId &&
+            (
+                assessmentId === undefined ||
+                attempt.assessmentId === assessmentId
+            )
+    );
 }
 
 export const assessmentMock = {
@@ -711,7 +734,49 @@ export const assessmentMock = {
 
         return copyAttemptResult(result);
     },
-    
+
+    async getAssessmentResults(assessmentId) {
+        requireResultViewer();
+
+        requireAssessment(assessmentId);
+
+        return getAttemptSummaries(
+            attempt =>
+                attempt.assessmentId === assessmentId
+        );
+    },
+
+    async getLearnerAssessmentResults(
+        assessmentId,
+        learnerId
+    ) {
+        requireResultViewer();
+
+        requireAssessment(assessmentId);
+
+        return getAttemptSummaries(
+            attempt =>
+                attempt.assessmentId === assessmentId &&
+                attempt.learnerId === learnerId
+        );
+    },
+
+    async getResultDetails(attemptId) {
+        requireResultViewer();
+
+        const result = attempts.find(
+            item => item.attempt.id === attemptId
+        );
+
+        if (!result) {
+            throw new Error("Attempt not found.");
+        }
+
+        requireAssessment(result.attempt.assessmentId);
+
+        return copyAttemptResult(result);
+    },
+
     async getCourseAssessments(courseId) {
         requireTrainer();
 
