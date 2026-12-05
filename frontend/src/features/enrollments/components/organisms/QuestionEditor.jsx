@@ -1,8 +1,9 @@
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Button from "../../../../components/atoms/Button.jsx";
 
 export default function QuestionEditor({ onSave, busy }) {
+    const radioName = useId();
     const [questionText, setQuestionText] = useState("");
     const [points, setPoints] = useState(10);
     const [options, setOptions] = useState(["", "", "", ""]);
@@ -18,6 +19,7 @@ export default function QuestionEditor({ onSave, busy }) {
 
     async function handleSubmit(event) {
         event.preventDefault();
+        if (busy || !valid) return;
 
         const saved = await onSave({
             questionText: questionText.trim(),
@@ -41,6 +43,7 @@ export default function QuestionEditor({ onSave, busy }) {
         questionText.trim() !== "" &&
         Number.isInteger(Number(points)) &&
         Number(points) > 0 &&
+        Number(points) <= 2147483647 &&
         options.every(option => option.trim() !== "");
 
     return (
@@ -54,6 +57,7 @@ export default function QuestionEditor({ onSave, busy }) {
                 Question text
                 <textarea
                     required
+                    disabled={busy}
                     rows={3}
                     value={questionText}
                     onChange={event =>
@@ -67,6 +71,8 @@ export default function QuestionEditor({ onSave, busy }) {
                 <input
                     type="number"
                     min={1}
+                    max={2147483647}
+                    disabled={busy}
                     step={1}
                     required
                     value={points}
@@ -76,7 +82,7 @@ export default function QuestionEditor({ onSave, busy }) {
                 />
             </label>
 
-            <fieldset>
+            <fieldset disabled={busy}>
                 <legend>Answer options</legend>
 
                 <p className="m4-page-description">
@@ -90,7 +96,7 @@ export default function QuestionEditor({ onSave, busy }) {
                     >
                         <input
                             type="radio"
-                            name="correct-answer"
+                            name={radioName}
                             aria-label={`Option ${index + 1} is correct`}
                             checked={correctIndex === index}
                             onChange={() => setCorrectIndex(index)}

@@ -156,3 +156,26 @@
     box-sizing: border-box;
     width: 100%;
 }
+/* Trainer CRUD controls */
+.m4-trainer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--m4-space-sm);
+    align-items: center;
+    margin: var(--m4-space-sm) 0;
+}
+.m4-inline-editor {
+    flex-basis: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--m4-space-md);
+    margin: var(--m4-space-sm) 0;
+    border: 1px solid var(--m4-color-border);
+    border-radius: var(--m4-radius-sm);
+    background: var(--m4-color-surface);
+}
+.m4-inline-editor .m4-correct-toggle {
+    flex-direction: row;
+    align-items: center;
+}
+.m4-inline-editor .m4-correct-toggle input { width: auto; }

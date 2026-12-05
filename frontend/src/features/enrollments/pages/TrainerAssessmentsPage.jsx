@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 import Button from "../../../components/atoms/Button.jsx";
-import StatusBadge from "../components/atoms/StatusBadge.jsx";
+import AssessmentDetails from "../components/organisms/AssessmentDetails.jsx";
+import QuestionManagement from "../components/organisms/QuestionManagement.jsx";
 import CourseSelector from "../components/molecules/CourseSelector.jsx";
 import AssessmentCard from "../components/molecules/AssessmentCard.jsx";
 import PageHeader from "../components/molecules/PageHeader.jsx";
@@ -32,6 +33,7 @@ export default function TrainerAssessmentsPage() {
     const [courseId, setCourseId] = useState(101);
     const [assessments, setAssessments] = useState([]);
     const [detail, setDetail] = useState(null);
+    const [editing, setEditing] = useState(false);
 
     const [creationFormVersion, setCreationFormVersion] = useState(0);
 
@@ -173,44 +175,124 @@ export default function TrainerAssessmentsPage() {
         }
     }
 
-    async function addQuestion(data) {
+    function syncAssessment(updated) {
+        setDetail(previous => ({ ...previous, assessment: updated }));
+        setAssessments(previous => previous.map(item => item.id === updated.id ? updated : item));
+    }
+
+    function sortByOrder(items) {
+        return [...items].sort((a, b) => a.displayOrder - b.displayOrder || a.id - b.id);
+    }
+
+    function changeQuestions(transform) {
+        setDetail(previous => ({ ...previous, questions: sortByOrder(transform(previous.questions)) }));
+    }
+
+    function changeOptions(questionId, transform) {
+        changeQuestions(questions => questions.map(question => question.id === questionId
+            ? { ...question, options: sortByOrder(transform(question.options)) }
+            : question));
+    }
+
+    async function mutateDraft(operation, success, fallback) {
+        if (busy || detail?.assessment.status !== "DRAFT") return false;
         setBusy(true);
         setError("");
         setMessage("");
-
         try {
-            const assessmentId = detail.assessment.id;
-
-            const question = await assessmentService.addQuestion(
-                assessmentId,
-                {
-                    questionText: data.questionText,
-                    points: data.points,
-                    displayOrder: detail.questions.length + 1
-                }
-            );
-
-            for (const option of data.options) {
-                await assessmentService.addOption(
-                    question.id,
-                    option
-                );
-            }
-
-            setDetail(
-                await assessmentService.getAssessment(assessmentId)
-            );
-
-            setMessage("Question added successfully.");
-
+            await operation();
+            setMessage(success);
             return true;
         } catch (err) {
-            setError(
-                getErrorMessage(
-                    err,
-                    "Unable to add question. Please try again."
-                )
-            );
+            setError(getErrorMessage(err, fallback));
+            return false;
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function updateAssessment(data) {
+        const saved = await mutateDraft(async () => {
+            const updated = await assessmentService.updateAssessment(detail.assessment.id, data);
+            syncAssessment(updated);
+        }, "Assessment updated successfully.", "Unable to update assessment. Please try again.");
+        if (saved) setEditing(false);
+    }
+
+    async function deleteAssessment() {
+        if (busy || detail?.assessment.status !== "DRAFT" || !window.confirm("Delete this assessment?")) return;
+        await mutateDraft(async () => {
+            const id = detail.assessment.id;
+            await assessmentService.deleteAssessment(id);
+            setAssessments(previous => previous.filter(item => item.id !== id));
+            setDetail(null);
+            setEditing(false);
+        }, "Assessment deleted successfully.", "Unable to delete assessment. Please try again.");
+    }
+
+    function updateQuestion(id, data) {
+        return mutateDraft(async () => {
+            const updated = await assessmentService.updateQuestion(id, data);
+            changeQuestions(questions => questions.map(question => question.id === id
+                ? { ...question, ...updated, options: question.options } : question));
+        }, "Question updated successfully.", "Unable to update question. Please try again.");
+    }
+
+    function deleteQuestion(id) {
+        if (!window.confirm("Delete this question and its options?")) return;
+        return mutateDraft(async () => {
+            await assessmentService.deleteQuestion(id);
+            changeQuestions(questions => questions.filter(question => question.id !== id));
+        }, "Question deleted successfully.", "Unable to delete question. Please try again.");
+    }
+
+    function addOption(questionId, data) {
+        return mutateDraft(async () => {
+            const option = await assessmentService.addOption(questionId, data);
+            changeOptions(questionId, options => [...options, option]);
+        }, "Option added successfully.", "Unable to add option. Please try again.");
+    }
+
+    function updateOption(questionId, optionId, data) {
+        return mutateDraft(async () => {
+            const option = await assessmentService.updateOption(optionId, data);
+            changeOptions(questionId, options => options.map(item => item.id === optionId ? option : item));
+        }, "Option updated successfully.", "Unable to update option. Please try again.");
+    }
+
+    function deleteOption(questionId, optionId) {
+        if (!window.confirm("Delete this answer option?")) return;
+        return mutateDraft(async () => {
+            await assessmentService.deleteOption(optionId);
+            changeOptions(questionId, options => options.filter(item => item.id !== optionId));
+        }, "Option deleted successfully.", "Unable to delete option. Please try again.");
+    }
+
+    async function addQuestion(data) {
+        if (busy || detail?.assessment.status !== "DRAFT") return false;
+        setBusy(true);
+        setError("");
+        setMessage("");
+        try {
+            const question = await assessmentService.addQuestion(detail.assessment.id, {
+                questionText: data.questionText,
+                points: data.points,
+                displayOrder: Math.max(0, ...detail.questions.map(item => item.displayOrder)) + 1,
+            });
+            changeQuestions(questions => [...questions, { ...question, options: [] }]);
+            try {
+                for (const input of data.options) {
+                    const option = await assessmentService.addOption(question.id, input);
+                    changeOptions(question.id, options => [...options, option]);
+                }
+                setMessage("Question added successfully.");
+            } catch (err) {
+                setMessage("Question created successfully.");
+                setError("Question created, but not all options were saved. Use Add option to repair the question. " + getErrorMessage(err, "Option request failed."));
+            }
+            return true;
+        } catch (err) {
+            setError(getErrorMessage(err, "Unable to add question. Please try again."));
             return false;
         } finally {
             setBusy(false);
@@ -218,53 +300,28 @@ export default function TrainerAssessmentsPage() {
     }
 
     async function changeStatus(action) {
-        const assessmentId = detail.assessment.id;
-
-        if (!window.confirm(
-            `Are you sure you want to ${action} this assessment?`
-        )) {
-            return;
-        }
-
+        const status = detail?.assessment.status;
+        if (busy || editing || (action === "publish" ? status !== "DRAFT" : status !== "PUBLISHED")) return;
+        if (!window.confirm(`Are you sure you want to ${action} this assessment?`)) return;
         setBusy(true);
         setError("");
         setMessage("");
-
         try {
-            if (action === "publish") {
-                await assessmentService.publishAssessment(
-                    assessmentId
-                );
-            } else {
-                await assessmentService.closeAssessment(
-                    assessmentId
-                );
-            }
-
-            setDetail(
-                await assessmentService.getAssessment(assessmentId)
-            );
-
-            await loadAssessments();
-
-            setMessage(
-                action === "publish"
-                    ? "Assessment published successfully."
-                    : "Assessment closed successfully."
-            );
+            const id = detail.assessment.id;
+            const updated = action === "publish"
+                ? await assessmentService.publishAssessment(id)
+                : await assessmentService.closeAssessment(id);
+            syncAssessment(updated);
+            setMessage(action === "publish" ? "Assessment published successfully." : "Assessment closed successfully.");
         } catch (err) {
-            setError(
-                getErrorMessage(
-                    err,
-                    "Unable to update assessment status. Please try again."
-                )
-            );
+            setError(getErrorMessage(err, "Unable to update assessment status. Please try again."));
         } finally {
             setBusy(false);
         }
     }
 
     function backToList() {
+        setEditing(false);
         setDetail(null);
         setError("");
         setMessage("");
@@ -330,92 +387,17 @@ export default function TrainerAssessmentsPage() {
                         Back to assessments
                     </Button>
 
-                    <section className="m4-card">
-                        <StatusBadge status={detail.assessment.status} />
+                    <AssessmentDetails detail={detail} busy={busy} editing={editing}
+                        onEdit={() => { setEditing(true); setError(""); setMessage(""); }}
+                        onCancel={() => { setEditing(false); setError(""); }}
+                        onUpdate={updateAssessment} onDelete={deleteAssessment} onStatus={changeStatus} />
 
-                        <h2>{detail.assessment.title}</h2>
+                    <QuestionManagement key={detail.assessment.id} questions={detail.questions}
+                        editable={detail.assessment.status === "DRAFT" && !editing} busy={busy}
+                        onUpdateQuestion={updateQuestion} onDeleteQuestion={deleteQuestion}
+                        onAddOption={addOption} onUpdateOption={updateOption} onDeleteOption={deleteOption} />
 
-                        <p>{detail.assessment.description}</p>
-
-                        <p>
-                            Passing score:{" "}
-                            {detail.assessment.passingPercentage}%
-                        </p>
-
-                        <p>
-                            Questions: {detail.questions.length}
-                            {" · "}
-                            Total points:{" "}
-                            {detail.questions.reduce(
-                                (total, question) =>
-                                    total + question.points,
-                                0
-                            )}
-                        </p>
-
-                        {detail.assessment.status === "DRAFT" && (
-                            <Button
-                                className="m4-button-primary"
-                                disabled={busy}
-                                onClick={() => changeStatus("publish")}
-                            >
-                                Publish assessment
-                            </Button>
-                        )}
-
-                        {detail.assessment.status === "PUBLISHED" && (
-                            <Button
-                                className="m4-button-danger"
-                                disabled={busy}
-                                onClick={() => changeStatus("close")}
-                            >
-                                Close assessment
-                            </Button>
-                        )}
-                    </section>
-
-                    <section className="m4-card">
-                        <h2>Assessment questions</h2>
-
-                        {detail.questions.length === 0 && (
-                            <p>No questions added yet.</p>
-                        )}
-
-                        {detail.questions.map((question, index) => (
-                            <article
-                                className="m4-trainer-question"
-                                key={question.id}
-                            >
-                                <p className="m4-eyebrow">
-                                    QUESTION {index + 1}
-                                    {" · "}
-                                    {question.points} POINTS
-                                </p>
-
-                                <h3>{question.questionText}</h3>
-
-                                {question.options.map(option => (
-                                    <div
-                                        key={option.id}
-                                        className={
-                                            "m4-trainer-option" +
-                                            (option.correct
-                                                ? " m4-correct-option"
-                                                : "")
-                                        }
-                                    >
-                                        <span>{option.optionText}</span>
-
-                                        {option.correct && (
-                                            <strong>Correct answer</strong>
-                                        )}
-                                    </div>
-                                ))}
-                            </article>
-                        ))}
-                    </section>
-
-                    {detail.assessment.status === "DRAFT" && (
+                    {detail.assessment.status === "DRAFT" && !editing && (
                         <QuestionEditor
                             onSave={addQuestion}
                             busy={busy}
