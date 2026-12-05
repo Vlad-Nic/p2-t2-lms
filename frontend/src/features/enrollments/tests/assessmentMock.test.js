@@ -307,6 +307,17 @@ describe("assessmentMock", () => {
         expect(created.passingPercentage).toBe(percentage);
     });
 
+    test("rejects fractional passing percentages on create and update", async () => {
+        const created = await assessmentMock.createAssessment(courseId, assessmentData);
+        const fractional = { ...assessmentData, passingPercentage: 75.5 };
+        await expect(assessmentMock.createAssessment(courseId, fractional))
+            .rejects.toThrow("Passing percentage must be a whole number.");
+        await expect(assessmentMock.updateAssessment(created.id, fractional))
+            .rejects.toThrow("Passing percentage must be a whole number.");
+        expect((await assessmentMock.getAssessment(created.id)).assessment.passingPercentage).toBe(75);
+        expect(await assessmentMock.getCourseAssessments(courseId)).toHaveLength(2);
+    });
+
     test("does not persist an assessment when validation fails", async () => {
         await expect(
             assessmentMock.createAssessment(courseId, {

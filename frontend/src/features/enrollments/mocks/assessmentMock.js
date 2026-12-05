@@ -234,6 +234,10 @@ function validateAssessmentData(data) {
         );
     }
 
+    if (!Number.isInteger(passingPercentage)) {
+        throw new Error("Passing percentage must be a whole number.");
+    }
+
     return {
         title,
         description: data.description,

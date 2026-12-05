@@ -4,7 +4,7 @@
 
 Module 4 of the Enterprise Learning Management System (LMS) provides learner enrolment, assessment-taking, attempts and results, and trainer assessment and question management. All M4 frontend files live in `src/features/enrollments/`; the former `features/assessments/` folder has been consolidated here.
 
-**Status:** Enrolment and assessment preview workflows are implemented; live trainer course integration, remaining learner/results refinements, and end-to-end verification are pending. The trainer CRUD changes in this batch require local test and browser verification before being considered complete.
+**Status:** Trainer and learner preview workflows have passed local automated tests, build and browser checks through Batch 2. Live integration and final regression remain pending. The pre-integration changes require local verification.
 
 ## Responsibilities
 
@@ -35,7 +35,7 @@ Follow the team's Atomic Design conventions; reuse shared components instead of 
 
 ## Learner flows
 
-1. Authenticate through M1, browse a published course through M2, select Enrol.
+1. Authenticate through M1, browse a published course through M2 (pending catalogue integration), select Enrol and confirm before submitting the request.
 2. UI shows a pending state; backend checks eligibility, course publication and duplicate enrolments before persisting a successful enrolment.
 3. UI displays confirmation or an actionable error; enrolled learners may access M3 content subject to access rules.
 4. Eligible learner opens a course assessment, loads questions, selects answers and submits an attempt.
@@ -74,7 +74,7 @@ The HLD/LLD baseline identifies `createAssessment`, `submitAttempt`, `evaluate`,
 - Handle relevant 400, 401, 403, 404, 409 and 500 errors using the shared error handling.
 - Route guards and disabled controls are not substitutes for backend JWT, role, eligibility or ownership checks.
 - Do not store credentials or JWT signing secrets in frontend source. Scope enrolment display to the current learner; backend enforces ownership and the team's agreed isolation policy.
-- Current preview form accepts decimal passing percentages; the inspected Java request DTO requires an integer. Resolve this mismatch during live integration, without silently truncating values.
+- Assessment creation and editing require whole-number passing percentages from 0 to 100, matching the Java request DTO. The mock applies the same validation; fractional inputs are rejected rather than rounded.
 
 ## Testing
 
@@ -85,6 +85,7 @@ Use the existing test suites for enrolment, service contracts, mock behavior, fo
 - **M1:** authentication, JWT, learner/trainer/admin roles and shared error handling.
 - **M2:** course identity, published status, trainer ownership and catalogue navigation.
 - **M3:** enrolled course access and learner content/progress, without duplicating lesson-progress ownership.
+- **M5:** completed enrolment eligibility and the agreed review entry point; review UI and persistence remain M5 responsibilities.
 - **M6:** enrolment/assessment notifications and reporting after successful backend operations.
 
 Avoid direct cross-module data ownership assumptions. Confirm shared types and API contracts with the team.

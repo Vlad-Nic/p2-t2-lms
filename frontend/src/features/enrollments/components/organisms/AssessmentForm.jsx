@@ -35,6 +35,10 @@ function validatePercentage(value) {
         return "Passing percentage must be between 0 and 100.";
     }
 
+    if (!Number.isInteger(percentage)) {
+        return "Passing percentage must be a whole number.";
+    }
+
     return "";
 }
 
@@ -191,7 +195,7 @@ export default function AssessmentForm({
                     onChange={handlePercentageChange}
                     min={0}
                     max={100}
-                    step="any"
+                    step="1"
                     required
                     disabled={isDisabled}
                     aria-invalid={Boolean(percentageError)}
@@ -206,7 +210,7 @@ export default function AssessmentForm({
                     id={percentageHelpId}
                     className="m4-assessment-form-help"
                 >
-                    Enter a percentage between 0 and 100.
+                    Enter a whole-number percentage between 0 and 100.
                 </p>
 
                 {percentageError && (

@@ -98,6 +98,10 @@ export default function MyLearningPage() {
     }
 
     async function handleEnroll(courseId) {
+        if (!window.confirm("Are you sure you want to enroll in this course?")) {
+            return;
+        }
+
         startOperation(courseId);
 
         try {

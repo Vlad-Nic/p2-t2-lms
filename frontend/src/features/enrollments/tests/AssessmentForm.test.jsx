@@ -181,7 +181,7 @@ describe("AssessmentForm", () => {
 
             expect(getPercentage()).toHaveAttribute(
                 "step",
-                "any"
+                "1"
             );
         });
     });
@@ -439,7 +439,7 @@ describe("AssessmentForm", () => {
         test.each([
             ["0", 0],
             ["50", 50],
-            ["75.5", 75.5],
+            ["75", 75],
             ["100", 100],
         ])(
             "accepts a valid percentage of %s",
@@ -461,6 +461,17 @@ describe("AssessmentForm", () => {
                 });
             }
         );
+
+        test("rejects a fractional passing percentage without rounding", () => {
+            renderForm();
+            fillValidForm();
+            fireEvent.change(getPercentage(), { target: { value: "75.5" } });
+            submitForm();
+            expect(onSubmit).not.toHaveBeenCalled();
+            expect(screen.getByText("Passing percentage must be a whole number.")).toBeInTheDocument();
+            expect(getPercentage()).toHaveAttribute("aria-invalid", "true");
+            expect(getPercentage()).toHaveValue(75.5);
+        });
 
         test("clears the percentage error when corrected", () => {
             renderForm();

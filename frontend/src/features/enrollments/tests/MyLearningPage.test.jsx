@@ -517,6 +517,15 @@ describe("MyLearningPage", () => {
     });
 
     describe("enrollment operations", () => {
+        test("requires confirmation before enrolling", async () => {
+            await renderLoadedPage();
+            confirmSpy.mockReturnValue(false);
+            const card = getCourseCard("Java Fundamentals");
+            fireEvent.click(card.getByRole("button", { name: "Enroll now" }));
+            expect(confirmSpy).toHaveBeenCalledWith("Are you sure you want to enroll in this course?");
+            expect(enrollmentService.enroll).not.toHaveBeenCalled();
+            expect(card.getByRole("button", { name: "Enroll now" })).toBeEnabled();
+        });
         test("enrolls using the selected course ID", async () => {
             await renderLoadedPage();
 
@@ -538,6 +547,7 @@ describe("MyLearningPage", () => {
             expect(
                 enrollmentService.enroll
             ).toHaveBeenCalledWith(101);
+            expect(confirmSpy).toHaveBeenCalledWith("Are you sure you want to enroll in this course?");
         });
 
         test("updates the card and metrics after enrollment", async () => {

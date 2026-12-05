@@ -36,6 +36,11 @@ test('edits draft metadata and synchronizes the list', async () => {
     expect(screen.getByRole('heading', { name: updated.title, level: 3 })).toBeInTheDocument();
     expect(api.getCourseAssessments).toHaveBeenCalledTimes(1);
 });
+test('rejects fractional passing percentages when editing a draft', async () => {
+    await open(); click('Edit assessment'); change('Passing percentage', '75.5'); click('Save changes');
+    expect(screen.getByText('Passing percentage must be a whole number.')).toBeInTheDocument();
+    expect(api.updateAssessment).not.toHaveBeenCalled();
+});
 test('cancels editing without a mutation', async () => {
     await open(); click('Edit assessment'); change('Assessment title', 'Unsaved'); click('Cancel');
     expect(api.updateAssessment).not.toHaveBeenCalled();

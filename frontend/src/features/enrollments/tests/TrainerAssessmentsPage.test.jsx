@@ -1226,7 +1226,7 @@ describe("TrainerAssessmentsPage", () => {
                 );
             });
 
-            test.each([0, 75.5, 100])(
+            test.each([0, 75, 100])(
                 "submits a valid passing percentage of %p",
                 async passingPercentage => {
                     await renderLoadedPage();
@@ -1250,6 +1250,14 @@ describe("TrainerAssessmentsPage", () => {
                     });
                 }
             );
+
+            test("rejects fractional percentages before creating a draft", async () => {
+                await renderLoadedPage();
+                fillCreationForm({ ...creationData, passingPercentage: 75.5 });
+                submitCreationForm();
+                expect(screen.getByText("Passing percentage must be a whole number.")).toBeInTheDocument();
+                expect(assessmentService.createAssessment).not.toHaveBeenCalled();
+            });
 
             test("retrieves details using the newly created assessment ID", async () => {
                 await renderLoadedPage();
