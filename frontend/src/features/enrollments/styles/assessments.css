@@ -181,14 +181,23 @@
     font-size: 1.5rem;
 }
 
+.m4-status,
 .m4-failed-status {
     display: inline-block;
     padding: 5px 9px;
-    background: var(--m4-color-error-background);
-    color: var(--m4-color-error);
     border-radius: var(--m4-radius-full);
     font-size: 0.75rem;
     font-weight: 600;
+}
+
+.m4-status {
+    background: var(--m4-color-citron);
+    color: var(--m4-color-evergreen);
+}
+
+.m4-failed-status {
+    background: var(--m4-color-error-background);
+    color: var(--m4-color-error);
 }
 
 .m4-answer-review {

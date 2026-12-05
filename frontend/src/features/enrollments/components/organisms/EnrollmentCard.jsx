@@ -1,4 +1,23 @@
 import Button from "../../../../components/atoms/Button.jsx";
+import Card from "../atoms/Card.jsx";
+import StatusBadge from "../atoms/StatusBadge.jsx";
+
+function formatEnrollmentDate(enrolledAt) {
+    if (
+        typeof enrolledAt !== "string" ||
+        enrolledAt.trim() === ""
+    ) {
+        return null;
+    }
+
+    const date = new Date(enrolledAt);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toLocaleDateString();
+}
 
 export default function EnrollmentCard({
     course,
@@ -6,28 +25,48 @@ export default function EnrollmentCard({
     busy,
     onEnroll,
     onCancel,
-    onViewAssessments
+    onViewAssessments,
 }) {
-    return (
-        <article className="m4-card m4-enrollment-card">
+    const status = enrollment?.status;
 
-            <div className="m4-course-banner">
+    const isEnrolled =
+        status === "ACTIVE" ||
+        status === "COMPLETED";
+
+    const canEnroll =
+        !enrollment ||
+        status === "CANCELLED";
+
+    const enrollmentDate = formatEnrollmentDate(
+        enrollment?.enrolledAt
+    );
+
+    return (
+        <Card
+            as="article"
+            className="m4-enrollment-card"
+        >
+            <div
+                className="m4-course-banner"
+                aria-hidden="true"
+            >
                 <span className="m4-course-decoration" />
             </div>
 
             <div className="m4-card-content">
-
                 <div className="m4-card-meta">
                     <span className="m4-category">
                         {course.category}
                     </span>
 
                     {enrollment && (
-                        <span className="m4-status">
-                            {enrollment.status === "COMPLETED"
-                                ? "Completed"
-                                : "Enrolled"}
-                        </span>
+                        <StatusBadge
+                            status={
+                                isEnrolled || status === "CANCELLED"
+                                    ? status
+                                    : "UNKNOWN"
+                            }
+                        />
                     )}
                 </div>
 
@@ -35,18 +74,14 @@ export default function EnrollmentCard({
 
                 <p>{course.description}</p>
 
-                {enrollment && (
+                {enrollmentDate && (
                     <p className="m4-enrollment-date">
-                        Enrolled on{" "}
-                        {new Date(
-                            enrollment.enrolledAt
-                        ).toLocaleDateString()}
+                        Enrolled on {enrollmentDate}
                     </p>
                 )}
 
                 <div className="m4-card-actions">
-
-                    {enrollment ? (
+                    {isEnrolled && (
                         <>
                             <Button
                                 className="m4-button-primary"
@@ -68,18 +103,25 @@ export default function EnrollmentCard({
                                 Unenroll
                             </Button>
                         </>
-                    ) : (
+                    )}
+
+                    {canEnroll && (
                         <Button
                             className="m4-button-primary"
                             disabled={busy}
-                            onClick={() => onEnroll(course.id)}
+                            onClick={() =>
+                                onEnroll(course.id)
+                            }
                         >
-                            {busy ? "Please wait..." : "Enroll now"}
+                            {busy
+                                ? "Please wait..."
+                                : enrollment
+                                    ? "Enroll again"
+                                    : "Enroll now"}
                         </Button>
                     )}
-
                 </div>
             </div>
-        </article>
+        </Card>
     );
 }

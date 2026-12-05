@@ -1,31 +1,70 @@
 import { useEffect, useState } from "react";
-import EnrollmentCard from "../components/organisms/EnrollmentCard.jsx";
-import { enrollmentService } from "../services/enrollmentService.js";
 import { useNavigate } from "react-router-dom";
-import { demoCourses } from "../mocks/enrollmentMock.js";
+
+import Button from "../../../components/atoms/Button.jsx";
+
+import EnrollmentCard from "../components/organisms/EnrollmentCard.jsx";
+
+import PageHeader from "../components/molecules/PageHeader.jsx";
+import SummaryMetric from "../components/molecules/SummaryMetric.jsx";
+import FeedbackMessage from "../components/molecules/FeedbackMessage.jsx";
+import LoadingState from "../components/molecules/LoadingState.jsx";
+import EmptyState from "../components/molecules/EmptyState.jsx";
+
+import { enrollmentService } from "../services/enrollmentService.js";
+import { loadEnrollmentCourses } from "../services/enrollmentCourseService.js";
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
 
 import "../styles/m4-base.css";
 import "../styles/my-learning.css";
 
-export default function MyLearningPage() {
+function getErrorMessage(error, fallback) {
+    const message = error?.message;
 
+    return typeof message === "string" &&
+        message.trim() !== ""
+        ? message
+        : fallback;
+}
+
+export default function MyLearningPage() {
     const [enrollments, setEnrollments] = useState([]);
+    const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [busy, setBusy] = useState(false);
+    const [loadError, setLoadError] = useState("");
+    const [busyCourseIds, setBusyCourseIds] = useState(
+        () => new Set()
+    );
     const [error, setError] = useState("");
     const [message, setMessage] = useState("");
+
     const navigate = useNavigate();
 
     async function loadEnrollments() {
         setLoading(true);
+        setLoadError("");
         setError("");
+        setMessage("");
 
         try {
-            const data = await enrollmentService.getEnrollments();
+            const data =
+                await enrollmentService.getEnrollments();
+
+            const courseData =
+                await loadEnrollmentCourses(
+                    data,
+                    USE_MOCK_API
+                );
+
             setEnrollments(data);
+            setCourses(courseData);
         } catch (err) {
-            setError(err.message);
+            setLoadError(
+                getErrorMessage(
+                    err,
+                    "Unable to load your courses. Please try again."
+                )
+            );
         } finally {
             setLoading(false);
         }
@@ -35,78 +74,136 @@ export default function MyLearningPage() {
         loadEnrollments();
     }, []);
 
-    async function handleEnroll(courseId) {
-        setBusy(true);
+    function startOperation(courseId) {
+        setBusyCourseIds(previous => {
+            const next = new Set(previous);
+
+            next.add(courseId);
+
+            return next;
+        });
+
         setError("");
         setMessage("");
+    }
+
+    function finishOperation(courseId) {
+        setBusyCourseIds(previous => {
+            const next = new Set(previous);
+
+            next.delete(courseId);
+
+            return next;
+        });
+    }
+
+    async function handleEnroll(courseId) {
+        startOperation(courseId);
 
         try {
             const enrollment =
                 await enrollmentService.enroll(courseId);
 
             setEnrollments(previous => [
-                ...previous.filter(e => e.id !== enrollment.id),
-                enrollment
+                ...previous.filter(
+                    item => item.courseId !== courseId
+                ),
+                enrollment,
             ]);
 
-            setMessage("Successfully enrolled in the course.");
+            setError("");
+            setMessage(
+                "Successfully enrolled in the course."
+            );
         } catch (err) {
-            setError(err.message);
+            setMessage("");
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to enroll in this course. Please try again."
+                )
+            );
         } finally {
-            setBusy(false);
+            finishOperation(courseId);
         }
     }
 
-    async function handleCancel(enrollmentId) {
+    async function handleCancel(enrollmentId, courseId) {
         if (!window.confirm(
             "Are you sure you want to unenroll from this course?"
         )) {
             return;
         }
 
-        setBusy(true);
-        setError("");
-        setMessage("");
+        startOperation(courseId);
 
         try {
-            await enrollmentService.cancelEnrollment(enrollmentId);
-
-            setEnrollments(previous =>
-                previous.filter(e => e.id !== enrollmentId)
+            await enrollmentService.cancelEnrollment(
+                enrollmentId
             );
 
-            setMessage("Enrollment cancelled successfully.");
+            setEnrollments(previous =>
+                previous.filter(
+                    item => item.id !== enrollmentId
+                )
+            );
+
+            if (!USE_MOCK_API) {
+                setCourses(previous =>
+                    previous.filter(
+                        course => course.id !== courseId
+                    )
+                );
+            }
+
+            setError("");
+            setMessage(
+                "Enrollment cancelled successfully."
+            );
         } catch (err) {
-            setError(err.message);
+            setMessage("");
+            setError(
+                getErrorMessage(
+                    err,
+                    "Unable to cancel this enrollment. Please try again."
+                )
+            );
         } finally {
-            setBusy(false);
+            finishOperation(courseId);
         }
     }
 
     function handleViewAssessments(courseId) {
-        navigate(`/my-learning/${courseId}/assessments`);
+        navigate(
+            `/my-learning/${courseId}/assessments`
+        );
     }
 
-    const courses = USE_MOCK_API
-        ? demoCourses
-        : enrollments.map(e => ({
-            id: e.courseId,
-            title: `Course #${e.courseId}`,
-            category: "COURSE",
-            description: "Your enrolled course."
-        }));
-
     const enrolledCourses = courses.filter(course =>
-        enrollments.some(e => e.courseId === course.id)
+        enrollments.some(
+            enrollment =>
+                enrollment.courseId === course.id
+        )
     );
 
-    const availableCourses = courses.filter(course =>
-        !enrollments.some(e => e.courseId === course.id)
-    );
+    const availableCourses = USE_MOCK_API
+        ? courses.filter(course =>
+            !enrollments.some(
+                enrollment =>
+                    enrollment.courseId === course.id
+            )
+        )
+        : [];
+
+    const activeCount = enrollments.filter(
+        enrollment => enrollment.status === "ACTIVE"
+    ).length;
 
     const completedCount = enrollments.filter(
-        e => e.status === "COMPLETED"
+        enrollment => enrollment.status === "COMPLETED"
     ).length;
+
+    const enrolledCount = activeCount + completedCount;
 
     function renderCourse(course) {
         return (
@@ -114,11 +211,14 @@ export default function MyLearningPage() {
                 key={course.id}
                 course={course}
                 enrollment={enrollments.find(
-                    e => e.courseId === course.id
+                    enrollment =>
+                        enrollment.courseId === course.id
                 )}
-                busy={busy}
+                busy={busyCourseIds.has(course.id)}
                 onEnroll={handleEnroll}
-                onCancel={handleCancel}
+                onCancel={enrollmentId =>
+                    handleCancel(enrollmentId, course.id)
+                }
                 onViewAssessments={handleViewAssessments}
             />
         );
@@ -126,75 +226,86 @@ export default function MyLearningPage() {
 
     return (
         <main className="m4-theme m4-page">
+            <p className="m4-eyebrow">
+                FIELDWORK / MY LEARNING
+            </p>
 
-            <header className="m4-page-header">
-                <p className="m4-eyebrow">
-                    FIELDWORK / MY LEARNING
+            <PageHeader
+                title="My learning."
+                description="Keep building your skills, one course at a time."
+            />
+
+            {USE_MOCK_API && (
+                <p className="m4-enrollment-date">
+                    Preview mode — sample course data
                 </p>
-
-                <h1 className="m4-page-title">
-                    My learning.
-                </h1>
-
-                <p className="m4-page-description">
-                    Keep building your skills, one course at a time.
-                </p>
-
-                {USE_MOCK_API && (
-                    <p className="m4-enrollment-date">
-                        Preview mode — sample course data
-                    </p>
-                )}
-            </header>
-
-            <div className="m4-summary-grid">
-                <div className="m4-card m4-summary-card">
-                    <span>Enrolled courses</span>
-                    <strong>{enrollments.length}</strong>
-                </div>
-
-                <div className="m4-card m4-summary-card">
-                    <span>Active courses</span>
-                    <strong>
-                        {enrollments.length - completedCount}
-                    </strong>
-                </div>
-
-                <div className="m4-card m4-summary-card">
-                    <span>Completed courses</span>
-                    <strong>{completedCount}</strong>
-                </div>
-            </div>
-
-            {error && (
-                <div className="m4-error-message" role="alert">
-                    {error}
-                </div>
-            )}
-
-            {message && (
-                <div className="m4-success-message" role="status">
-                    {message}
-                </div>
             )}
 
             {loading ? (
-                <p role="status">Loading your courses...</p>
+                <LoadingState
+                    message="Loading your courses..."
+                />
+            ) : loadError ? (
+                <div className="m4-load-failure">
+                    <FeedbackMessage
+                        type="error"
+                        message={loadError}
+                    />
+
+                    <Button
+                        className="m4-button-primary"
+                        onClick={loadEnrollments}
+                    >
+                        Try again
+                    </Button>
+                </div>
             ) : (
                 <>
+                    <div className="m4-summary-grid">
+                        <SummaryMetric
+                            label="Enrolled courses"
+                            value={enrolledCount}
+                            className="m4-learning-metric"
+                        />
+
+                        <SummaryMetric
+                            label="Active courses"
+                            value={activeCount}
+                            className="m4-learning-metric"
+                        />
+
+                        <SummaryMetric
+                            label="Completed courses"
+                            value={completedCount}
+                            className="m4-learning-metric"
+                        />
+                    </div>
+
+                    <FeedbackMessage
+                        type="error"
+                        message={error}
+                        className="m4-learning-feedback"
+                    />
+
+                    <FeedbackMessage
+                        type="success"
+                        message={message}
+                        className="m4-learning-feedback"
+                    />
+
                     <section className="m4-learning-section">
                         <h2>Your courses</h2>
 
                         {enrolledCourses.length === 0 ? (
-                            <div className="m4-card m4-empty-state">
-                                <h3>Your learning journey starts here.</h3>
-                                <p>
-                                    Enroll in a course to get started.
-                                </p>
-                            </div>
+                            <EmptyState
+                                title="Your learning journey starts here."
+                                description="Enroll in a course to get started."
+                            />
                         ) : (
                             <div className="m4-course-grid">
-                                {enrolledCourses.map(renderCourse)}
+                                {enrolledCourses.map(
+                                    renderCourse
+                                )}
                             </div>
                         )}
                     </section>
@@ -204,7 +315,9 @@ export default function MyLearningPage() {
                             <h2>Explore courses</h2>
 
                             <div className="m4-course-grid">
-                                {availableCourses.map(renderCourse)}
+                                {availableCourses.map(
+                                    renderCourse
+                                )}
                             </div>
                         </section>
                     )}
