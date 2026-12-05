@@ -98,6 +98,8 @@ const deletedAssessmentIds = new Set();
 const deletedQuestionIds = new Set();
 const deletedOptionIds = new Set();
 
+const MAX_ASSESSMENT_POINTS = 2147483647;
+
 let nextAssessmentId = 2;
 let nextQuestionId = 6;
 let nextOptionId = 21;
@@ -428,6 +430,51 @@ function toLearnerQuestionDetail(question) {
                 displayOrder: option.displayOrder
             }))
     };
+}
+
+function validateAssessmentForPublication(assessmentId) {
+    const questions = getActiveQuestions(assessmentId);
+
+    if (questions.length === 0) {
+        throw new Error(
+            "Add at least one question before publishing."
+        );
+    }
+
+    const optionGroups = questions.map(getActiveOptions);
+
+    if (
+        optionGroups.some(options =>
+            options.length < 2 ||
+            !options.some(option => option.correct)
+        )
+    ) {
+        throw new Error(
+            "Every question needs at least two options and a correct answer."
+        );
+    }
+
+    if (
+        optionGroups.some(options =>
+            options.filter(option => option.correct)
+                .length !== 1
+        )
+    ) {
+        throw new Error(
+            "Every question must have exactly one correct answer."
+        );
+    }
+
+    const totalPoints = questions.reduce(
+        (total, question) => total + question.points,
+        0
+    );
+
+    if (totalPoints > MAX_ASSESSMENT_POINTS) {
+        throw new Error(
+            "Assessment total points exceed the supported maximum."
+        );
+    }
 }
 
 export const assessmentMock = {
@@ -774,40 +821,7 @@ export const assessmentMock = {
             );
         }
 
-        const questions = getActiveQuestions(assessmentId);
-
-        if (questions.length === 0) {
-            throw new Error(
-                "Add at least one question before publishing."
-            );
-        }
-
-        if (
-            questions.some(question => {
-                const options = getActiveOptions(question);
-
-                return (
-                    options.length < 2 ||
-                    !options.some(option => option.correct)
-                );
-            })
-        ) {
-            throw new Error(
-                "Every question needs at least two options and a correct answer."
-            );
-        }
-
-        if (
-            questions.some(question =>
-                getActiveOptions(question)
-                    .filter(option => option.correct)
-                    .length !== 1
-            )
-        ) {
-            throw new Error(
-                "Every question must have exactly one correct answer."
-            );
-        }
+        validateAssessmentForPublication(assessmentId);
 
         assessment.status = "PUBLISHED";
 
@@ -817,12 +831,12 @@ export const assessmentMock = {
     async closeAssessment(assessmentId) {
         requireTrainer();
 
-        const assessment = assessments.find(
-            a => a.id === assessmentId
-        );
+        const assessment = requireAssessment(assessmentId);
 
-        if (!assessment || assessment.status !== "PUBLISHED") {
-            throw new Error("Only published assessments can be closed.");
+        if (assessment.status !== "PUBLISHED") {
+            throw new Error(
+                "Only published assessments can be closed."
+            );
         }
 
         assessment.status = "CLOSED";
