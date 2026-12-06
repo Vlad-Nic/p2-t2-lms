@@ -5,7 +5,9 @@ import { ALL_ROLES, ROLES } from "../features/identity/auth/roles.js";
 export const NAV_ITEMS = Object.freeze([
     { to: "/dashboard", label: "Dashboard", roles: ALL_ROLES },
     { to: "/courses", label: "Course catalogue", roles: ALL_ROLES },
+    { to: "/my-learning", label: "My learning", roles: [ROLES.LEARNER] },
     { to: "/trainer", label: "Trainer workspace", roles: [ROLES.TRAINER, ROLES.ADMIN] },
+    { to: "/trainer/assessments", label: "Manage assessments", roles: [ROLES.TRAINER] },
     { to: "/admin", label: "Admin", roles: [ROLES.ADMIN] },
     { to: "/admin/users", label: "Manage users", roles: [ROLES.ADMIN] },
 ]);

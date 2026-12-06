@@ -9,7 +9,10 @@ import DashboardPage from "../pages/DashboardPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import MyLearningPage from "../features/enrollments/pages/MyLearningPage.jsx";
+import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessmentsPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
+import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
 import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
@@ -38,9 +41,19 @@ export default function AppRoutes() {
                     <Route path="/courses" element={<CourseCatalogRoute />} />
                     <Route path="/courses/:courseId" element={<CourseDetailsRoute />} />
 
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/my-learning")} />}>
+                        <Route path="/my-learning" element={<MyLearningPage />}/>
+                        <Route path="/my-learning/:courseId/assessments" element={<LearnerAssessmentsPage />}/>
+                    </Route>
+
 					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
 					    <Route path="/trainer" element={<TrainerContentManagerPage />} />
 					</Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer/assessments")} />}>
+                        <Route path="/trainer/assessments" element={<TrainerAssessmentsPage />} />
+                    </Route>
+
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />

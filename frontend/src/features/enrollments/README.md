@@ -1,77 +1,104 @@
-# Enrolments — Module 4 Frontend
+# Enrolment & Assessment — Module 4 Frontend
 
 ## Overview
 
-This feature is part of **Module 4: Enrolment & Assessment** in the Enterprise Learning Management System (LMS). It provides the learner-facing interface for enrolling in courses and viewing enrolment information.
+Module 4 of the Enterprise Learning Management System (LMS) provides learner enrolment, assessment-taking, attempts and results, and trainer assessment and question management. All M4 frontend files live in `src/features/enrollments/`; the former `features/assessments/` folder has been consolidated here.
 
-**Status:** Planned / frontend setup. The functionality below describes the intended MVP, not completed implementation.
+**Status:** Trainer and learner preview workflows have passed local automated tests, build and browser checks through Batch 2. Live integration and final regression remain pending. The pre-integration changes require local verification.
 
 ## Responsibilities
 
-- Let an authenticated learner request enrolment in a published course.
-- Display enrolment status and useful feedback after a request.
-- Prevent confusing repeat submissions in the UI; the backend remains responsible for enforcing the no-duplicate-enrolment rule.
-- Handle loading, success, validation, authorization, and error states.
-- Provide a path from successful enrolment to course content, subject to Module 3 access rules.
+- Let an authenticated learner request enrolment in a published course, display enrolment status, and provide a path to course content subject to M3 access rules.
+- Prevent confusing repeated requests; backend eligibility, duplicate-enrolment, resource ownership and authorization checks remain authoritative.
+- Present assessment questions, collect answers, submit attempts, and display backend-provided scores/results.
+- Support trainer draft creation, editing, deletion, question and option management, publication and closure.
+- Handle loading, empty, validation, authorization, pending, success and error states.
+- Never expose answer keys to learners or treat frontend scoring as authoritative; backend owns evaluation and attempt persistence.
 
-## Folder Structure
+## Folder structure
 
 ```text
-enrolments/
-├── components/   # Enrolment-specific reusable UI
-├── pages/        # Enrolment screens/views
-├── services/     # Calls to enrolment endpoints
-├── hooks/        # Optional React hooks for enrolment state
-├── tests/        # Feature/component tests
+enrollments/
+├── components/
+│   ├── atoms/       # Reusable UI primitives
+│   ├── molecules/   # Selectors, cards, feedback and page headers
+│   └── organisms/   # Enrolment, assessment forms, questions, attempts and results
+├── mocks/           # Preview data and simulated services
+├── pages/           # My Learning, learner and trainer assessment screens
+├── services/        # Shared API client adapters and mock/real selectors
+├── styles/          # M4 theme and feature styles
+├── tests/           # Unit and UI integration tests
 └── README.md
 ```
 
-Create files as needed; the folder names alone do not imply implementation is complete. Shared UI components should follow the team's agreed component/Atomic Design conventions.
+Follow the team's Atomic Design conventions; reuse shared components instead of duplicating them. Optional hooks can be introduced when justified.
 
-## Planned Learner Flow
+## Learner flows
 
-1. Learner signs in through Module 1.
-2. Learner browses a published course through Module 2.
-3. Learner selects **Enrol**.
-4. UI sends the enrolment request and shows a pending state.
-5. Backend checks eligibility, publication status, and duplicate enrolments, then persists a successful enrolment.
-6. UI displays success or an appropriate error and can direct the learner to Module 3 course content.
+1. Authenticate through M1, browse a published course through M2 (pending catalogue integration), select Enrol and confirm before submitting the request.
+2. UI shows a pending state; backend checks eligibility, course publication and duplicate enrolments before persisting a successful enrolment.
+3. UI displays confirmation or an actionable error; enrolled learners may access M3 content subject to access rules.
+4. Eligible learner opens a course assessment, loads questions, selects answers and submits an attempt.
+5. Backend checks eligibility, records and evaluates the attempt, and returns the result. UI displays the score or actionable error.
 
-The backend coordinates a success notification with Module 6 **after the enrolment transaction commits**; failed enrolments must not produce success notifications.
+The backend coordinates M6 enrolment success notifications after transaction commit; failed enrolments must not produce success notifications. Exact grading rules, retry limits, and question formats are governed by the agreed implementation/contracts rather than inferred from the HLD/LLD alone.
 
-## API Contract (HLD/LLD Baseline)
+## Trainer flow
 
-| Method | Endpoint | Purpose | Access |
-| --- | --- | --- | --- |
-| `POST` | `/api/v1/courses/{id}/enrolments` | Enrol in a course | `LEARNER` |
+Select a course, view assessments, create or edit a draft, manage questions and answer options, then publish when configuration is valid. Published assessments can be closed; closed assessments are read-only. Deletion requires confirmation. The backend enforces lifecycle and ownership rules. When a question is created but some options fail to save, repair it using the option controls rather than recreating the question.
 
-The final request/response DTO shapes and any additional read endpoints must be agreed with the backend owner/integration lead before being treated as established contracts. Use the team's shared API client and `VITE_API_BASE_URL` configuration.
+## API contracts
 
-## UI and Validation Notes
+The HLD/LLD baseline identifies `createAssessment`, `submitAttempt`, `evaluate`, and `getProgress`, including the enrolment and assessment attempt POST endpoints. The implemented adapters in `services/enrollmentApi.js` and `services/assessmentApi.js` define the current frontend request paths, using the shared API client and `VITE_API_BASE_URL`. Verify DTO shapes, authorization and errors with the integration lead against the live backend.
 
-- Do not treat a hidden button or route guard as backend authorization.
-- Show meaningful messages for invalid input (`400`), unauthenticated (`401`), forbidden (`403`), missing course (`404`), duplicate/conflict (`409`), and unexpected errors (`500`), as applicable.
-- Do not store credentials or JWT signing secrets in frontend code.
-- Scope enrolment display to the authenticated learner; the backend enforces ownership and team isolation.
+| Method | Path (relative to `/api/v1`) | Access / purpose |
+| --- | --- | --- |
+| POST | `/courses/{id}/enrollments` | Learner enrolment (current adapter spelling; HLD/LLD uses `enrolments`) |
+| GET | `/enrollments` | Current learner enrolments |
+| DELETE | `/enrollments/{id}` | Cancel enrolment |
+| GET, POST | `/courses/{id}/assessments` | Trainer list/create |
+| GET, PUT, DELETE | `/assessments/{id}` | Trainer details/update/delete |
+| POST | `/assessments/{id}/publish`, `/assessments/{id}/close` | Trainer lifecycle |
+| GET, POST | `/assessments/{id}/questions` | Trainer question list/create |
+| PUT, DELETE | `/questions/{id}` | Trainer question edit/delete |
+| GET, POST | `/questions/{id}/options` | Trainer option list/create |
+| PUT, DELETE | `/options/{id}` | Trainer option edit/delete |
+| GET | `/courses/{id}/learner-assessments`, `/learner-assessments/{id}` | Eligible learner assessment access |
+| POST | `/assessments/{id}/attempts` | Eligible learner submission |
+| GET | `/assessments/{id}/attempts`, `/attempts`, `/attempts/{id}` | Learner attempt history/detail |
+| GET | `/assessments/{id}/results`, `/assessments/{id}/results/learners/{learnerId}`, `/results/{attemptId}` | Authorized trainer/admin results |
 
-## Testing Plan
+## UI and validation notes
 
-- Enrol button and confirmation states render correctly.
-- Pending state prevents accidental repeated clicks.
-- Successful enrolment shows confirmation.
-- Duplicate enrolment and permission errors are displayed clearly.
-- Mocked API calls use the agreed endpoint and handle failures.
-- Integrated learner flow is covered when the backend becomes available.
+- Provide accessible labels, question navigation and answer selection, pending feedback, and validation.
+- Handle relevant 400, 401, 403, 404, 409 and 500 errors using the shared error handling.
+- Route guards and disabled controls are not substitutes for backend JWT, role, eligibility or ownership checks.
+- Do not store credentials or JWT signing secrets in frontend source. Scope enrolment display to the current learner; backend enforces ownership and the team's agreed isolation policy.
+- Assessment creation and editing require whole-number passing percentages from 0 to 100, matching the Java request DTO. The mock applies the same validation; fractional inputs are rejected rather than rounded.
 
-## Dependencies and Coordination
+## Testing
 
-- **M1:** authentication and learner role.
-- **M2:** course identity, published status, and catalogue navigation.
-- **M3:** access to enrolled course content.
-- **M6:** notification triggered after successful backend commit.
+Use the existing test suites for enrolment, service contracts, mock behavior, form validation, trainer CRUD, pending/error states and assessment flows. Verify answer state, submission payloads, backend-returned scoring, unauthorized/ineligible access and recovery from failures. Add integrated learner and trainer end-to-end checks against the live backend. Do not treat JavaScript coverage as visual regression evidence.
 
-Avoid direct cross-module data ownership assumptions; confirm shared types and API contracts with the team.
+## Dependencies and coordination
+
+- **M1:** authentication, JWT, learner/trainer/admin roles and shared error handling.
+- **M2:** course identity, published status, trainer ownership and catalogue navigation.
+- **M3:** enrolled course access and learner content/progress, without duplicating lesson-progress ownership.
+- **M5:** completed enrolment eligibility and the agreed review entry point; review UI and persistence remain M5 responsibilities.
+- **M6:** enrolment/assessment notifications and reporting after successful backend operations.
+
+Avoid direct cross-module data ownership assumptions. Confirm shared types and API contracts with the team.
 
 ## Development
 
-Run the existing frontend app from the repository's `frontend/` directory, using the scripts defined in its `package.json` (for example, `npm install` and `npm run dev` if those scripts exist). Do **not** create a second React application inside this folder.
+Run the existing React application from `frontend/` using its root `package.json` scripts: `npm ci`, `npm run dev`, `npm run test:run`, `npm run test:coverage`, and `npm run build`. Do not initialize a separate React project or dependency tree inside this feature folder.
+
+
+## Learner attempts and results (Batch 2)
+
+- Learner assessment listing distinguishes retrieval failures from empty lists and supports retry.
+- Attempt navigation uses the reusable ProgressBar and preserves answers after failed submissions.
+- Course history uses `getMyAttempts()` and enrollment IDs from `getEnrollments()` to include closed assessments. Historical details use `getAttemptDetails()`. The current DTO does not contain historical question text or pass marks, so unavailable metadata is shown explicitly rather than invented. Cancelled enrollments excluded by the enrollment API cannot be mapped to a course by this screen.
+- Trainers can open learner results for published or closed assessments with `getAssessmentResults()` and `getResultDetails()`. Learners are identified by ID until user metadata integration is available.
+- Run `npm run test:run -- LearnerWorkflow.test.jsx TrainerResults.test.jsx` for the new tests. Live authorization and backend integration remain to be verified.
