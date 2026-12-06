@@ -34,9 +34,9 @@ import java.util.Set;
 // Each rule failure throws an ApiException subclass. The shared
 // GlobalExceptionHandler turns it into a JSON error with the right HTTP status.
 //
-// Not handled here yet: WHO may call each method (trainer owns course, admin
-// can do everything). That is checked in the controllers with @PreAuthorize and
-// an ownership check in Step 16.
+// WHO may call each method (a trainer only for their own course, an admin for
+// any course) is checked before these methods run: @PreAuthorize on the
+// controller and the ownership check in CourseManagementService (Step 19).
 @Service
 @Transactional
 public class CourseService implements CourseStatistics {
@@ -126,6 +126,57 @@ public class CourseService implements CourseStatistics {
         CourseObjective objective = new CourseObjective(course, nextPosition, cleaned);
         stamp(objective);
         return objectiveRepository.save(objective);
+    }
+
+    // Step 19: change the title, description and (optionally) the category.
+    // categoryId == null keeps the current category. Allowed in any status.
+    public Course updateDetails(Long courseId, String title, String description, Long categoryId) {
+        Course course = getCourse(courseId);
+        course.setTitle(requireTitle(title));
+        course.setDescription(requireText(description, "Description"));
+        stamp(course);
+        Course saved = courseRepository.save(course);
+        return categoryId == null ? saved : assignCategory(courseId, categoryId);
+    }
+
+    // Step 19: soft-deletes one objective, then renumbers the others 1..N so
+    // there are no gaps. A PUBLISHED course must keep at least one objective.
+    public void removeObjective(Long courseId, Long objectiveId) {
+        Course course = getCourse(courseId);
+        List<CourseObjective> objectives = activeObjectives(courseId);
+        CourseObjective target = objectives.stream()
+                .filter(objective -> objectiveId.equals(objective.getId()))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException(
+                        "Objective " + objectiveId + " was not found in course " + courseId));
+        if (course.getStatus() == CourseStatus.PUBLISHED && objectives.size() == 1) {
+            throw new ConflictException("LAST_OBJECTIVE",
+                    "A published course must keep at least one objective");
+        }
+        target.deactivate();
+        stamp(target);
+        objectiveRepository.save(target);
+        int position = 1;
+        for (CourseObjective objective : objectives) {
+            if (objective != target) {
+                objective.setPosition(position++);
+                stamp(objective);
+                objectiveRepository.save(objective);
+            }
+        }
+    }
+
+    // Step 19: soft delete. A PUBLISHED course is visible to learners, so it
+    // must be archived first; DRAFT and ARCHIVED courses can be deleted.
+    public void softDelete(Long courseId) {
+        Course course = getCourse(courseId);
+        if (course.getStatus() == CourseStatus.PUBLISHED) {
+            throw new ConflictException("COURSE_PUBLISHED",
+                    "Archive a published course before deleting it");
+        }
+        course.deactivate();
+        stamp(course);
+        courseRepository.save(course);
     }
 
     // ---------- lifecycle: DRAFT -> PUBLISHED -> ARCHIVED ----------

@@ -28,6 +28,12 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     // Module 6 reporting dashboard through CourseStatistics.
     long countByActiveTrue();
 
+    // "Manage courses" list (Step 19): every active course, any status (admin) ...
+    Page<Course> findByActiveTrue(Pageable pageable);
+
+    // ... or only one trainer's active courses, any status (trainer).
+    Page<Course> findByTrainerIdAndActiveTrue(Long trainerId, Pageable pageable);
+
     // Catalogue search (Step 17): active courses with one status, optionally in
     // one category, optionally matching a lower-case LIKE pattern on the title
     // or description. A null parameter means "no filter".

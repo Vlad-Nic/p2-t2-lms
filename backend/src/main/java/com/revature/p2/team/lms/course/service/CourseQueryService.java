@@ -79,6 +79,18 @@ public class CourseQueryService {
         return toPage(result, this::toSummary);
     }
 
+    // GET /api/v1/courses/manage (Step 19): the courses this user may manage,
+    // in every status (DRAFT, PUBLISHED, ARCHIVED), A-Z. An admin sees all
+    // active courses; a trainer only their own.
+    public PageResponse<CourseSummaryResponse> listManageable(int page, int size) {
+        PageRequest pageRequest = pageRequest(page, size, Sort.by("title").ascending().and(Sort.by("id")));
+        AuthenticatedUser user = currentUser.require();
+        Page<Course> result = user.isAdmin()
+                ? courseRepository.findByActiveTrue(pageRequest)
+                : courseRepository.findByTrainerIdAndActiveTrue(user.id(), pageRequest);
+        return toPage(result, this::toSummary);
+    }
+
     // GET /api/v1/categories: one page of active categories, A-Z by name.
     public PageResponse<CategoryResponse> listCategories(int page, int size) {
         PageRequest pageRequest = pageRequest(page, size, Sort.by("name").ascending().and(Sort.by("id")));
