@@ -393,9 +393,9 @@ export default function TrainerAssessmentsPage() {
                         onCancel={() => { setEditing(false); setError(""); }}
                         onUpdate={updateAssessment} onDelete={deleteAssessment} onStatus={changeStatus} />
 
-                    {detail.assessment.status !== "DRAFT" && <TrainerResults key={detail.assessment.id} detail={detail} busy={busy} />}
+                    {detail.assessment.status !== "DRAFT" && <TrainerResults key={`results-${detail.assessment.id}`} detail={detail} busy={busy} />}
 
-                    <QuestionManagement key={detail.assessment.id} questions={detail.questions}
+                    <QuestionManagement key={`questions-${detail.assessment.id}`} questions={detail.questions}
                         editable={detail.assessment.status === "DRAFT" && !editing} busy={busy}
                         onUpdateQuestion={updateQuestion} onDeleteQuestion={deleteQuestion}
                         onAddOption={addOption} onUpdateOption={updateOption} onDeleteOption={deleteOption} />

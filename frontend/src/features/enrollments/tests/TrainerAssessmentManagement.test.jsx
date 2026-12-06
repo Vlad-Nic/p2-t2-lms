@@ -3,11 +3,13 @@ import TrainerAssessmentsPage from '../pages/TrainerAssessmentsPage.jsx';
 import { assessmentService as api } from '../services/assessmentService.js';
 
 jest.mock('../../../config/apiConfig.js', () => ({ USE_MOCK_API: true }));
-jest.mock('../services/assessmentService.js', () => ({ assessmentService: Object.fromEntries([
-    'getCourseAssessments', 'getAssessment', 'updateAssessment', 'deleteAssessment',
-    'publishAssessment', 'closeAssessment', 'addQuestion', 'updateQuestion', 'deleteQuestion',
-    'addOption', 'updateOption', 'deleteOption', 'createAssessment'
-].map(name => [name, jest.fn()])) }));
+jest.mock('../services/assessmentService.js', () => ({
+    assessmentService: Object.fromEntries([
+        'getCourseAssessments', 'getAssessment', 'updateAssessment', 'deleteAssessment',
+        'publishAssessment', 'closeAssessment', 'addQuestion', 'updateQuestion', 'deleteQuestion',
+        'addOption', 'updateOption', 'deleteOption', 'createAssessment'
+    ].map(name => [name, jest.fn()]))
+}));
 
 const draft = { id: 9, courseId: 101, title: 'Practice quiz', description: 'Practice', passingPercentage: 70, status: 'DRAFT' };
 const option = { id: 21, questionId: 11, optionText: 'First answer', correct: true, displayOrder: 1 };
@@ -74,7 +76,7 @@ test.each(['PUBLISHED', 'CLOSED'])('hides mutation controls for %s assessments',
     if (status === 'PUBLISHED') expect(screen.getByRole('button', { name: 'Close assessment' })).toBeEnabled();
     else expect(screen.queryByRole('button', { name: 'Close assessment' })).not.toBeInTheDocument();
 });
-test.each([['DRAFT','Publish assessment','publishAssessment','PUBLISHED','Published'], ['PUBLISHED','Close assessment','closeAssessment','CLOSED','Closed']])('updates lifecycle from %s without a second retrieval', async (status, button, method, next, label) => {
+test.each([['DRAFT', 'Publish assessment', 'publishAssessment', 'PUBLISHED', 'Published'], ['PUBLISHED', 'Close assessment', 'closeAssessment', 'CLOSED', 'Closed']])('updates lifecycle from %s without a second retrieval', async (status, button, method, next, label) => {
     await open(status); api[method].mockResolvedValue({ ...draft, status: next }); click(button);
     await screen.findByText(label, { exact: true });
     expect(api[method]).toHaveBeenCalledWith(9);
@@ -119,7 +121,7 @@ test('keeps an option editor open on error', async () => {
 test('keeps a partially created question and allows repair rather than duplicate creation', async () => {
     await open(); api.addQuestion.mockResolvedValue({ id: 12, questionText: 'New question?', points: 10, displayOrder: 2 });
     api.addOption.mockResolvedValueOnce({ id: 31, optionText: 'A', correct: true, displayOrder: 1 }).mockRejectedValueOnce(new Error('Option failed.'));
-    change('Question text', 'New question?'); ['A','B','C','D'].forEach((value, i) => change(`Option ${i + 1}`, value)); click('Add question');
+    change('Question text', 'New question?');['A', 'B', 'C', 'D'].forEach((value, i) => change(`Option ${i + 1}`, value)); click('Add question');
     expect(await screen.findByRole('alert')).toHaveTextContent('Question created, but not all options were saved.');
     expect(screen.getByRole('heading', { name: 'New question?' })).toBeInTheDocument();
     expect(screen.getByLabelText('Question text')).toHaveValue(''); expect(api.addQuestion).toHaveBeenCalledTimes(1);
@@ -127,7 +129,7 @@ test('keeps a partially created question and allows repair rather than duplicate
 test('adds a question with all four options', async () => {
     await open(); api.addQuestion.mockResolvedValue({ id: 12, questionText: 'New question?', points: 10, displayOrder: 2 });
     api.addOption.mockImplementation(async (id, data) => ({ id: 30 + data.displayOrder, questionId: id, ...data }));
-    change('Question text', 'New question?'); ['A','B','C','D'].forEach((value, i) => change(`Option ${i + 1}`, value));
+    change('Question text', 'New question?');['A', 'B', 'C', 'D'].forEach((value, i) => change(`Option ${i + 1}`, value));
     fireEvent.click(screen.getByRole('radio', { name: 'Option 2 is correct' })); click('Add question');
     await screen.findByText('Question added successfully.');
     expect(api.addQuestion).toHaveBeenCalledWith(9, { questionText: 'New question?', points: 10, displayOrder: 2 });
@@ -137,7 +139,7 @@ test('adds a question with all four options', async () => {
 });
 test('does not reset question inputs after creation fails', async () => {
     await open(); api.addQuestion.mockRejectedValue(new Error('Question failed.'));
-    change('Question text', 'Retry question?'); ['A','B','C','D'].forEach((value, i) => change(`Option ${i + 1}`, value)); click('Add question');
+    change('Question text', 'Retry question?');['A', 'B', 'C', 'D'].forEach((value, i) => change(`Option ${i + 1}`, value)); click('Add question');
     expect(await screen.findByRole('alert')).toHaveTextContent('Question failed.');
     expect(screen.getByLabelText('Question text')).toHaveValue('Retry question?'); expect(api.addOption).not.toHaveBeenCalled();
 });
@@ -148,3 +150,40 @@ test('disables mutation and navigation controls during publication', async () =>
     await act(async () => resolve({ ...draft, status: 'PUBLISHED' }));
     expect(screen.getByRole('button', { name: 'Close assessment' })).toBeEnabled();
 });
+test.each(["PUBLISHED", "CLOSED"])(
+    "renders %s assessment details without duplicate React keys",
+    async status => {
+        const consoleError = jest
+            .spyOn(console, "error")
+            .mockImplementation(() => { });
+
+        try {
+            await open(status);
+
+            expect(
+                screen.getByRole("heading", {
+                    name: "Learner results"
+                })
+            ).toBeInTheDocument();
+
+            expect(
+                screen.getByRole("heading", {
+                    name: "Assessment questions"
+                })
+            ).toBeInTheDocument();
+
+            const duplicateKeyWarnings =
+                consoleError.mock.calls.filter(args =>
+                    args.some(arg =>
+                        String(arg).includes(
+                            "same key"
+                        )
+                    )
+                );
+
+            expect(duplicateKeyWarnings).toHaveLength(0);
+        } finally {
+            consoleError.mockRestore();
+        }
+    }
+);
