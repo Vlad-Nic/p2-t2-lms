@@ -26,6 +26,9 @@ class AssessmentAccessServiceTest {
         @Mock
         private EnrollmentService enrollmentService;
 
+        @Mock
+        private com.revature.p2.team.lms.course.service.CourseAccessService courseAccessService;
+
         @InjectMocks
         private AssessmentAccessService accessService;
 
@@ -130,14 +133,12 @@ class AssessmentAccessServiceTest {
                                 trainerId, RoleName.TRAINER))
                                 .thenReturn(true);
 
+                doThrow(new AccessDeniedException("You do not manage this course."))
+                                .when(courseAccessService).requireTrainerCourse(trainerId, courseId);
                 AccessDeniedException exception = assertThrows(
                                 AccessDeniedException.class,
-                                () -> accessService.requireCourseManagementAccess(
-                                                trainerId, courseId));
-
-                assertEquals(
-                                "Course management access has not been established.",
-                                exception.getMessage());
+                                () -> accessService.requireCourseManagementAccess(trainerId, courseId));
+                assertEquals("You do not manage this course.", exception.getMessage());
 
                 verify(identityService).isActiveUserWithRole(
                                 trainerId, RoleName.TRAINER);
@@ -412,5 +413,26 @@ class AssessmentAccessServiceTest {
                                 AccessDeniedException.class,
                                 () -> accessServiceSpy.requireCourseResultAccess(
                                                 viewerId, resultCourseId));
+        }
+        @Test
+        void activeTrainerCanManageAssignedCourse() {
+                when(identityService.isActiveUserWithRole(trainerId, RoleName.TRAINER)).thenReturn(true);
+                assertDoesNotThrow(() -> accessService.requireCourseManagementAccess(trainerId, courseId));
+                verify(courseAccessService).requireTrainerCourse(trainerId, courseId);
+        }
+
+        @Test
+        void trainerDiscoveryIsRoleCheckedAndDelegatesToM2() {
+                var course = new com.revature.p2.team.lms.course.dto.CourseReference(courseId, "Java", "Java course",
+                                com.revature.p2.team.lms.course.enums.CourseStatus.DRAFT);
+                when(identityService.isActiveUserWithRole(trainerId, RoleName.TRAINER)).thenReturn(true);
+                when(courseAccessService.getTrainerCourses(trainerId)).thenReturn(java.util.List.of(course));
+                assertEquals(java.util.List.of(course), accessService.getTrainerCourses(trainerId));
+        }
+
+        @Test
+        void inactiveTrainerCannotDiscoverCourses() {
+                assertThrows(AccessDeniedException.class, () -> accessService.getTrainerCourses(trainerId));
+                verifyNoInteractions(courseAccessService);
         }
 }

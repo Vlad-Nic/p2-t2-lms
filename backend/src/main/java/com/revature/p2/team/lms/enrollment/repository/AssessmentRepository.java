@@ -20,4 +20,6 @@ public interface AssessmentRepository
     List<Assessment> findByCourseIdAndStatusAndActiveTrue(
             Long courseId,
             AssessmentStatus status);
+
+    List<Assessment> findByStatusInAndActiveTrueOrderByCourseIdAscIdAsc(List<AssessmentStatus> statuses);
 }

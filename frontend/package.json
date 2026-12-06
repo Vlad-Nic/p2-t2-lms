@@ -10,7 +10,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:run": "jest --runInBand"
+    "test:run": "jest --runInBand",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -21,6 +23,7 @@
     "@babel/core": "^7.29.13",
     "@babel/preset-env": "^7.29.14",
     "@babel/preset-react": "^7.29.7",
+    "@playwright/test": "^1.57.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",

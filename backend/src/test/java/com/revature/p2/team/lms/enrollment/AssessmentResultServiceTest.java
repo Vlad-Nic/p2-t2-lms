@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptResponse;
@@ -24,6 +23,9 @@ import com.revature.p2.team.lms.enrollment.service.AssessmentAccessService;
 import com.revature.p2.team.lms.enrollment.service.AssessmentService;
 import com.revature.p2.team.lms.enrollment.service.AssessmentResultService;
 
+import com.revature.p2.team.lms.identity.service.IdentityService;
+import com.revature.p2.team.lms.identity.dto.UserSummary;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,6 +58,9 @@ class AssessmentResultServiceTest {
 
     @Mock
     private AttemptAnswerRepository attemptAnswerRepository;
+
+    @Mock
+    private IdentityService identityService;
 
     @InjectMocks
     private AssessmentResultService resultService;
@@ -557,6 +562,28 @@ class AssessmentResultServiceTest {
         assertTrue(result.attempt().passed());
     }
 
+    @Test
+    void getAssessmentResults_shouldResolveNamesOncePerLearner() {
+        mockAssessment();
+        mockResults();
+        when(identityService.findUserById(learnerId)).thenReturn(Optional.of(
+                new UserSummary(learnerId, "demo@example.test", "Alex", "Morgan", Set.of(), true)));
+        var results = resultService.getAssessmentResults(trainerId, assessmentId);
+        assertEquals("Alex Morgan", results.get(0).learnerName());
+        assertNull(results.get(1).learnerName());
+        assertEquals("Alex Morgan", results.get(2).learnerName());
+        verify(identityService, times(1)).findUserById(learnerId);
+        verify(identityService, times(1)).findUserById(otherLearnerId);
+    }
+
+    @Test
+    void getAttemptDetails_shouldResolveLearnerName() {
+        mockAttemptDetails();
+        when(identityService.findUserById(learnerId)).thenReturn(Optional.of(
+                new UserSummary(learnerId, "demo@example.test", "Alex", "Morgan", Set.of(), false)));
+        assertEquals("Alex Morgan", resultService.getAttemptDetails(trainerId, attemptId).attempt().learnerName());
+    }
+
     private void mockAssessment() {
 
         when(assessmentService.getAssessment(assessmentId))
@@ -602,5 +629,21 @@ class AssessmentResultServiceTest {
                 "Course result access denied."))
                 .when(assessmentAccessService)
                 .requireCourseResultAccess(viewerId, courseId);
+    }
+    @Test
+    void adminDiscoveryRequiresActiveAdministratorAndReturnsAssessmentMetadata() {
+        when(assessmentService.getResultAssessments()).thenReturn(List.of(assessment));
+        var result = resultService.getAdminAssessments(adminId);
+        assertEquals(1, result.size());
+        assertEquals(assessmentId, result.getFirst().id());
+        assertEquals(courseId, result.getFirst().courseId());
+        verify(assessmentAccessService).requireActiveAdmin(adminId);
+    }
+
+    @Test
+    void nonAdminCannotDiscoverAllAssessments() {
+        doThrow(new AccessDeniedException("Admin required")).when(assessmentAccessService).requireActiveAdmin(trainerId);
+        assertThrows(AccessDeniedException.class, () -> resultService.getAdminAssessments(trainerId));
+        verifyNoInteractions(assessmentService);
     }
 }
