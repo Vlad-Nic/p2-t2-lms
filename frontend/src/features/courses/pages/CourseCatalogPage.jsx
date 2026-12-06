@@ -19,10 +19,12 @@ function isCourseSummary(course) {
     );
 }
 
-// Tests supply a loader explicitly; the default service still reports an unfinished API.
+// Tests supply a loader explicitly; the default loader calls GET /api/v1/courses.
+// courseHref (optional) turns each card title into a link to its details page.
 export default function CourseCatalogPage({
                                               loadCourses = searchCourses,
                                               categories = [],
+                                              courseHref,
                                           }) {
     // The page controls both inputs; the reusable children report changes through props.
     const [query, setQuery] = useState("");
@@ -100,7 +102,7 @@ export default function CourseCatalogPage({
             )}
 
             {request.status === "success" && (
-                <CourseList courses={request.courses} />
+                <CourseList courses={request.courses} courseHref={courseHref} />
             )}
         </section>
     );
