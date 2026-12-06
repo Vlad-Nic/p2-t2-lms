@@ -2433,62 +2433,20 @@ describe("assessmentMock", () => {
                 .toBe(secondOption.id);
         });
 
-        test("preserves independent correct-answer flags in draft questions", async () => {
-            const { assessment, question } =
-                await createDraftQuestion();
-
-            await assessmentMock.addOption(
-                question.id,
-                optionData
-            );
-
-            await assessmentMock.addOption(
-                question.id,
-                {
-                    ...optionData,
-                    optionText: "Another Correct Answer",
-                    displayOrder: 2
-                }
-            );
-
-            const detail = await assessmentMock.getAssessment(
-                assessment.id
-            );
-
-            expect(
-                detail.questions[0].options.map(
-                    option => option.correct
-                )
-            ).toEqual([true, true]);
+        test("rejects a second correct option without changing the first", async () => {
+            const { question } = await createDraftQuestion();
+            const first = await assessmentMock.addOption(question.id, optionData);
+            await expect(assessmentMock.addOption(question.id, { ...optionData, optionText: "Second", displayOrder: 2 })).rejects.toThrow("A question can have only one correct answer. Unmark the existing correct answer first.");
+            expect(await assessmentMock.getOptions(question.id)).toEqual([first]);
         });
 
-        test("rejects publication when a question has multiple correct options", async () => {
-            const { assessment, question } =
-                await createDraftQuestion();
-
-            await assessmentMock.addOption(
-                question.id,
-                optionData
-            );
-
-            await assessmentMock.addOption(
-                question.id,
-                {
-                    ...optionData,
-                    optionText: "Another Correct Answer",
-                    displayOrder: 2
-                }
-            );
-
-            await expect(
-                assessmentMock.publishAssessment(assessment.id)
-            ).rejects.toThrow("exactly one correct answer");
-
-            const detail = await assessmentMock.getAssessment(
-                assessment.id
-            );
-
-            expect(detail.assessment.status).toBe("DRAFT");
+        test("rejects an invalid option at save time and still permits a valid publication", async () => {
+            const { assessment, question } = await createDraftQuestion();
+            await assessmentMock.addOption(question.id, optionData);
+            await expect(assessmentMock.addOption(question.id, { ...optionData, displayOrder: 2 })).rejects.toThrow("A question can have only one correct answer. Unmark the existing correct answer first.");
+            expect((await assessmentMock.getAssessment(assessment.id)).assessment.status).toBe("DRAFT");
+            await assessmentMock.addOption(question.id, { ...optionData, correct: false, displayOrder: 2 });
+            expect((await assessmentMock.publishAssessment(assessment.id)).status).toBe("PUBLISHED");
         });
 
         test("rejects option creation for a nonexistent question", async () => {
@@ -2850,6 +2808,7 @@ describe("assessmentMock", () => {
                     question.id,
                     {
                         ...optionData,
+                        correct: false,
                         optionText: `Option ${displayOrder}`,
                         displayOrder
                     }
@@ -2877,6 +2836,7 @@ describe("assessmentMock", () => {
                 question.id,
                 {
                     ...optionData,
+                    correct: false,
                     optionText: "Second Option"
                 }
             );
@@ -3134,78 +3094,21 @@ describe("assessmentMock", () => {
             expect(updated.correct).toBe(true);
         });
 
-        test("does not clear another option's correct flag during updates", async () => {
+        test("rejects making a second option correct without mutating either option", async () => {
             const { question } = await createDraftQuestion();
-
-            await assessmentMock.addOption(
-                question.id,
-                optionData
-            );
-
-            const second = await assessmentMock.addOption(
-                question.id,
-                {
-                    optionText: "Second Answer",
-                    correct: false,
-                    displayOrder: 2
-                }
-            );
-
-            await assessmentMock.updateOption(
-                second.id,
-                {
-                    optionText: "Second Answer",
-                    correct: true,
-                    displayOrder: 2
-                }
-            );
-
-            const options = await assessmentMock.getOptions(
-                question.id
-            );
-
-            expect(
-                options.map(option => option.correct)
-            ).toEqual([true, true]);
+            const first = await assessmentMock.addOption(question.id, optionData);
+            const second = await assessmentMock.addOption(question.id, { ...optionData, correct: false, displayOrder: 2 });
+            await expect(assessmentMock.updateOption(second.id, { ...optionData, optionText: "Changed", correct: true, displayOrder: 2 })).rejects.toThrow("A question can have only one correct answer. Unmark the existing correct answer first.");
+            expect(await assessmentMock.getOptions(question.id)).toEqual([first, second]);
         });
 
-        test("allows publication after correcting multiple correct options", async () => {
-            const { assessment, question } =
-                await createDraftQuestion();
-
-            await assessmentMock.addOption(
-                question.id,
-                optionData
-            );
-
-            const second = await assessmentMock.addOption(
-                question.id,
-                {
-                    optionText: "Second Answer",
-                    correct: true,
-                    displayOrder: 2
-                }
-            );
-
-            await expect(
-                assessmentMock.publishAssessment(assessment.id)
-            ).rejects.toThrow("exactly one correct answer");
-
-            await assessmentMock.updateOption(
-                second.id,
-                {
-                    optionText: "Second Answer",
-                    correct: false,
-                    displayOrder: 2
-                }
-            );
-
-            const published =
-                await assessmentMock.publishAssessment(
-                    assessment.id
-                );
-
-            expect(published.status).toBe("PUBLISHED");
+        test("allows changing the correct answer after clearing the previous one", async () => {
+            const { assessment, question } = await createDraftQuestion();
+            const first = await assessmentMock.addOption(question.id, optionData);
+            const second = await assessmentMock.addOption(question.id, { ...optionData, correct: false, displayOrder: 2 });
+            await assessmentMock.updateOption(first.id, { ...optionData, correct: false });
+            await assessmentMock.updateOption(second.id, { ...optionData, correct: true, displayOrder: 2 });
+            expect((await assessmentMock.publishAssessment(assessment.id)).status).toBe("PUBLISHED");
         });
 
         test("rejects updates to a nonexistent option", async () => {
@@ -3426,6 +3329,7 @@ describe("assessmentMock", () => {
                 question.id,
                 {
                     ...optionData,
+                    correct: false,
                     displayOrder: 2
                 }
             );
@@ -3840,45 +3744,13 @@ describe("assessmentMock", () => {
             );
         });
 
-        test("allows publication after deleting an extra correct option", async () => {
-            const { assessment, question } =
-                await createDraftQuestion();
-
-            await assessmentMock.addOption(
-                question.id,
-                optionData
-            );
-
-            const extraCorrect = await assessmentMock.addOption(
-                question.id,
-                {
-                    optionText: "Another Correct Answer",
-                    correct: true,
-                    displayOrder: 2
-                }
-            );
-
-            await assessmentMock.addOption(
-                question.id,
-                {
-                    optionText: "Incorrect Answer",
-                    correct: false,
-                    displayOrder: 3
-                }
-            );
-
-            await expect(
-                assessmentMock.publishAssessment(assessment.id)
-            ).rejects.toThrow("exactly one correct answer");
-
-            await assessmentMock.deleteOption(extraCorrect.id);
-
-            const published =
-                await assessmentMock.publishAssessment(
-                    assessment.id
-                );
-
-            expect(published.status).toBe("PUBLISHED");
+        test("allows a replacement correct answer after deleting the original", async () => {
+            const { assessment, question } = await createDraftQuestion();
+            const original = await assessmentMock.addOption(question.id, optionData);
+            await assessmentMock.addOption(question.id, { ...optionData, correct: false, displayOrder: 2 });
+            await assessmentMock.deleteOption(original.id);
+            await assessmentMock.addOption(question.id, { ...optionData, correct: true, displayOrder: 3 });
+            expect((await assessmentMock.publishAssessment(assessment.id)).status).toBe("PUBLISHED");
         });
 
         test("preserves draft status when deleted options invalidate publication", async () => {

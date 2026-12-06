@@ -23,6 +23,9 @@ import com.revature.p2.team.lms.enrollment.service.AssessmentAccessService;
 import com.revature.p2.team.lms.enrollment.service.AssessmentService;
 import com.revature.p2.team.lms.enrollment.service.AssessmentResultService;
 
+import com.revature.p2.team.lms.identity.service.IdentityService;
+import com.revature.p2.team.lms.identity.dto.UserSummary;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,6 +58,9 @@ class AssessmentResultServiceTest {
 
     @Mock
     private AttemptAnswerRepository attemptAnswerRepository;
+
+    @Mock
+    private IdentityService identityService;
 
     @InjectMocks
     private AssessmentResultService resultService;
@@ -554,6 +560,28 @@ class AssessmentResultServiceTest {
 
         assertEquals(70.0, result.attempt().percentage());
         assertTrue(result.attempt().passed());
+    }
+
+    @Test
+    void getAssessmentResults_shouldResolveNamesOncePerLearner() {
+        mockAssessment();
+        mockResults();
+        when(identityService.findUserById(learnerId)).thenReturn(Optional.of(
+                new UserSummary(learnerId, "demo@example.test", "Alex", "Morgan", Set.of(), true)));
+        var results = resultService.getAssessmentResults(trainerId, assessmentId);
+        assertEquals("Alex Morgan", results.get(0).learnerName());
+        assertNull(results.get(1).learnerName());
+        assertEquals("Alex Morgan", results.get(2).learnerName());
+        verify(identityService, times(1)).findUserById(learnerId);
+        verify(identityService, times(1)).findUserById(otherLearnerId);
+    }
+
+    @Test
+    void getAttemptDetails_shouldResolveLearnerName() {
+        mockAttemptDetails();
+        when(identityService.findUserById(learnerId)).thenReturn(Optional.of(
+                new UserSummary(learnerId, "demo@example.test", "Alex", "Morgan", Set.of(), false)));
+        assertEquals("Alex Morgan", resultService.getAttemptDetails(trainerId, attemptId).attempt().learnerName());
     }
 
     private void mockAssessment() {

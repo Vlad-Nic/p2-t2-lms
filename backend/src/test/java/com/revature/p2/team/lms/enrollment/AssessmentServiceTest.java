@@ -683,6 +683,46 @@ class AssessmentServiceTest {
         }
 
         @Test
+        void addQuestionOption_shouldRejectSecondCorrectOptionBeforeSaving() {
+                when(questionRepository.findByIdAndActiveTrue(questionId)).thenReturn(Optional.of(question));
+                when(questionOptionRepository.findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(questionId))
+                                .thenReturn(List.of(option));
+                var error = assertThrows(InvalidAssessmentConfigurationException.class,
+                                () -> assessmentService.addQuestionOption(questionId, "another", true, 2));
+                assertEquals("A question can have only one correct answer. Unmark the existing correct answer first.", error.getMessage());
+                verify(questionOptionRepository, never()).save(any());
+        }
+
+        @Test
+        void updateQuestionOption_shouldRejectSecondCorrectOptionWithoutMutatingOption() {
+                ReflectionTestUtils.setField(question, "id", questionId);
+                ReflectionTestUtils.setField(option, "id", optionId);
+                var second = new QuestionOption(question, "incorrect", false, 2);
+                ReflectionTestUtils.setField(second, "id", 4L);
+                when(questionOptionRepository.findByIdAndActiveTrue(4L)).thenReturn(Optional.of(second));
+                when(questionOptionRepository.findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(questionId))
+                                .thenReturn(List.of(option, second));
+                assertThrows(InvalidAssessmentConfigurationException.class,
+                                () -> assessmentService.updateQuestionOption(4L, "changed", true, 3));
+                assertEquals("incorrect", second.getOptionText());
+                assertFalse(second.isCorrect());
+                assertEquals(2, second.getDisplayOrder());
+                verify(questionOptionRepository, never()).save(any());
+        }
+
+        @Test
+        void updateQuestionOption_shouldAllowEditingExistingCorrectOption() {
+                ReflectionTestUtils.setField(question, "id", questionId);
+                ReflectionTestUtils.setField(option, "id", optionId);
+                when(questionOptionRepository.findByIdAndActiveTrue(optionId)).thenReturn(Optional.of(option));
+                when(questionOptionRepository.findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(questionId))
+                                .thenReturn(List.of(option));
+                when(questionOptionRepository.save(option)).thenReturn(option);
+                assertTrue(assessmentService.updateQuestionOption(optionId, "revised", true, 1).isCorrect());
+                assertEquals("revised", option.getOptionText());
+        }
+
+        @Test
         void addQuestionOption_shouldSaveOption() {
 
                 when(questionRepository
@@ -1068,9 +1108,10 @@ class AssessmentServiceTest {
                                 .countByQuestion_IdAndActiveTrue(questionId))
                                 .thenReturn(0L);
 
-                assertThrows(
+                var error = assertThrows(
                                 InvalidAssessmentConfigurationException.class,
                                 () -> assessmentService.publishAssessment(assessmentId));
+                assertEquals("Question 1 must contain at least two active answer options.", error.getMessage());
 
                 assertEquals(
                                 AssessmentStatus.DRAFT,
@@ -1113,9 +1154,10 @@ class AssessmentServiceTest {
                                                 questionId))
                                 .thenReturn(0L);
 
-                assertThrows(
+                var error = assertThrows(
                                 InvalidAssessmentConfigurationException.class,
                                 () -> assessmentService.publishAssessment(assessmentId));
+                assertEquals("Question 1 must contain exactly one correct answer.", error.getMessage());
 
                 assertEquals(
                                 AssessmentStatus.DRAFT,
@@ -1185,9 +1227,10 @@ class AssessmentServiceTest {
                                 .countByQuestion_IdAndActiveTrue(secondQuestionId))
                                 .thenReturn(1L);
 
-                assertThrows(
+                var error = assertThrows(
                                 InvalidAssessmentConfigurationException.class,
                                 () -> assessmentService.publishAssessment(assessmentId));
+                assertEquals("Question 2 must contain at least two active answer options.", error.getMessage());
 
                 assertEquals(
                                 AssessmentStatus.DRAFT,

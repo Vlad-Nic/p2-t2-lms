@@ -90,7 +90,7 @@ test('preserves draft when publication fails', async () => {
 });
 test('updates question metadata without losing its options', async () => {
     await open(); api.updateQuestion.mockResolvedValue({ ...question, questionText: 'Updated question?', points: 20, options: undefined });
-    click('Edit question'); change('Edit question text', 'Updated question?'); change('Edit question points', '20'); click('Save question');
+    click('Edit question'); expect(screen.queryByLabelText('Question display order')).not.toBeInTheDocument(); change('Edit question text', 'Updated question?'); change('Edit question points', '20'); click('Save question');
     await screen.findByRole('heading', { name: 'Updated question?' });
     expect(api.updateQuestion).toHaveBeenCalledWith(11, { questionText: 'Updated question?', points: 20, displayOrder: 1 });
     expect(screen.getByText('First answer')).toBeInTheDocument();
@@ -101,12 +101,12 @@ test('deletes a question', async () => {
 });
 test('adds an option to an existing question', async () => {
     await open(); api.addOption.mockResolvedValue({ id: 22, questionId: 11, optionText: 'Second answer', correct: false, displayOrder: 2 });
-    click('Add option'); change('Answer text', 'Second answer'); click('Save option');
+    click('Add option'); expect(screen.queryByLabelText('Option display order')).not.toBeInTheDocument(); change('Answer text', 'Second answer'); click('Save option');
     await screen.findByText('Second answer'); expect(api.addOption).toHaveBeenCalledWith(11, { optionText: 'Second answer', correct: false, displayOrder: 2 });
 });
 test('edits an option', async () => {
     await open(); api.updateOption.mockResolvedValue({ ...option, optionText: 'Revised answer' });
-    click('Edit option'); change('Answer text', 'Revised answer'); click('Save option');
+    click('Edit option'); expect(screen.queryByLabelText('Option display order')).not.toBeInTheDocument(); change('Answer text', 'Revised answer'); click('Save option');
     await screen.findByText('Revised answer'); expect(api.updateOption).toHaveBeenCalledWith(21, { optionText: 'Revised answer', correct: true, displayOrder: 1 });
 });
 test('deletes an option', async () => {
@@ -187,3 +187,30 @@ test.each(["PUBLISHED", "CLOSED"])(
         }
     }
 );
+
+test('rejects a second correct answer when saving a new option', async () => {
+    await open(); click('Add option'); change('Answer text', 'Second answer');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Correct answer' }));
+    click('Save option');
+    expect(screen.getByRole('alert')).toHaveTextContent('A question can have only one correct answer. Unmark the existing correct answer first.');
+    expect(api.addOption).not.toHaveBeenCalled();
+    expect(api.publishAssessment).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Answer text')).toHaveValue('Second answer');
+    api.addOption.mockResolvedValue({ id: 22, questionId: 11, optionText: 'Second answer', correct: false, displayOrder: 2 });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Correct answer' }));
+    click('Save option'); await screen.findByText('Second answer');
+    expect(api.addOption).toHaveBeenCalledWith(11, { optionText: 'Second answer', correct: false, displayOrder: 2 });
+});
+
+ test('uses accessible icon-only edit and delete option controls', async () => {
+    await open();
+    for (const name of ['Edit option', 'Delete option']) {
+        const button = screen.getByRole('button', { name });
+        expect(button).toHaveAttribute('title', name);
+        expect(button.textContent.trim()).toBe('');
+        expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+    click('Edit option');
+    expect(screen.getByLabelText('Answer text')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete option' })).toBeDisabled();
+});
