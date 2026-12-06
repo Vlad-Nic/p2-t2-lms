@@ -44,16 +44,25 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
     }
 
     return (
-        <section aria-labelledby="moderation-heading">
-            <h1 id="moderation-heading">Review moderation</h1>
-            <p>Reviews stay hidden from learners until you publish them.</p>
+        <section aria-labelledby="moderation-heading" className="m4-theme m4-page m5-reviews">
+            <p className="m5-eyebrow">FIELDWORK / REVIEW MODERATION</p>
+            <header className="m4-page-header">
+                <h1 id="moderation-heading" className="m4-page-title">Review moderation</h1>
+                <p className="m4-page-description">Reviews stay hidden from learners until you publish them.</p>
+            </header>
 
-            {notice?.type === "success" && <p role="status">{notice.message}</p>}
-            {notice?.type === "error" && <p role="alert">{notice.message}</p>}
+            {notice?.type === "success" && (
+                <p role="status" className="m4-feedback-message m4-feedback-message--success">{notice.message}</p>
+            )}
+            {notice?.type === "error" && (
+                <p role="alert" className="m4-feedback-message m4-feedback-message--error">{notice.message}</p>
+            )}
 
             {state.status === "loading" && <p role="status">Loading reviews...</p>}
             {state.status === "error" && <p role="alert">Unable to load the moderation queue.</p>}
-            {state.status === "success" && state.reviews.length === 0 && <p>No reviews waiting for moderation.</p>}
+            {state.status === "success" && state.reviews.length === 0 && (
+                <p className="m4-card m5-empty">No reviews waiting for moderation.</p>
+            )}
             {state.status === "success" && state.reviews.length > 0 && (
                 <ul aria-label="Reviews waiting for moderation" className="review-list">
                     {state.reviews.map((review) => (

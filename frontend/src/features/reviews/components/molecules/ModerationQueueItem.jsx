@@ -9,19 +9,19 @@ function formatDate(value) {
 
 export default function ModerationQueueItem({ review, busy = false, onModerate }) {
     return (
-        <li aria-label={`Review ${review.id}`}>
+        <li aria-label={`Review ${review.id}`} className="m4-card">
             <RatingStars value={review.rating} />
             {review.content ? <p>{review.content}</p> : <p><em>No written review</em></p>}
-            <small>
+            <small className="m5-meta">
                 <Link to={`/courses/${review.courseId}/reviews`}>Course {review.courseId}</Link>
                 {" · "}Learner {review.learnerId}
                 {" · "}{formatDate(review.createdAt)}
             </small>
             <div className="moderation-actions">
-                <Button disabled={busy} onClick={() => onModerate(review, "PUBLISHED")}>
+                <Button className="m4-button-primary" disabled={busy} onClick={() => onModerate(review, "PUBLISHED")}>
                     Publish
                 </Button>
-                <Button disabled={busy} onClick={() => onModerate(review, "HIDDEN")}>
+                <Button className="m4-button-secondary" disabled={busy} onClick={() => onModerate(review, "HIDDEN")}>
                     Hide
                 </Button>
             </div>

@@ -194,6 +194,10 @@ export default function MyLearningPage() {
         );
     }
 
+    function handleLeaveReview(courseId) {
+        navigate(`/courses/${courseId}/reviews`);
+    }
+
     const enrolledCourses = courses.filter(course =>
         enrollments.some(
             enrollment =>
@@ -235,6 +239,7 @@ export default function MyLearningPage() {
                     handleCancel(enrollmentId, course.id)
                 }
                 onViewAssessments={handleViewAssessments}
+                onLeaveReview={handleLeaveReview}
             />
         );
     }

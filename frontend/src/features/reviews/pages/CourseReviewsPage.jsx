@@ -2,6 +2,7 @@ import { useState } from "react";
 import CourseRatingSummary from "../components/organisms/CourseRatingSummary.jsx";
 import LearnerReviewPanel from "../components/organisms/LearnerReviewPanel.jsx";
 import ReviewList from "../components/organisms/ReviewList.jsx";
+import "../reviews.css";
 import {
     createReview,
     getCourseRating,
@@ -20,9 +21,16 @@ export default function CourseReviewsPage({
     const [refreshKey, setRefreshKey] = useState(0);
 
     return (
-        <article aria-label="Course reviews page">
-            <h1>Course reviews</h1>
-            <CourseRatingSummary courseId={courseId} loadRating={loadRating} refreshKey={refreshKey} />
+        <article aria-label="Course reviews page" className="m4-theme m4-page m5-reviews">
+            <p className="m5-eyebrow">FIELDWORK / COURSE REVIEWS</p>
+            <header className="m4-page-header">
+                <h1 className="m4-page-title">Course reviews</h1>
+                <p className="m4-page-description">See what learners thought of this course.</p>
+            </header>
+
+            <div className="m4-card m5-rating-card">
+                <CourseRatingSummary courseId={courseId} loadRating={loadRating} refreshKey={refreshKey} />
+            </div>
 
             {isLearner && (
                 <LearnerReviewPanel
@@ -33,8 +41,10 @@ export default function CourseReviewsPage({
                 />
             )}
 
-            <h2>What learners say</h2>
-            <ReviewList courseId={courseId} loadReviews={loadReviews} refreshKey={refreshKey} />
+            <section className="m5-section" aria-labelledby="learner-reviews-heading">
+                <h2 id="learner-reviews-heading">What learners say</h2>
+                <ReviewList courseId={courseId} loadReviews={loadReviews} refreshKey={refreshKey} />
+            </section>
         </article>
     );
 }

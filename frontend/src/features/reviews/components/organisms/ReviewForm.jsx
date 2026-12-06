@@ -51,7 +51,7 @@ export default function ReviewForm({ enrollmentId, submitReview = createReview, 
     }
 
     if (status.state === "submitted") {
-        return <p role="status">{status.message}</p>;
+        return <p role="status" className="m4-feedback-message m4-feedback-message--success">{status.message}</p>;
     }
 
     const submitting = status.state === "submitting";
@@ -60,20 +60,23 @@ export default function ReviewForm({ enrollmentId, submitReview = createReview, 
         <form className="review-form" aria-label="Leave a review" onSubmit={handleSubmit} noValidate>
             <RatingInput value={rating} onChange={setRating} disabled={submitting} />
 
-            <label htmlFor="review-content">Your review (optional)</label>
+            <label htmlFor="review-content" className="m5-label">Your review (optional)</label>
             <textarea
                 id="review-content"
+                className="m5-textarea"
                 value={content}
                 maxLength={MAX_LENGTH}
                 rows={4}
                 disabled={submitting}
                 onChange={(event) => setContent(event.target.value)}
             />
-            <small>{content.length}/{MAX_LENGTH}</small>
+            <small className="m5-counter">{content.length}/{MAX_LENGTH}</small>
 
-            {status.state === "error" && <p role="alert">{status.message}</p>}
+            {status.state === "error" && (
+                <p role="alert" className="m4-feedback-message m4-feedback-message--error">{status.message}</p>
+            )}
 
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" className="m4-button-primary" disabled={submitting}>
                 {submitting ? "Submitting..." : "Submit review"}
             </Button>
         </form>

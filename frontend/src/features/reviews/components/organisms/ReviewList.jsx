@@ -42,10 +42,10 @@ export default function ReviewList({ courseId, loadReviews = getCourseReviews, r
     return (
         <ul aria-label="Course reviews" className="review-list">
             {state.reviews.map((review) => (
-                <li key={review.id}>
+                <li key={review.id} className="m4-card">
                     <RatingStars value={review.rating} />
                     {review.content && <p>{review.content}</p>}
-                    <small>{formatDate(review.createdAt)}</small>
+                    <small className="m5-meta">{formatDate(review.createdAt)}</small>
                 </li>
             ))}
         </ul>

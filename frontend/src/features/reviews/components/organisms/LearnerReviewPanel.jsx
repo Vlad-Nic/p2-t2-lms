@@ -35,19 +35,19 @@ export default function LearnerReviewPanel({
     }
 
     if (state.status === "error") {
-        return <p role="alert">Unable to check your enrollment for this course.</p>;
+        return <p role="alert" className="m4-feedback-message m4-feedback-message--error m5-panel-note">Unable to check your enrollment for this course.</p>;
     }
 
     if (!state.enrollment) {
-        return <p>Enroll in this course to leave a review.</p>;
+        return <p className="m4-feedback-message m4-feedback-message--info m5-panel-note">Enroll in this course to leave a review.</p>;
     }
 
     if (state.enrollment.status !== "COMPLETED") {
-        return <p>Finish this course to leave a review.</p>;
+        return <p className="m4-feedback-message m4-feedback-message--info m5-panel-note">Finish this course to leave a review.</p>;
     }
 
     return (
-        <section aria-label="Your review">
+        <section aria-label="Your review" className="m4-card m5-section">
             <h2>Leave a review</h2>
             <ReviewForm enrollmentId={state.enrollment.id} submitReview={submitReview} onSubmitted={onSubmitted} />
         </section>

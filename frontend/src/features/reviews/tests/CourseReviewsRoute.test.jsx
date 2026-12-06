@@ -15,4 +15,5 @@ test("a logged-in user can open a course's reviews page", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Course reviews" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to course" })).toHaveAttribute("href", "/courses/5");
 });
