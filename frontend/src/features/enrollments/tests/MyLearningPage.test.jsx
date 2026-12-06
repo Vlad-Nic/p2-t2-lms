@@ -1533,4 +1533,20 @@ describe("MyLearningPage", () => {
             ).toBeEnabled();
         });
     });
+
+    describe("M3 content navigation", () => {
+        test("navigates to the selected enrolled course's content using its course ID", async () => {
+            require("../../../config/apiConfig.js").USE_MOCK_API = false;
+            await renderLoadedPage([activeEnrollment, completedEnrollment]);
+            fireEvent.click(getCourseCard("Course #101").getByRole("button", { name: "Continue learning" }));
+            expect(navigate).toHaveBeenLastCalledWith("/my-learning/101/content");
+            fireEvent.click(getCourseCard("Course #102").getByRole("button", { name: "Continue learning" }));
+            expect(navigate).toHaveBeenLastCalledWith("/my-learning/102/content");
+        });
+
+        test("does not offer content navigation for unenrolled mock courses", async () => {
+            await renderLoadedPage();
+            expect(screen.queryByRole("button", { name: "Continue learning" })).not.toBeInTheDocument();
+        });
+    });
 });
