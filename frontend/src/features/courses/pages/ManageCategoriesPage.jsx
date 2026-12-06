@@ -11,7 +11,7 @@ import {
 } from "../services/courseApi.js";
 import { managementErrorMessage } from "../services/courseErrorMessages.js";
 
-// Page: /admin/categories (Step 20, admin only; the route and the server both check).
+// Page: /courses/categories (Step 20, admin only; the route and the server both check).
 // Lists the active categories (A–Z from the server), lets the admin add one,
 // rename one, or delete one. Deleting a category that a course still uses is
 // refused by the server (409 CATEGORY_IN_USE) and the reason is shown.

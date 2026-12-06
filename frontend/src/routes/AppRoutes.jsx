@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 import ProtectedRoute from "../features/identity/auth/ProtectedRoute.jsx";
-import { homePathFor } from "../features/identity/auth/roles.js";
+import { homePathFor, ROLES } from "../features/identity/auth/roles.js";
 import LoginRoute from "../features/identity/pages/LoginRoute.jsx";
 import RegisterRoute from "../features/identity/pages/RegisterRoute.jsx";
 import AppLayout from "../components/templates/AppLayout.jsx";
@@ -13,7 +13,13 @@ import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
 import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
-import CourseCatalogRoute from "../features/courses/pages/CourseCatalogRoute.jsx";
+import {
+    CatalogueWithManageLink,
+    EditCourseRoute,
+    ManageCategoriesRoute,
+    ManageCoursesRoute,
+    NewCourseRoute,
+} from "../features/courses/pages/CourseManagementRoutes.jsx";
 import CourseDetailsRoute from "../features/courses/pages/CourseDetailsRoute.jsx";
 
 function HomeRedirect() {
@@ -35,8 +41,19 @@ export default function AppRoutes() {
                 <Route element={<AppLayout />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
                     {/* M2: course catalogue and course details (any logged-in user) */}
-                    <Route path="/courses" element={<CourseCatalogRoute />} />
+                    <Route path="/courses" element={<CatalogueWithManageLink />} />
                     <Route path="/courses/:courseId" element={<CourseDetailsRoute />} />
+                    {/* M2 Step 20: course management (trainer or admin). /courses/manage, /courses/new
+                        and /courses/categories are fixed paths, so React Router picks them over /courses/:courseId. */}
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.TRAINER, ROLES.ADMIN]} />}>
+                        <Route path="/courses/manage" element={<ManageCoursesRoute />} />
+                        <Route path="/courses/new" element={<NewCourseRoute />} />
+                        <Route path="/courses/:courseId/edit" element={<EditCourseRoute />} />
+                    </Route>
+                    {/* M2 Step 20: category management (admin only) */}
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+                        <Route path="/courses/categories" element={<ManageCategoriesRoute />} />
+                    </Route>
 
 					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
 					    <Route path="/trainer" element={<TrainerContentManagerPage />} />

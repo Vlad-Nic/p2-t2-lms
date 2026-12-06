@@ -69,7 +69,7 @@ export default function ManageCoursesPage({
     const actions = (
         <>
             <Link to="/courses/new">New course</Link>
-            {isAdmin && <Link to="/admin/categories">Manage categories</Link>}
+            {isAdmin && <Link to="/courses/categories">Manage categories</Link>}
         </>
     );
 

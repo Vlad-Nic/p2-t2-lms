@@ -36,7 +36,7 @@ test("limits management controls to permitted trainers and administrators", asyn
     unmount();
 
     renderPage({ listCourses, isAdmin: true });
-    expect(await screen.findByRole("link", { name: "Manage categories" })).toHaveAttribute("href", "/admin/categories");
+    expect(await screen.findByRole("link", { name: "Manage categories" })).toHaveAttribute("href", "/courses/categories");
     expect(listCourses).toHaveBeenCalledWith({ page: 0, size: 20 });
 });
 

@@ -40,7 +40,7 @@ function renderAs(roles, path) {
                     <Route path="/courses/manage" element={<ManageCoursesRoute />} />
                     <Route path="/courses/new" element={<NewCourseRoute />} />
                     <Route path="/courses/:courseId/edit" element={<EditCourseRoute />} />
-                    <Route path="/admin/categories" element={<ManageCategoriesRoute />} />
+                    <Route path="/courses/categories" element={<ManageCategoriesRoute />} />
                 </Routes>
             </MemoryRouter>
         </AuthProvider>,
@@ -73,6 +73,6 @@ test("new, edit and categories routes open their pages", async () => {
     expect(screen.getByLabelText("Trainer user ID")).toBeInTheDocument();
     second.unmount();
 
-    renderAs(["ADMIN"], "/admin/categories");
+    renderAs(["ADMIN"], "/courses/categories");
     expect(await screen.findByText("No categories yet.")).toBeInTheDocument();
 });
