@@ -19,7 +19,7 @@ export default function AppLayout() {
                     actions={<NotificationCenter key={user.id} initialNotifications={previewNotifications} />}
                     onLogout={() => {
                         signOut();
-                        navigate("/login", { replace: true });
+                        navigate("/login", { replace: true, state: null });
                     }}
                 />
             </header>
