@@ -5,6 +5,8 @@ import com.revature.p2.team.lms.course.model.Course;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -25,4 +27,22 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     // How many courses are not soft-deleted (any status). Used by the
     // Module 6 reporting dashboard through CourseStatistics.
     long countByActiveTrue();
+
+    // Catalogue search (Step 17): active courses with one status, optionally in
+    // one category, optionally matching a lower-case LIKE pattern on the title
+    // or description. A null parameter means "no filter".
+    // LEFT JOIN so courses without a category are not dropped when no
+    // category filter is given. '!' escapes % and _ typed by the user.
+    @Query("""
+            SELECT c FROM Course c LEFT JOIN c.category cat
+            WHERE c.active = TRUE AND c.status = :status
+              AND (:categoryId IS NULL OR cat.id = :categoryId)
+              AND (:pattern IS NULL
+                   OR LOWER(c.title) LIKE :pattern ESCAPE '!'
+                   OR LOWER(c.description) LIKE :pattern ESCAPE '!')
+            """)
+    Page<Course> searchCatalogue(@Param("status") CourseStatus status,
+                                 @Param("categoryId") Long categoryId,
+                                 @Param("pattern") String pattern,
+                                 Pageable pageable);
 }
