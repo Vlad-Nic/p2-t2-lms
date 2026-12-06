@@ -144,6 +144,25 @@ export function createCourseApi({ client = sharedApiClient } = {}) {
             courseRequest(`/courses/${resourceId(id)}/archive`, { method: "PATCH" }, id),
         softDeleteCourse: (id) =>
             request(`/courses/${resourceId(id)}`, { method: "DELETE", noContent: true }),
+        // Step 20: management calls for the trainer/admin pages.
+        // GET /courses/manage: a trainer gets their own courses, an admin all of them, in every status.
+        listManageableCourses: ({ page = 0, size = 20 } = {}) =>
+            readPage("/courses/manage", { page, size }, isCourse),
+        addObjective: (id, text) =>
+            courseRequest(`/courses/${resourceId(id)}/objectives`, { method: "POST", body: { text } }, id),
+        removeObjective: (id, objectiveId) =>
+            request(`/courses/${resourceId(id)}/objectives/${resourceId(objectiveId)}`,
+                { method: "DELETE", noContent: true }),
+        addPrerequisite: (id, prerequisiteId) =>
+            courseRequest(`/courses/${resourceId(id)}/prerequisites`,
+                { method: "POST", body: { prerequisiteId: Number(resourceId(prerequisiteId)) } }, id),
+        removePrerequisite: (id, prerequisiteId) =>
+            request(`/courses/${resourceId(id)}/prerequisites/${resourceId(prerequisiteId)}`,
+                { method: "DELETE", noContent: true }),
+        // Admin only (the server answers 403 for anyone else).
+        assignTrainer: (id, trainerId) =>
+            courseRequest(`/courses/${resourceId(id)}/trainer`,
+                { method: "PUT", body: { trainerId: Number(resourceId(trainerId)) } }, id),
         // Categories return the complete page. Future pickers must handle pagination;
         // this method must not silently claim the first page is every category.
         listCategories: (filters) => readPage("/categories", filters, isCategory),
@@ -165,6 +184,12 @@ export const updateCourse = (...args) => api.updateCourse(...args);
 export const publishCourse = (...args) => api.publishCourse(...args);
 export const archiveCourse = (...args) => api.archiveCourse(...args);
 export const softDeleteCourse = (...args) => api.softDeleteCourse(...args);
+export const listManageableCourses = (...args) => api.listManageableCourses(...args);
+export const addObjective = (...args) => api.addObjective(...args);
+export const removeObjective = (...args) => api.removeObjective(...args);
+export const addPrerequisite = (...args) => api.addPrerequisite(...args);
+export const removePrerequisite = (...args) => api.removePrerequisite(...args);
+export const assignTrainer = (...args) => api.assignTrainer(...args);
 export const listCategories = (...args) => api.listCategories(...args);
 export const createCategory = (...args) => api.createCategory(...args);
 export const updateCategory = (...args) => api.updateCategory(...args);
