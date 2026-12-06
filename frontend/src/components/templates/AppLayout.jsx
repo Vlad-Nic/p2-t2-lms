@@ -5,14 +5,14 @@ import NotificationCenter from "../../features/notifications/NotificationCenter.
 import { previewNotifications } from "../../features/notifications/mocks/previewNotifications.js";
 
 // Template: nav bar (with the M6 notification bell) on top, the current page below.
-// Used by every logged-in page.
+// Used by every logged-in page. Look: lms-* classes in src/styles/theme.css.
 export default function AppLayout() {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
 
     return (
-        <div style={{ fontFamily: "sans-serif" }}>
-            <header style={{ padding: "1rem 2rem", borderBottom: "1px solid #ddd" }}>
+        <div className="lms-shell">
+            <header className="lms-header">
                 <NavBar
                     user={user}
                     // key: a different user gets a fresh notification list
@@ -23,7 +23,7 @@ export default function AppLayout() {
                     }}
                 />
             </header>
-            <main style={{ padding: "2rem" }}>
+            <main className="lms-main">
                 <Outlet />
             </main>
         </div>

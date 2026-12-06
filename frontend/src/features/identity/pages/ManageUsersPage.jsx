@@ -230,10 +230,10 @@ export default function ManageUsersPage({ api = adminUserApi, pageSize = PAGE_SI
 const styles = {
     page: { padding: "1rem 0" },
     search: { display: "flex", gap: "0.5rem", alignItems: "center", marginBottom: "1rem" },
-    error: { color: "#b91c1c" },
-    notice: { color: "#166534" },
+    error: { color: "#a34532" },
+    notice: { color: "#236b63" },
     table: { borderCollapse: "collapse", width: "100%" },
-    cell: { border: "1px solid #ddd", padding: "0.5rem", textAlign: "left" },
+    cell: { border: "1px solid #d9d6c8", padding: "0.5rem", textAlign: "left" },
     role: { marginRight: "0.75rem", whiteSpace: "nowrap" },
     pager: { display: "flex", gap: "1rem", alignItems: "center", marginTop: "1rem" },
 };
