@@ -326,6 +326,8 @@ public class AssessmentService {
 
                 validateOptionDetails(optionText, displayOrder);
 
+                requireNoOtherCorrectOption(questionId, null, correct);
+
                 QuestionOption option = new QuestionOption(
                                 question,
                                 optionText.trim(),
@@ -359,11 +361,23 @@ public class AssessmentService {
 
                 validateOptionDetails(optionText, displayOrder);
 
+                requireNoOtherCorrectOption(option.getQuestion().getId(), optionId, correct);
+
                 option.setOptionText(optionText.trim());
                 option.setCorrect(correct);
                 option.setDisplayOrder(displayOrder);
 
                 return questionOptionRepository.save(option);
+        }
+
+        private void requireNoOtherCorrectOption(Long questionId, Long editedOptionId, boolean correct) {
+                if (correct && questionOptionRepository
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(questionId)
+                                .stream().anyMatch(existing -> existing.isCorrect()
+                                                && (editedOptionId == null || !editedOptionId.equals(existing.getId())))) {
+                        throw new InvalidAssessmentConfigurationException(
+                                        "A question can have only one correct answer. Unmark the existing correct answer first.");
+                }
         }
 
         @Transactional
@@ -453,13 +467,13 @@ public class AssessmentService {
                                         "Assessment total points exceed the supported maximum.");
                 }
 
-                for (Question question : questions) {
+                for (int index = 0; index < questions.size(); index++) {
 
-                        validateQuestionForPublication(question);
+                        validateQuestionForPublication(questions.get(index), index + 1);
                 }
         }
 
-        private void validateQuestionForPublication(Question question) {
+        private void validateQuestionForPublication(Question question, int questionNumber) {
 
                 Long questionId = question.getId();
 
@@ -469,7 +483,7 @@ public class AssessmentService {
                 if (optionCount < 2) {
 
                         throw new InvalidAssessmentConfigurationException(
-                                        "Question " + questionId
+                                        "Question " + questionNumber
                                                         + " must contain at least two active answer options.");
                 }
 
@@ -481,7 +495,7 @@ public class AssessmentService {
                 if (correctOptionCount != 1) {
 
                         throw new InvalidAssessmentConfigurationException(
-                                        "Question " + questionId
+                                        "Question " + questionNumber
                                                         + " must contain exactly one correct answer.");
                 }
         }

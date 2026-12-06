@@ -43,9 +43,9 @@ test("loads course assessments and course-scoped history", async () => {
     assessmentService.getMyAttempts.mockResolvedValue([attempt, { ...attempt, id: 52, assessmentId: 99 }, { ...attempt, id: 53, enrollmentId: 8 }]);
     await loaded();
     expect(assessmentService.getPublishedAssessments).toHaveBeenCalledWith(101);
-    expect(button("View attempt #51")).toBeEnabled();
-    expect(button("View attempt #52")).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "View attempt #53" })).not.toBeInTheDocument();
+    const historyButtons = screen.getAllByRole("button", { name: "View attempt" });
+    expect(historyButtons).toHaveLength(2);
+    historyButtons.forEach(item => expect(item).toBeEnabled());
     expect(screen.getByText("Assessment #99")).toBeInTheDocument();
 });
 test("shows loading and empty states", async () => {
@@ -75,7 +75,7 @@ test("preserves answers across navigation and submits in question order", async 
     expect(screen.getByRole("progressbar", { name: "Assessment progress" })).toHaveAttribute("aria-valuenow", "2");
     click("Question 2"); click("Submit assessment"); await screen.findByText("Assessment not passed");
     expect(assessmentService.submitAssessment).toHaveBeenCalledWith(1, [{ questionId: 11, selectedOptionId: 21 }, { questionId: 12, selectedOptionId: 23 }]);
-    click("Back to assessments"); expect(button("View attempt #51")).toBeEnabled();
+    click("Back to assessments"); expect(button("View attempt")).toBeEnabled();
 });
 test("blocks submission until all questions are answered", async () => { await start(); click("Next question"); expect(button("Submit assessment")).toBeDisabled(); });
 test("preserves answers on failed submission and permits retry", async () => {
@@ -95,14 +95,14 @@ test("confirms exit before discarding answers", async () => {
 });
 test("retakes with a fresh answer state", async () => { await start(); fill(); click("Submit assessment"); await screen.findByText("Assessment not passed"); click("Retake assessment"); await screen.findByText("First question"); expect(screen.getByRole("radio", { name: "Alpha" })).not.toBeChecked(); });
 test("opens a historical attempt without enabling retake", async () => {
-    assessmentService.getMyAttempts.mockResolvedValue([attempt]); await loaded(); click("View attempt #51");
+    assessmentService.getMyAttempts.mockResolvedValue([attempt]); await loaded(); click("View attempt");
     await screen.findByText("Assessment not passed"); expect(assessmentService.getAttemptDetails).toHaveBeenCalledWith(51); expect(screen.queryByRole("button", { name: "Retake assessment" })).not.toBeInTheDocument();
 });
 test("opens a closed assessment attempt without unavailable question metadata", async () => {
     assessmentService.getMyAttempts.mockResolvedValue([{ ...attempt, assessmentId: 99 }]); assessmentService.getAttemptDetails.mockResolvedValue({ ...result, attempt: { ...attempt, assessmentId: 99 } });
-    await loaded(); click("View attempt #51"); expect(await screen.findByText("Question #11")).toBeInTheDocument(); expect(screen.getByText("Your answer: Option #21")).toBeInTheDocument(); expect(assessmentService.getLearnerAssessment).not.toHaveBeenCalled();
+    await loaded(); click("View attempt"); expect(await screen.findByText("Question #11")).toBeInTheDocument(); expect(screen.getByText("Your answer: Option #21")).toBeInTheDocument(); expect(assessmentService.getLearnerAssessment).not.toHaveBeenCalled();
 });
-test("handles historical retrieval errors", async () => { assessmentService.getMyAttempts.mockResolvedValue([attempt]); assessmentService.getAttemptDetails.mockRejectedValueOnce(null); await loaded(); click("View attempt #51"); expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load attempt details"); expect(button("View attempt #51")).toBeEnabled(); });
+test("handles historical retrieval errors", async () => { assessmentService.getMyAttempts.mockResolvedValue([attempt]); assessmentService.getAttemptDetails.mockRejectedValueOnce(null); await loaded(); click("View attempt"); expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load attempt details"); expect(button("View attempt")).toBeEnabled(); });
 test("empty question guard prevents a render crash", () => { render(<AssessmentAttempt detail={{ ...detail, questions: [] }} />); expect(screen.getByText("No questions available.")).toBeInTheDocument(); });
 test("passed result displays score and consistent point badges", () => { render(<AssessmentResult detail={detail} result={{ ...result, attempt: { ...attempt, passed: true, percentage: 100 } }} onBack={jest.fn()} onRetake={jest.fn()} />); expect(screen.getByText("Assessment passed")).toBeInTheDocument(); expect(screen.getByText("10/10 points")).toHaveClass("m4-status"); expect(screen.getByText("0/10 points")).toHaveClass("m4-failed-status"); });
 
@@ -111,8 +111,8 @@ test("uses backend course metadata for history even without current enrollment I
     assessmentService.getMyAttempts.mockResolvedValue([{ ...attempt, courseId: 101, assessmentId: 99, assessmentTitle: "Closed quiz" }, { ...attempt, id: 52, courseId: 102 }]);
     await loaded();
     expect(screen.getByText("Closed quiz")).toBeInTheDocument();
-    expect(button("View attempt #51")).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "View attempt #52" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "View attempt" })).toHaveLength(1);
+    expect(button("View attempt")).toBeEnabled();
     expect(enrollmentService.getEnrollments).not.toHaveBeenCalled();
 });
 test("renders persisted answer metadata without fetching current questions", () => {
@@ -121,4 +121,6 @@ test("renders persisted answer metadata without fetching current questions", () 
     expect(screen.getByText(/Recorded answer/)).toBeInTheDocument();
     expect(screen.getByText("10/15 points")).toBeInTheDocument();
     expect(screen.getByText("75%")).toBeInTheDocument();
+    expect(screen.queryByText("Attempt ID")).not.toBeInTheDocument();
+    expect(screen.queryByText("#51", { exact: true })).not.toBeInTheDocument();
 });

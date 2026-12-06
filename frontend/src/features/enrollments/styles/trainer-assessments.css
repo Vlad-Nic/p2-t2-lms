@@ -179,3 +179,35 @@
     align-items: center;
 }
 .m4-inline-editor .m4-correct-toggle input { width: auto; }
+
+
+/* Dynamic answer fields in the new-question form */
+.m4-option-editor input[type="text"] {
+    flex: 1;
+    min-width: 0;
+}
+.m4-option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--m4-space-sm);
+    min-height: 40px;
+    padding: 8px;
+    flex-shrink: 0;
+    border: 1px solid var(--m4-color-border);
+    border-radius: var(--m4-radius-sm);
+    background: var(--m4-color-surface);
+    color: var(--m4-color-teal);
+    font: inherit;
+    cursor: pointer;
+}
+.m4-option-remove { width: 40px; }
+.m4-option-remove:not(:disabled):hover { color: var(--m4-color-error); border-color: currentColor; }
+.m4-option-add { margin-top: var(--m4-space-md); }
+.m4-option-icon:focus-visible { outline: 2px solid var(--m4-color-teal); outline-offset: 2px; }
+.m4-option-icon:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Compact actions for existing answer options */
+.m4-option-edit { width: 40px; }
+.m4-trainer-option .m4-trainer-actions { margin: 0; margin-left: auto; }
+.m4-option-edit:not(:disabled):hover { border-color: currentColor; }

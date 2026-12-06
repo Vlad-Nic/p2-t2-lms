@@ -148,6 +148,7 @@
 }
 
 .m4-result-card .m4-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--m4-color-border);
     padding-top: var(--m4-space-lg);
     margin-top: var(--m4-space-lg);
@@ -217,3 +218,9 @@
 
 .m4-history-error { margin: var(--m4-space-md) 0; }
 .m4-trainer-results { margin-top: var(--m4-space-lg); }
+
+.m4-history-navigation { margin-bottom: var(--m4-space-lg); }
+.m4-history-course { margin: var(--m4-space-xs) 0 0; color: var(--m4-color-muted); font-size: 0.9rem; }
+@media (max-width: 600px) {
+    .m4-result-card .m4-summary-grid { grid-template-columns: 1fr; }
+}

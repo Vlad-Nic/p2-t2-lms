@@ -17,7 +17,8 @@ public record AssessmentAttemptResponse(
         LocalDateTime submittedAt,
         Long courseId,
         String assessmentTitle,
-        Integer passingPercentage
+        Integer passingPercentage,
+        String learnerName
 
 ) {
 
@@ -25,11 +26,22 @@ public record AssessmentAttemptResponse(
     public AssessmentAttemptResponse(Long id, Long assessmentId, Long enrollmentId, Long learnerId,
             int score, int maxScore, double percentage, boolean passed, LocalDateTime submittedAt) {
         this(id, assessmentId, enrollmentId, learnerId, score, maxScore, percentage, passed, submittedAt,
-                null, null, null);
+                null, null, null, null);
     }
 
-    public static AssessmentAttemptResponse from(
-            AssessmentAttempt attempt) {
+    // Preserve the previous metadata constructor as well.
+    public AssessmentAttemptResponse(Long id, Long assessmentId, Long enrollmentId, Long learnerId,
+            int score, int maxScore, double percentage, boolean passed, LocalDateTime submittedAt,
+            Long courseId, String assessmentTitle, Integer passingPercentage) {
+        this(id, assessmentId, enrollmentId, learnerId, score, maxScore, percentage, passed, submittedAt,
+                courseId, assessmentTitle, passingPercentage, null);
+    }
+
+    public static AssessmentAttemptResponse from(AssessmentAttempt attempt) {
+        return from(attempt, null);
+    }
+
+    public static AssessmentAttemptResponse from(AssessmentAttempt attempt, String learnerName) {
 
         return new AssessmentAttemptResponse(
                 attempt.getId(),
@@ -43,6 +55,7 @@ public record AssessmentAttemptResponse(
                 attempt.getSubmittedAt(),
                 attempt.getAssessment().getCourseId(),
                 attempt.getAssessment().getTitle(),
-                attempt.getAssessment().getPassingPercentage());
+                attempt.getAssessment().getPassingPercentage(),
+                learnerName);
     }
 }
