@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.review.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,6 +27,7 @@ import com.revature.p2.team.lms.review.dto.CreateReviewRequest;
 import com.revature.p2.team.lms.review.dto.RatingSummaryResponse;
 import com.revature.p2.team.lms.review.dto.ReviewResponse;
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
+import com.revature.p2.team.lms.review.integration.CourseVisibility;
 import com.revature.p2.team.lms.review.integration.EnrollmentLookup;
 import com.revature.p2.team.lms.review.integration.EnrollmentSnapshot;
 import com.revature.p2.team.lms.review.model.Review;
@@ -48,6 +50,9 @@ class ReviewServiceTest {
 
     @Mock
     private CurrentUser currentUser;
+
+    @Mock
+    private CourseVisibility courseVisibility;
 
     @InjectMocks
     private ReviewService reviewService;
@@ -243,5 +248,24 @@ class ReviewServiceTest {
 
         assertThat(summary.averageRating()).isEqualTo(0.0);
         assertThat(summary.reviewCount()).isZero();
+    }
+
+    @Test
+    void courseReviewsAreHiddenWhenTheCourseIsNotVisible() {
+        doThrow(new NotFoundException("Course 20 was not found")).when(courseVisibility).requireVisible(COURSE_ID);
+
+        assertThatThrownBy(() -> reviewService.getCourseReviews(COURSE_ID))
+                .isInstanceOf(NotFoundException.class);
+        verify(reviewRepository, never())
+                .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(any(), any());
+    }
+
+    @Test
+    void courseRatingIsHiddenWhenTheCourseIsNotVisible() {
+        doThrow(new NotFoundException("Course 20 was not found")).when(courseVisibility).requireVisible(COURSE_ID);
+
+        assertThatThrownBy(() -> reviewService.getCourseRating(COURSE_ID))
+                .isInstanceOf(NotFoundException.class);
+        verify(reviewRepository, never()).averageRating(any(), any());
     }
 }

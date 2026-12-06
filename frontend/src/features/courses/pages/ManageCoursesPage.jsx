@@ -102,7 +102,9 @@ export default function ManageCoursesPage({
                                     <td>{course.category?.name ?? "None"}</td>
                                     <td>{course.trainer?.displayName ?? "Not assigned"}</td>
                                     <td>{course.status}</td>
-                                    <td style={{ display: "flex", gap: "0.5rem" }}>
+                                    <td>
+                                        {/* Flex goes on an inner div: a flex <td> stops behaving like a table cell (row lines and background break). */}
+                                        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                                         <Link to={`/courses/${course.id}/edit`} aria-label={`Edit ${course.title}`}>Edit</Link>
                                         {course.status === "DRAFT" && (
                                             <Button disabled={busy} aria-label={`Publish ${course.title}`}
@@ -117,6 +119,7 @@ export default function ManageCoursesPage({
                                                     onClick={() => confirmDelete(course.title) &&
                                                         run(course, deleteCourse, "was deleted")}>Delete</Button>
                                         )}
+                                        </div>
                                     </td>
                                 </tr>
                             );

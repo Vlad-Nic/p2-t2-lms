@@ -18,6 +18,7 @@ export default function CourseDetailsPage({
                                               courseId,
                                               loadCourse = getCourse,
                                               learnerId = null,
+                                              children,
                                           }) {
     // Incrementing this number asks the effect to retry the same course.
     const [attempt, setAttempt] = useState(0);
@@ -136,6 +137,8 @@ export default function CourseDetailsPage({
                     </ul>
                 </section>
             )}
+
+            {children}
         </article>
     );
 }

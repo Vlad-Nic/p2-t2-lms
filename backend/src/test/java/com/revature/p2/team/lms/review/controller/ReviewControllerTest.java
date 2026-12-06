@@ -33,8 +33,6 @@ import com.revature.p2.team.lms.common.security.RoleName;
 @Transactional
 class ReviewControllerTest {
 
-    private static final Long COURSE_ID = 100L;
-    private static final Long OTHER_COURSE_ID = 200L;
     private static final Long ADMIN_ID = 900L;
 
     @Autowired
@@ -51,6 +49,8 @@ class ReviewControllerTest {
 
     private MockMvc mvc;
 
+    private Long courseId;
+    private Long otherCourseId;
     private Long completedEnrollmentId;
     private Long activeEnrollmentId;
     private Long otherLearnersEnrollmentId;
@@ -64,11 +64,13 @@ class ReviewControllerTest {
                 .apply(springSecurity())
                 .build();
 
+        courseId = insertCourse("M5 review test course", "PUBLISHED");
+        otherCourseId = insertCourse("M5 review test course without reviews", "PUBLISHED");
         Long learnerId = insertUser("review.learner@example.com");
         Long otherLearnerId = insertUser("review.other@example.com");
-        completedEnrollmentId = insertEnrollment(learnerId, COURSE_ID, "COMPLETED");
-        activeEnrollmentId = insertEnrollment(learnerId, OTHER_COURSE_ID, "ACTIVE");
-        otherLearnersEnrollmentId = insertEnrollment(otherLearnerId, COURSE_ID, "COMPLETED");
+        completedEnrollmentId = insertEnrollment(learnerId, courseId, "COMPLETED");
+        activeEnrollmentId = insertEnrollment(learnerId, otherCourseId, "ACTIVE");
+        otherLearnersEnrollmentId = insertEnrollment(otherLearnerId, courseId, "COMPLETED");
 
         learnerToken = jwtService.issue(new AuthenticatedUser(learnerId, "review.learner@example.com", Set.of(RoleName.LEARNER)));
         adminToken = jwtService.issue(new AuthenticatedUser(ADMIN_ID, "review.admin@example.com", Set.of(RoleName.ADMIN)));
@@ -79,6 +81,12 @@ class ReviewControllerTest {
                 "INSERT INTO users (email, password_hash, first_name, last_name) VALUES (?, ?, ?, ?)",
                 email, "hash", "Test", "User");
         return jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+    }
+
+    private Long insertCourse(String title, String status) {
+        jdbcTemplate.update("INSERT INTO courses (title, description, status) VALUES (?, ?, ?)",
+                title, "Course used by the review tests", status);
+        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM courses WHERE title = ?", Long.class, title);
     }
 
     private Long insertEnrollment(Long learnerId, Long courseId, String status) {
@@ -119,7 +127,7 @@ class ReviewControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.enrollmentId").value(completedEnrollmentId))
-                .andExpect(jsonPath("$.courseId").value(COURSE_ID))
+                .andExpect(jsonPath("$.courseId").value(courseId))
                 .andExpect(jsonPath("$.rating").value(5))
                 .andExpect(jsonPath("$.content").value("Loved it"))
                 .andExpect(jsonPath("$.moderationStatus").value("WAITING"));
@@ -207,7 +215,7 @@ class ReviewControllerTest {
     void publishedReviewAppearsOnCoursePageAndInRating() throws Exception {
         Long reviewId = createReview();
 
-        mvc.perform(get("/api/v1/courses/{id}/reviews", COURSE_ID).header("Authorization", "Bearer " + learnerToken))
+        mvc.perform(get("/api/v1/courses/{id}/reviews", courseId).header("Authorization", "Bearer " + learnerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
 
@@ -215,23 +223,33 @@ class ReviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.moderationStatus").value("PUBLISHED"));
 
-        mvc.perform(get("/api/v1/courses/{id}/reviews", COURSE_ID).header("Authorization", "Bearer " + learnerToken))
+        mvc.perform(get("/api/v1/courses/{id}/reviews", courseId).header("Authorization", "Bearer " + learnerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(reviewId));
 
-        mvc.perform(get("/api/v1/courses/{id}/rating", COURSE_ID).header("Authorization", "Bearer " + learnerToken))
+        mvc.perform(get("/api/v1/courses/{id}/rating", courseId).header("Authorization", "Bearer " + learnerToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.courseId").value(COURSE_ID))
+                .andExpect(jsonPath("$.courseId").value(courseId))
                 .andExpect(jsonPath("$.averageRating").value(4.0))
                 .andExpect(jsonPath("$.reviewCount").value(1));
     }
 
     @Test
     void ratingForCourseWithoutReviewsIsZero() throws Exception {
-        mvc.perform(get("/api/v1/courses/{id}/rating", OTHER_COURSE_ID).header("Authorization", "Bearer " + learnerToken))
+        mvc.perform(get("/api/v1/courses/{id}/rating", otherCourseId).header("Authorization", "Bearer " + learnerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.averageRating").value(0.0))
                 .andExpect(jsonPath("$.reviewCount").value(0));
+    }
+
+    @Test
+    void reviewsAndRatingForHiddenCourseAreNotFound() throws Exception {
+        Long draftCourseId = insertCourse("M5 review test draft course", "DRAFT");
+
+        mvc.perform(get("/api/v1/courses/{id}/reviews", draftCourseId).header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/courses/{id}/rating", draftCourseId).header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isNotFound());
     }
 }
