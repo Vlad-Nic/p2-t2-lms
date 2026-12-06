@@ -20,6 +20,7 @@ import com.revature.p2.team.lms.identity.service.IdentityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.annotation.Primary;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ import java.util.Set;
 // any course) is checked before these methods run: @PreAuthorize on the
 // controller and the ownership check in CourseManagementService (Step 19).
 @Service
+@Primary
 @Transactional
 public class CourseService implements CourseStatistics {
 

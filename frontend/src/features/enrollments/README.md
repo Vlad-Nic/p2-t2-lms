@@ -102,3 +102,13 @@ Run the existing React application from `frontend/` using its root `package.json
 - Course history uses `getMyAttempts()` and enrollment IDs from `getEnrollments()` to include closed assessments. Historical details use `getAttemptDetails()`. The current DTO does not contain historical question text or pass marks, so unavailable metadata is shown explicitly rather than invented. Cancelled enrollments excluded by the enrollment API cannot be mapped to a course by this screen.
 - Trainers can open learner results for published or closed assessments with `getAssessmentResults()` and `getResultDetails()`. Learners are identified by ID until user metadata integration is available.
 - Run `npm run test:run -- LearnerWorkflow.test.jsx TrainerResults.test.jsx` for the new tests. Live authorization and backend integration remain to be verified.
+
+
+## Live integration (M4-only checkpoint)
+
+- Trainer discovery uses the existing `GET /trainer/assessment-courses` endpoint. No M2 service or backend changes are required for this checkpoint.
+- Learner assessment history uses backend `courseId` when present and enrollment IDs otherwise. Result views prefer backend-provided metadata with legacy fallbacks. Course titles reuse the existing enrollment metadata service; unavailable metadata falls back to the course ID.
+- My Learning exposes independent attempt history in live mode inside the existing protected page, including attempts after cancellation. No shared route or navigation changes are required.
+- Live My Learning lists existing enrollments and offers an on-demand, paginated published course explorer using M2's `searchCoursesPage` API. Enrollment uses the existing authenticated POST `/courses/{courseId}/enrollments` endpoint. Course metadata supports nested `category.name` and legacy `categoryName`. No shared route changes are required.
+- Administrator result APIs already exist, but administrator results navigation is deferred until the shared routing owner approves it. No unprotected substitute route is introduced.
+- M3 completion, M5 review eligibility/entry points, and M6 live notification and reporting UI remain dependent on their owners. Mock-mode compatibility is preserved; live API behavior requires local verification.

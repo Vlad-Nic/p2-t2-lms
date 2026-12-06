@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.enrollment.controller;
 import com.revature.p2.team.lms.common.security.CurrentUser;
 
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptResponse;
+import com.revature.p2.team.lms.enrollment.dto.AssessmentResponse;
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptDetailResponse;
 
 import com.revature.p2.team.lms.enrollment.service.AssessmentResultService;
@@ -67,5 +68,10 @@ public class AssessmentResultController {
                                 attemptId);
 
                 return ResponseEntity.ok(response);
+        }
+        @PreAuthorize("hasRole('ADMIN')")
+        @GetMapping("/admin/assessments")
+        public ResponseEntity<List<AssessmentResponse>> getAdminAssessments() {
+                return ResponseEntity.ok(resultService.getAdminAssessments(currentUser.id()));
         }
 }

@@ -139,3 +139,12 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Keep live-only actions separated from adjacent cards. */
+.m4-history-action {
+    margin-bottom: var(--m4-space-lg);
+}
+
+.m4-catalogue-action {
+    margin-top: var(--m4-space-lg);
+}

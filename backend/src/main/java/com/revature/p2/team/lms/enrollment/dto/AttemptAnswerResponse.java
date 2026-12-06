@@ -7,9 +7,16 @@ public record AttemptAnswerResponse(
         Long id,
         Long questionId,
         Long selectedOptionId,
-        int awardedPoints
+        int awardedPoints,
+        String questionText,
+        String selectedOptionText,
+        Integer maxPoints
 
 ) {
+
+    public AttemptAnswerResponse(Long id, Long questionId, Long selectedOptionId, int awardedPoints) {
+        this(id, questionId, selectedOptionId, awardedPoints, null, null, null);
+    }
 
     public static AttemptAnswerResponse from(
             AttemptAnswer answer) {
@@ -18,6 +25,9 @@ public record AttemptAnswerResponse(
                 answer.getId(),
                 answer.getQuestion().getId(),
                 answer.getSelectedOption().getId(),
-                answer.getAwardedPoints());
+                answer.getAwardedPoints(),
+                answer.getQuestion().getQuestionText(),
+                answer.getSelectedOption().getOptionText(),
+                answer.getQuestion().getPoints());
     }
 }

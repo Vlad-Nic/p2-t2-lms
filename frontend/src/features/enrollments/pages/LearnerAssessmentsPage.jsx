@@ -10,6 +10,7 @@ import AssessmentAttempt from "../components/organisms/AssessmentAttempt.jsx";
 import AssessmentResult from "../components/organisms/AssessmentResult.jsx";
 import { assessmentService } from "../services/assessmentService.js";
 import { enrollmentService } from "../services/enrollmentService.js";
+import { loadEnrollmentCourses } from "../services/enrollmentCourseService.js";
 import { demoCourses } from "../mocks/enrollmentMock.js";
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
 import "../styles/m4-base.css";
@@ -38,7 +39,16 @@ function LearnerWorkspace({ courseId }) {
     const [loadError, setLoadError] = useState("");
     const [historyError, setHistoryError] = useState("");
     const [retry, setRetry] = useState(0);
-    const course = USE_MOCK_API ? demoCourses.find(c => c.id === Number(courseId)) : null;
+    const [liveCourse, setLiveCourse] = useState(null);
+    const course = USE_MOCK_API ? demoCourses.find(c => c.id === Number(courseId)) : liveCourse;
+    useEffect(() => {
+        if (USE_MOCK_API) return;
+        let active = true;
+        loadEnrollmentCourses([{ courseId: Number(courseId) }], false).then(courses => {
+            if (active) setLiveCourse(courses.find(c => String(c.id) === courseId) ?? null);
+        }).catch(() => { /* Course title fallback remains available. */ });
+        return () => { active = false; };
+    }, [courseId]);
 
     useEffect(() => {
         let active = true;
@@ -54,12 +64,10 @@ function LearnerWorkspace({ courseId }) {
                 if (!active) return;
                 setAssessments(data);
                 try {
-                    const [history, enrollments] = await Promise.all([
-                        assessmentService.getMyAttempts(),
-                        enrollmentService.getEnrollments(),
-                    ]);
+                    const history = await assessmentService.getMyAttempts();
+                    const enrollments = history.some(a => a.courseId == null) ? await enrollmentService.getEnrollments() : [];
                     const ids = new Set(enrollments.filter(e => String(e.courseId) === courseId).map(e => String(e.id)));
-                    if (active) setAttempts(history.filter(a => ids.has(String(a.enrollmentId)))
+                    if (active) setAttempts(history.filter(a => a.courseId != null ? String(a.courseId) === courseId : ids.has(String(a.enrollmentId)))
                         .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt) || b.id - a.id));
                 } catch (err) {
                     if (active) setHistoryError(errorMessage(err, "Unable to load attempt history."));
@@ -102,7 +110,7 @@ function LearnerWorkspace({ courseId }) {
         try {
             const data = await assessmentService.getAttemptDetails(attempt.id);
             let metadata = null;
-            if (assessments.some(a => a.id === attempt.assessmentId)) {
+            if (data.attempt.passingPercentage == null && assessments.some(a => a.id === attempt.assessmentId)) {
                 try { metadata = await assessmentService.getLearnerAssessment(attempt.assessmentId); }
                 catch { /* Historical scores remain usable without question metadata. */ }
             }
@@ -145,7 +153,7 @@ function LearnerWorkspace({ courseId }) {
                 {historyError ? <Card className="m4-history-error"><FeedbackMessage type="error" message={historyError} /><Button className="m4-button-secondary" disabled={busy} onClick={() => setRetry(n => n + 1)}>Retry history</Button></Card> : null}
                 {attempts.length === 0 ? (!historyError && <EmptyState title="No assessments attempted yet." />) : <Card className="m4-table-wrapper">
                     <table className="m4-attempt-table"><thead><tr><th>Assessment</th><th>Score</th><th>Result</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>
-                        {attempts.map(a => <tr key={a.id}><td>{assessments.find(item => item.id === a.assessmentId)?.title ?? `Assessment #${a.assessmentId}`}</td><td>{Number(a.percentage).toFixed(0)}%</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary" disabled={busy} onClick={() => viewAttempt(a)}>View attempt #{a.id}</Button></td></tr>)}
+                        {attempts.map(a => <tr key={a.id}><td>{a.assessmentTitle ?? assessments.find(item => item.id === a.assessmentId)?.title ?? `Assessment #${a.assessmentId}`}</td><td>{Number(a.percentage).toFixed(0)}%</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary" disabled={busy} onClick={() => viewAttempt(a)}>View attempt #{a.id}</Button></td></tr>)}
                     </tbody></table>
                 </Card>}
             </section>

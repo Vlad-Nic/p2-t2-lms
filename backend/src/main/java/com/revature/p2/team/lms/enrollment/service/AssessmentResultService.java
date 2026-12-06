@@ -1,7 +1,7 @@
-
 package com.revature.p2.team.lms.enrollment.service;
 
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptResponse;
+import com.revature.p2.team.lms.enrollment.dto.AssessmentResponse;
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptDetailResponse;
 import com.revature.p2.team.lms.enrollment.dto.AttemptAnswerResponse;
 
@@ -45,6 +45,12 @@ public class AssessmentResultService {
 
         this.attemptAnswerRepository =
                 attemptAnswerRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssessmentResponse> getAdminAssessments(Long adminId) {
+        assessmentAccessService.requireActiveAdmin(adminId);
+        return assessmentService.getResultAssessments().stream().map(AssessmentResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

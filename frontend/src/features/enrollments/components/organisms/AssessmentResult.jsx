@@ -11,6 +11,7 @@ export default function AssessmentResult({
     trainer = false
 }) {
     const { attempt, answers } = result;
+    const passMark = attempt.passingPercentage ?? detail?.assessment?.passingPercentage;
 
     return (
         <section className="m4-assessment-workspace">
@@ -63,7 +64,7 @@ export default function AssessmentResult({
 
                     <div>
                         <strong>
-                            {detail?.assessment?.passingPercentage != null ? `${detail.assessment.passingPercentage}%` : "Unavailable"}
+                            {passMark != null ? `${passMark}%` : "Unavailable"}
                         </strong>
                         <p>Pass mark</p>
                     </div>
@@ -79,7 +80,7 @@ export default function AssessmentResult({
 
             <div className="m4-card">
                 <h2>Answer breakdown</h2>
-                {!detail && <p>Question text and pass mark are unavailable for this historical attempt. Recorded scores are shown below.</p>}
+                {!detail?.questions && (passMark == null || answers.some(a => a.questionText == null)) && <p>{passMark == null && answers.every(a => a.questionText == null) ? "Question text and pass mark are unavailable for this historical attempt. Recorded scores are shown below." : "Some historical metadata is unavailable. Recorded scores are shown below."}</p>}
 
                 {answers.map(answer => {
                     const question = detail?.questions?.find(
@@ -95,10 +96,10 @@ export default function AssessmentResult({
                             className="m4-answer-review"
                             key={answer.id}
                         >
-                            <strong>{question?.questionText ?? `Question #${answer.questionId}`}</strong>
+                            <strong>{answer.questionText ?? question?.questionText ?? `Question #${answer.questionId}`}</strong>
 
                             <p>
-                                {trainer ? "Selected answer" : "Your answer"}: {option?.optionText ?? `Option #${answer.selectedOptionId}`}
+                                {trainer ? "Selected answer" : "Your answer"}: {answer.selectedOptionText ?? option?.optionText ?? `Option #${answer.selectedOptionId}`}
                             </p>
 
                             <span className={
@@ -106,7 +107,7 @@ export default function AssessmentResult({
                                     ? "m4-status"
                                     : "m4-failed-status"
                             }>
-                                {answer.awardedPoints}{question ? `/${question.points}` : ""} points
+                                {answer.awardedPoints}{(answer.maxPoints ?? question?.points) != null ? `/${answer.maxPoints ?? question.points}` : ""} points
                             </span>
                         </div>
                     );

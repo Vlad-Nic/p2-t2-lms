@@ -22,6 +22,8 @@ import com.revature.p2.team.lms.enrollment.repository.AssessmentRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionOptionRepository;
 
+import com.revature.p2.team.lms.enrollment.event.AssessmentPublished;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +35,18 @@ public class AssessmentService {
         private final AssessmentRepository assessmentRepository;
         private final QuestionRepository questionRepository;
         private final QuestionOptionRepository questionOptionRepository;
+        private final ApplicationEventPublisher eventPublisher;
 
         public AssessmentService(
                         AssessmentRepository assessmentRepository,
                         QuestionRepository questionRepository,
-                        QuestionOptionRepository questionOptionRepository) {
+                        QuestionOptionRepository questionOptionRepository,
+                        ApplicationEventPublisher eventPublisher) {
 
                 this.assessmentRepository = assessmentRepository;
                 this.questionRepository = questionRepository;
                 this.questionOptionRepository = questionOptionRepository;
+                this.eventPublisher = eventPublisher;
         }
 
         @Transactional
@@ -89,6 +94,12 @@ public class AssessmentService {
                                 .findByCourseIdAndStatusAndActiveTrue(
                                                 courseId,
                                                 AssessmentStatus.PUBLISHED);
+        }
+
+        @Transactional(readOnly = true)
+        public List<Assessment> getResultAssessments() {
+                return assessmentRepository.findByStatusInAndActiveTrueOrderByCourseIdAscIdAsc(
+                                List.of(AssessmentStatus.PUBLISHED, AssessmentStatus.CLOSED));
         }
 
         @Transactional
@@ -379,7 +390,9 @@ public class AssessmentService {
 
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
-                return assessmentRepository.save(assessment);
+                Assessment saved = assessmentRepository.save(assessment);
+                eventPublisher.publishEvent(new AssessmentPublished(saved.getCourseId(), saved.getId()));
+                return saved;
         }
 
         @Transactional

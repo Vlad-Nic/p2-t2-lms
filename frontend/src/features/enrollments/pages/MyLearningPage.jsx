@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import Button from "../../../components/atoms/Button.jsx";
 
 import EnrollmentCard from "../components/organisms/EnrollmentCard.jsx";
+import LiveCourseExplorer from "../components/organisms/LiveCourseExplorer.jsx";
+import LearnerAttemptHistoryPage from "./LearnerAttemptHistoryPage.jsx";
 
 import PageHeader from "../components/molecules/PageHeader.jsx";
 import SummaryMetric from "../components/molecules/SummaryMetric.jsx";
@@ -28,6 +30,8 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function MyLearningPage() {
+    const [showHistory, setShowHistory] = useState(false);
+    const [showCatalogue, setShowCatalogue] = useState(false);
     const [enrollments, setEnrollments] = useState([]);
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -97,7 +101,7 @@ export default function MyLearningPage() {
         });
     }
 
-    async function handleEnroll(courseId) {
+    async function handleEnroll(courseId, catalogueCourse) {
         if (!window.confirm("Are you sure you want to enroll in this course?")) {
             return;
         }
@@ -114,6 +118,13 @@ export default function MyLearningPage() {
                 ),
                 enrollment,
             ]);
+
+            if (catalogueCourse) {
+                setCourses(previous => [
+                    ...previous.filter(course => String(course.id) !== String(courseId)),
+                    catalogueCourse,
+                ]);
+            }
 
             setError("");
             setMessage(
@@ -228,6 +239,10 @@ export default function MyLearningPage() {
         );
     }
 
+    if (showHistory) {
+        return <LearnerAttemptHistoryPage onBackToLearning={() => setShowHistory(false)} />;
+    }
+
     return (
         <main className="m4-theme m4-page">
             <p className="m4-eyebrow">
@@ -243,6 +258,16 @@ export default function MyLearningPage() {
                 <p className="m4-enrollment-date">
                     Preview mode — sample course data
                 </p>
+            )}
+
+            {!USE_MOCK_API && (
+                <Button
+                    className="m4-button-secondary m4-history-action"
+                    disabled={busyCourseIds.size > 0}
+                    onClick={() => setShowHistory(true)}
+                >
+                    View assessment history
+                </Button>
             )}
 
             {loading ? (
@@ -313,6 +338,20 @@ export default function MyLearningPage() {
                             </div>
                         )}
                     </section>
+
+                    {!USE_MOCK_API && (
+                        <>
+                            <Button className="m4-button-secondary m4-catalogue-action"
+                                onClick={() => setShowCatalogue(value => !value)}>
+                                {showCatalogue ? "Hide course catalogue" : "Browse published courses"}
+                            </Button>
+                            {showCatalogue && (
+                                <LiveCourseExplorer enrollments={enrollments}
+                                    busyCourseIds={busyCourseIds}
+                                    onEnroll={course => handleEnroll(course.id, course)} />
+                            )}
+                        </>
+                    )}
 
                     {availableCourses.length > 0 && (
                         <section className="m4-learning-section">

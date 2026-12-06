@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class EnrollmentNotificationTest {
 
-    private static final Long COURSE_ID = 1L;
+    private Long courseId;
     private static final String EMAIL = "m6-enrolment-notification@example.test";
 
     @MockitoBean
@@ -63,16 +63,21 @@ void insertLearner() {
             "INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)",
             learnerId,
             learnerRoleId);
+
+    jdbcTemplate.update("INSERT INTO courses (title, description, status) VALUES (?, ?, ?)",
+            "M6 notification test course", "Test fixture", "PUBLISHED");
+    courseId = jdbcTemplate.queryForObject("SELECT id FROM courses WHERE title = ?", Long.class,
+            "M6 notification test course");
 }
 
     @Test
     void successfulEnrollmentCreatesAnUnreadNotificationForTheLearner() {
-        when(enrollmentRepository.findByLearnerIdAndCourseId(learnerId, COURSE_ID))
+        when(enrollmentRepository.findByLearnerIdAndCourseId(learnerId, courseId))
                 .thenReturn(Optional.empty());
         when(enrollmentRepository.save(any(Enrollment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        enrollmentService.enroll(learnerId, COURSE_ID);
+        enrollmentService.enroll(learnerId, courseId);
 
         assertThat(notificationRepository.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learnerId))
                 .singleElement()
@@ -84,10 +89,10 @@ void insertLearner() {
 
     @Test
     void duplicateEnrollmentCreatesNoNotification() {
-        when(enrollmentRepository.findByLearnerIdAndCourseId(learnerId, COURSE_ID))
-                .thenReturn(Optional.of(new Enrollment(learnerId, COURSE_ID)));
+        when(enrollmentRepository.findByLearnerIdAndCourseId(learnerId, courseId))
+                .thenReturn(Optional.of(new Enrollment(learnerId, courseId)));
 
-        assertThatThrownBy(() -> enrollmentService.enroll(learnerId, COURSE_ID))
+        assertThatThrownBy(() -> enrollmentService.enroll(learnerId, courseId))
                 .isInstanceOf(DuplicateEnrollmentException.class);
 
         assertThat(notificationRepository.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learnerId))
