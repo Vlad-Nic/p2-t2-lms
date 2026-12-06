@@ -147,6 +147,12 @@ describe("enrollmentCourseService", () => {
             }
         );
 
+        test("uses the nested M2 category name in real course details", async () => {
+            getCourse.mockResolvedValue({ ...course, categoryName: undefined, category: { id: 1, name: "Real category" } });
+            const result = await loadEnrollmentCourses([enrollment], false);
+            expect(result[0].category).toBe("Real category");
+        });
+
         test("preserves the enrollment course ID when the API returns a string ID", async () => {
             getCourse.mockResolvedValue({
                 ...course,

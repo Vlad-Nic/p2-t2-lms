@@ -30,13 +30,15 @@ function isValidCourseMetadata(course, courseId) {
     );
 }
 
-function mapCourseMetadata(course, courseId) {
+export function mapCourseMetadata(course, courseId) {
     return {
         id: courseId,
         title: course.title,
-        category: hasNonBlankText(course.categoryName)
-            ? course.categoryName
-            : "COURSE",
+        category: hasNonBlankText(course.category?.name)
+            ? course.category.name
+            : hasNonBlankText(course.categoryName)
+                ? course.categoryName
+                : "COURSE",
         description: course.description,
     };
 }
