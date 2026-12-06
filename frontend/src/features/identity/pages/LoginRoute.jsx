@@ -1,7 +1,8 @@
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import LoginPage from "./LoginPage.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { homePathFor } from "../auth/roles.js";
+import { homePathFor, hasAnyRole } from "../auth/roles.js";
+import { rolesFor } from "../../../config/navigation.js";
 
 // Connects LoginPage to the router. Once a user is set (just logged in, or already
 // logged in), redirect once: back to the page they were heading to, else their home page.
@@ -11,7 +12,19 @@ export default function LoginRoute() {
     const location = useLocation();
 
     if (user) {
-        return <Navigate to={location.state?.from ?? homePathFor(user)} replace />;
+        const previousPath = location.state?.from;
+
+        const permissionPath = previousPath?.startsWith("/my-learning/")
+            ? "/my-learning"
+            : previousPath;
+
+        const destination =
+            previousPath &&
+                hasAnyRole(user, rolesFor(permissionPath))
+                ? previousPath
+                : homePathFor(user);
+
+        return <Navigate to={destination} replace />;
     }
 
     return (

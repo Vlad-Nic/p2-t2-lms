@@ -1,9 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CourseDetailsPage from "../pages/CourseDetailsPage.jsx";
 
 // Jest supplies test/expect/jest; Testing Library renders React into a test DOM.
-// Objective/prerequisite fields still need the shared DTO contract.
-test.todo("shows the selected course objectives and prerequisites");
 
 // Recovered from the uploaded page file; isolated data, not an approved API DTO.
 const course = {
@@ -22,6 +20,36 @@ test("loads the selected course and displays its title and description", async (
     expect(screen.getByText("Learn Java fundamentals.")).toBeInTheDocument();
     expect(loadCourse).toHaveBeenCalledWith(101);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+// Step 22: replaces the old TODO. Objectives keep the API order; prerequisites list titles.
+test("shows the selected course objectives and prerequisites", async () => {
+    const loadCourse = jest.fn().mockResolvedValue({
+        ...course,
+        objectives: [
+            { id: 1, position: 1, text: "Write a class" },
+            { id: 2, position: 2, text: "Use a loop" },
+        ],
+        prerequisites: [{ id: 50, title: "Programming 101" }],
+    });
+    render(<CourseDetailsPage courseId={101} loadCourse={loadCourse} />);
+    const objectives = await screen.findByRole("region", { name: "Objectives" });
+    expect(within(objectives).getAllByRole("listitem").map((item) => item.textContent))
+        .toEqual(["Write a class", "Use a loop"]);
+    const prerequisites = screen.getByRole("region", { name: "Prerequisites" });
+    expect(within(prerequisites).getByText("Programming 101")).toBeInTheDocument();
+});
+
+test("hides the objectives and prerequisites sections when a course has none", async () => {
+    render(
+        <CourseDetailsPage
+            courseId={101}
+            loadCourse={jest.fn().mockResolvedValue({ ...course, objectives: [], prerequisites: [] })}
+        />,
+    );
+    await screen.findByRole("heading", { level: 1, name: "Java Basics" });
+    expect(screen.queryByRole("region", { name: "Objectives" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Prerequisites" })).not.toBeInTheDocument();
 });
 
 test("shows loading while the selected course request is pending", () => {

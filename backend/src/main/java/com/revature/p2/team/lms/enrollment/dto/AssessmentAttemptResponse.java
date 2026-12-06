@@ -14,12 +14,34 @@ public record AssessmentAttemptResponse(
         int maxScore,
         double percentage,
         boolean passed,
-        LocalDateTime submittedAt
+        LocalDateTime submittedAt,
+        Long courseId,
+        String assessmentTitle,
+        Integer passingPercentage,
+        String learnerName
 
 ) {
 
-    public static AssessmentAttemptResponse from(
-            AssessmentAttempt attempt) {
+    // Preserve the earlier Java constructor for existing callers; mapped responses supply metadata.
+    public AssessmentAttemptResponse(Long id, Long assessmentId, Long enrollmentId, Long learnerId,
+            int score, int maxScore, double percentage, boolean passed, LocalDateTime submittedAt) {
+        this(id, assessmentId, enrollmentId, learnerId, score, maxScore, percentage, passed, submittedAt,
+                null, null, null, null);
+    }
+
+    // Preserve the previous metadata constructor as well.
+    public AssessmentAttemptResponse(Long id, Long assessmentId, Long enrollmentId, Long learnerId,
+            int score, int maxScore, double percentage, boolean passed, LocalDateTime submittedAt,
+            Long courseId, String assessmentTitle, Integer passingPercentage) {
+        this(id, assessmentId, enrollmentId, learnerId, score, maxScore, percentage, passed, submittedAt,
+                courseId, assessmentTitle, passingPercentage, null);
+    }
+
+    public static AssessmentAttemptResponse from(AssessmentAttempt attempt) {
+        return from(attempt, null);
+    }
+
+    public static AssessmentAttemptResponse from(AssessmentAttempt attempt, String learnerName) {
 
         return new AssessmentAttemptResponse(
                 attempt.getId(),
@@ -30,6 +52,10 @@ public record AssessmentAttemptResponse(
                 attempt.getMaxScore(),
                 attempt.getPercentage(),
                 attempt.isPassed(),
-                attempt.getSubmittedAt());
+                attempt.getSubmittedAt(),
+                attempt.getAssessment().getCourseId(),
+                attempt.getAssessment().getTitle(),
+                attempt.getAssessment().getPassingPercentage(),
+                learnerName);
     }
 }

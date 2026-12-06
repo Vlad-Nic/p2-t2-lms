@@ -1,19 +1,29 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 import ProtectedRoute from "../features/identity/auth/ProtectedRoute.jsx";
-import { homePathFor } from "../features/identity/auth/roles.js";
+import { homePathFor, ROLES } from "../features/identity/auth/roles.js";
 import LoginRoute from "../features/identity/pages/LoginRoute.jsx";
 import RegisterRoute from "../features/identity/pages/RegisterRoute.jsx";
 import AppLayout from "../components/templates/AppLayout.jsx";
 import DashboardPage from "../pages/DashboardPage.jsx";
-import PlaceholderPage from "../pages/PlaceholderPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import MyLearningPage from "../features/enrollments/pages/MyLearningPage.jsx";
+import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessmentsPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
+import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
-
+import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
+import {
+    CatalogueWithManageLink,
+    EditCourseRoute,
+    ManageCategoriesRoute,
+    ManageCoursesRoute,
+    NewCourseRoute,
+} from "../features/courses/pages/CourseManagementRoutes.jsx";
+import CourseDetailsRoute from "../features/courses/pages/CourseDetailsRoute.jsx";
 
 function HomeRedirect() {
     const { user } = useAuth();
@@ -33,15 +43,41 @@ export default function AppRoutes() {
             <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
-                    {/* M2: replace with CourseCatalogPage */}
-                    <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
+                    {/* M2: course catalogue and course details (any logged-in user) */}
+                    <Route path="/courses" element={<CatalogueWithManageLink />} />
+                    <Route path="/courses/:courseId" element={<CourseDetailsRoute />} />
+                    {/* M2 Step 20: course management (trainer or admin). /courses/manage, /courses/new
+                        and /courses/categories are fixed paths, so React Router picks them over /courses/:courseId. */}
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.TRAINER, ROLES.ADMIN]} />}>
+                        <Route path="/courses/manage" element={<ManageCoursesRoute />} />
+                        <Route path="/courses/new" element={<NewCourseRoute />} />
+                        <Route path="/courses/:courseId/edit" element={<EditCourseRoute />} />
+                    </Route>
+                    {/* M2 Step 20: category management (admin only) */}
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+                        <Route path="/courses/categories" element={<ManageCategoriesRoute />} />
+                    </Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/my-learning")} />}>
+                        <Route path="/my-learning" element={<MyLearningPage />}/>
+                        <Route path="/my-learning/:courseId/assessments" element={<LearnerAssessmentsPage />}/>
+                    </Route>
 
 					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
 					    <Route path="/trainer" element={<TrainerContentManagerPage />} />
 					</Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer/assessments")} />}>
+                        <Route path="/trainer/assessments" element={<TrainerAssessmentsPage />} />
+                    </Route>
+
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
                         {/* M6: admin dashboard (sample data until the reporting API exists) */}
                         <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
+                    </Route>
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/users")} />}>
+                        {/* M1: admin user management */}
+                        <Route path="/admin/users" element={<ManageUsersPage />} />
                     </Route>
                 </Route>
             </Route>

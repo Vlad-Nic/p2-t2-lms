@@ -1,6 +1,9 @@
 package com.revature.p2.team.lms.enrollment.service;
 
 import com.revature.p2.team.lms.common.security.RoleName;
+import com.revature.p2.team.lms.course.dto.CourseReference;
+import com.revature.p2.team.lms.course.service.CourseAccessService;
+import java.util.List;
 import com.revature.p2.team.lms.identity.service.IdentityService;
 
 import org.springframework.security.access.AccessDeniedException;
@@ -11,13 +14,16 @@ public class AssessmentAccessService {
 
     private final IdentityService identityService;
     private final EnrollmentService enrollmentService;
+    private final CourseAccessService courseAccessService;
 
     public AssessmentAccessService(
             IdentityService identityService,
-            EnrollmentService enrollmentService) {
+            EnrollmentService enrollmentService,
+            CourseAccessService courseAccessService) {
 
         this.identityService = identityService;
         this.enrollmentService = enrollmentService;
+        this.courseAccessService = courseAccessService;
     }
 
     public void requireActiveTrainer(Long trainerId) {
@@ -34,17 +40,18 @@ public class AssessmentAccessService {
         }
     }
 
-    // Until course authorization is integrated, this check denies access even for active trainers.
     public void requireCourseManagementAccess(
             Long trainerId,
             Long courseId) {
 
         requireActiveTrainer(trainerId);
 
-        // TODO: Integrate with M2 course management service.
-        // Verify course existence and trainer authorization.
+        courseAccessService.requireTrainerCourse(trainerId, courseId);
+    }
 
-        throw new AccessDeniedException("Course management access has not been established.");
+    public List<CourseReference> getTrainerCourses(Long trainerId) {
+        requireActiveTrainer(trainerId);
+        return courseAccessService.getTrainerCourses(trainerId);
     }
 
     public void requireActiveLearner(Long learnerId) {

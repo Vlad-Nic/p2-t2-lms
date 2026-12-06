@@ -40,6 +40,9 @@ class EnrollmentServiceTest {
         @Mock
         private IdentityService identityService;
 
+        @Mock
+        private com.revature.p2.team.lms.course.service.CourseAccessService courseAccessService;
+
         @InjectMocks
         private EnrollmentService enrollmentService;
 
@@ -73,6 +76,7 @@ class EnrollmentServiceTest {
                 assertEquals(courseId, result.getCourseId());
                 assertTrue(result.isActive());
                 assertEquals(EnrollmentStatus.ACTIVE, result.getStatus());
+                verify(courseAccessService).requirePublishedCourse(courseId);
 
                 verify(enrollmentRepository, times(1))
                                 .save(any(Enrollment.class));
@@ -425,5 +429,37 @@ class EnrollmentServiceTest {
                                 .thenReturn(Optional.of(enrollment));
 
                 assertTrue(enrollmentService.isLearnerEnrolled(learnerId, courseId));
+        }
+        @Test
+        void rejectsIneligibleCourseBeforeEnrollmentOrNotification() {
+                when(identityService.isActiveUserWithRole(learnerId, RoleName.LEARNER)).thenReturn(true);
+                doThrow(new com.revature.p2.team.lms.common.exceptions.ConflictException(
+                                "COURSE_NOT_PUBLISHED", "Only published courses can be enrolled in."))
+                                .when(courseAccessService).requirePublishedCourse(courseId);
+                assertThrows(com.revature.p2.team.lms.common.exceptions.ConflictException.class,
+                                () -> enrollmentService.enroll(learnerId, courseId));
+                verifyNoInteractions(enrollmentRepository, eventPublisher);
+        }
+
+        @Test
+        void rejectsMissingCourseBeforeEnrollmentOrNotification() {
+                when(identityService.isActiveUserWithRole(learnerId, RoleName.LEARNER)).thenReturn(true);
+                doThrow(new com.revature.p2.team.lms.common.exceptions.NotFoundException("Course not found."))
+                                .when(courseAccessService).requirePublishedCourse(courseId);
+                assertThrows(com.revature.p2.team.lms.common.exceptions.NotFoundException.class,
+                                () -> enrollmentService.enroll(learnerId, courseId));
+                verifyNoInteractions(enrollmentRepository, eventPublisher);
+        }
+
+        @Test
+        void notificationRecipientsExcludeCancelledEnrollmentsAndDeduplicateIds() {
+                Enrollment first = new Enrollment(10L, courseId);
+                Enrollment complete = new Enrollment(20L, courseId);
+                complete.setStatus(EnrollmentStatus.COMPLETED);
+                Enrollment cancelled = new Enrollment(30L, courseId);
+                cancelled.cancel();
+                when(enrollmentRepository.findByCourseIdAndActiveTrue(courseId))
+                                .thenReturn(List.of(first, complete, cancelled, first));
+                assertEquals(List.of(10L, 20L), enrollmentService.getEnrolledLearnerIds(courseId));
         }
 }

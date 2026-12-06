@@ -22,6 +22,8 @@ import com.revature.p2.team.lms.enrollment.repository.AssessmentRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionRepository;
 import com.revature.p2.team.lms.enrollment.repository.QuestionOptionRepository;
 
+import com.revature.p2.team.lms.enrollment.event.AssessmentPublished;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +35,18 @@ public class AssessmentService {
         private final AssessmentRepository assessmentRepository;
         private final QuestionRepository questionRepository;
         private final QuestionOptionRepository questionOptionRepository;
+        private final ApplicationEventPublisher eventPublisher;
 
         public AssessmentService(
                         AssessmentRepository assessmentRepository,
                         QuestionRepository questionRepository,
-                        QuestionOptionRepository questionOptionRepository) {
+                        QuestionOptionRepository questionOptionRepository,
+                        ApplicationEventPublisher eventPublisher) {
 
                 this.assessmentRepository = assessmentRepository;
                 this.questionRepository = questionRepository;
                 this.questionOptionRepository = questionOptionRepository;
+                this.eventPublisher = eventPublisher;
         }
 
         @Transactional
@@ -89,6 +94,12 @@ public class AssessmentService {
                                 .findByCourseIdAndStatusAndActiveTrue(
                                                 courseId,
                                                 AssessmentStatus.PUBLISHED);
+        }
+
+        @Transactional(readOnly = true)
+        public List<Assessment> getResultAssessments() {
+                return assessmentRepository.findByStatusInAndActiveTrueOrderByCourseIdAscIdAsc(
+                                List.of(AssessmentStatus.PUBLISHED, AssessmentStatus.CLOSED));
         }
 
         @Transactional
@@ -315,6 +326,8 @@ public class AssessmentService {
 
                 validateOptionDetails(optionText, displayOrder);
 
+                requireNoOtherCorrectOption(questionId, null, correct);
+
                 QuestionOption option = new QuestionOption(
                                 question,
                                 optionText.trim(),
@@ -348,11 +361,23 @@ public class AssessmentService {
 
                 validateOptionDetails(optionText, displayOrder);
 
+                requireNoOtherCorrectOption(option.getQuestion().getId(), optionId, correct);
+
                 option.setOptionText(optionText.trim());
                 option.setCorrect(correct);
                 option.setDisplayOrder(displayOrder);
 
                 return questionOptionRepository.save(option);
+        }
+
+        private void requireNoOtherCorrectOption(Long questionId, Long editedOptionId, boolean correct) {
+                if (correct && questionOptionRepository
+                                .findByQuestion_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(questionId)
+                                .stream().anyMatch(existing -> existing.isCorrect()
+                                                && (editedOptionId == null || !editedOptionId.equals(existing.getId())))) {
+                        throw new InvalidAssessmentConfigurationException(
+                                        "A question can have only one correct answer. Unmark the existing correct answer first.");
+                }
         }
 
         @Transactional
@@ -379,7 +404,9 @@ public class AssessmentService {
 
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
-                return assessmentRepository.save(assessment);
+                Assessment saved = assessmentRepository.save(assessment);
+                eventPublisher.publishEvent(new AssessmentPublished(saved.getCourseId(), saved.getId()));
+                return saved;
         }
 
         @Transactional
@@ -440,13 +467,13 @@ public class AssessmentService {
                                         "Assessment total points exceed the supported maximum.");
                 }
 
-                for (Question question : questions) {
+                for (int index = 0; index < questions.size(); index++) {
 
-                        validateQuestionForPublication(question);
+                        validateQuestionForPublication(questions.get(index), index + 1);
                 }
         }
 
-        private void validateQuestionForPublication(Question question) {
+        private void validateQuestionForPublication(Question question, int questionNumber) {
 
                 Long questionId = question.getId();
 
@@ -456,7 +483,7 @@ public class AssessmentService {
                 if (optionCount < 2) {
 
                         throw new InvalidAssessmentConfigurationException(
-                                        "Question " + questionId
+                                        "Question " + questionNumber
                                                         + " must contain at least two active answer options.");
                 }
 
@@ -468,7 +495,7 @@ public class AssessmentService {
                 if (correctOptionCount != 1) {
 
                         throw new InvalidAssessmentConfigurationException(
-                                        "Question " + questionId
+                                        "Question " + questionNumber
                                                         + " must contain exactly one correct answer.");
                 }
         }

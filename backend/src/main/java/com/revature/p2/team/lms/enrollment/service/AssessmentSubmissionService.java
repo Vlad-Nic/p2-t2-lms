@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment.service;
 
 import com.revature.p2.team.lms.enrollment.dto.AssessmentSubmissionRequest;
@@ -21,6 +20,8 @@ import com.revature.p2.team.lms.enrollment.repository.AttemptAnswerRepository;
 
 import com.revature.p2.team.lms.enrollment.service.AssessmentSubmissionValidator.ValidatedAnswer;
 
+import com.revature.p2.team.lms.enrollment.event.AssessmentCompleted;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +36,7 @@ public class AssessmentSubmissionService {
     private final AssessmentSubmissionValidator submissionValidator;
     private final AssessmentAttemptRepository assessmentAttemptRepository;
     private final AttemptAnswerRepository attemptAnswerRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AssessmentSubmissionService(
             AssessmentAccessService assessmentAccessService,
@@ -42,7 +44,8 @@ public class AssessmentSubmissionService {
             EnrollmentService enrollmentService,
             AssessmentSubmissionValidator submissionValidator,
             AssessmentAttemptRepository assessmentAttemptRepository,
-            AttemptAnswerRepository attemptAnswerRepository) {
+            AttemptAnswerRepository attemptAnswerRepository,
+            ApplicationEventPublisher eventPublisher) {
 
         this.assessmentAccessService = assessmentAccessService;
         this.assessmentService = assessmentService;
@@ -50,6 +53,7 @@ public class AssessmentSubmissionService {
         this.submissionValidator = submissionValidator;
         this.assessmentAttemptRepository = assessmentAttemptRepository;
         this.attemptAnswerRepository = attemptAnswerRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // Save the scored attempt and its per-question answers in a single transaction.
@@ -95,6 +99,11 @@ public class AssessmentSubmissionService {
 
         List<AttemptAnswer> savedAnswers =
                 attemptAnswerRepository.saveAll(answers);
+
+        // Synchronous listeners participate in this transaction; no notification survives a rollback.
+        eventPublisher.publishEvent(new AssessmentCompleted(
+                learnerId, assessment.getCourseId(), assessmentId, savedAttempt.getId(),
+                savedAttempt.getScore(), savedAttempt.getMaxScore(), savedAttempt.isPassed()));
 
         return new AssessmentAttemptDetailResponse(
                 AssessmentAttemptResponse.from(savedAttempt),
