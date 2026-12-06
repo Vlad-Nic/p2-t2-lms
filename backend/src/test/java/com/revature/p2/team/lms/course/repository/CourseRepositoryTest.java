@@ -90,6 +90,8 @@ class CourseRepositoryTest {
         Page<Course> page = courseRepository.findByStatusAndActiveTrue(CourseStatus.PUBLISHED, PageRequest.of(0, 10));
 
         assertThat(page.getContent()).extracting(Course::getTitle).containsExactly("Published");
+        // Step 15: the active count includes every status but skips the deactivated course.
+        assertThat(courseRepository.countByActiveTrue()).isEqualTo(2);
     }
 
     @Test

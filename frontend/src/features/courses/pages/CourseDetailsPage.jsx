@@ -11,7 +11,7 @@ const COURSE_ACCESS_MESSAGES = new Map([
 
 // Page-level data loading belongs here, not inside the reusable CourseCard.
 // Tests can supply loadCourse; the default HTTP client reads the Identity session.
-// Real server endpoints, authorization and database integration remain separate work.
+// The default loader calls GET /api/v1/courses/{id}; the server decides who may see drafts.
 export default function CourseDetailsPage({
                                               courseId,
                                               loadCourse = getCourse,
@@ -94,11 +94,40 @@ export default function CourseDetailsPage({
     }
 
     // Success reaches this view only after the loader result has been checked.
-    // Objectives, prerequisites and route integration remain unfinished.
+    // Category, trainer, objectives and prerequisites are optional: a draft may
+    // have none, so each section only appears when the API sent data for it.
+    const { course } = state;
+    const objectives = Array.isArray(course.objectives) ? course.objectives : [];
+    const prerequisites = Array.isArray(course.prerequisites) ? course.prerequisites : [];
     return (
         <article aria-label="Course details">
-            <h1>{state.course.title}</h1>
-            <p>{state.course.description}</p>
+            <h1>{course.title}</h1>
+            <p>{course.description}</p>
+            {course.category?.name && <p>Category: {course.category.name}</p>}
+            {course.trainer?.displayName && <p>Trainer: {course.trainer.displayName}</p>}
+
+            {objectives.length > 0 && (
+                <section aria-label="Objectives">
+                    <h2>What you will learn</h2>
+                    {/* The API already sorts objectives by position. */}
+                    <ol>
+                        {objectives.map((objective) => (
+                            <li key={objective.id}>{objective.text}</li>
+                        ))}
+                    </ol>
+                </section>
+            )}
+
+            {prerequisites.length > 0 && (
+                <section aria-label="Prerequisites">
+                    <h2>Complete these courses first</h2>
+                    <ul>
+                        {prerequisites.map((required) => (
+                            <li key={required.id}>{required.title}</li>
+                        ))}
+                    </ul>
+                </section>
+            )}
         </article>
     );
 }

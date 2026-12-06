@@ -6,7 +6,6 @@ import LoginRoute from "../features/identity/pages/LoginRoute.jsx";
 import RegisterRoute from "../features/identity/pages/RegisterRoute.jsx";
 import AppLayout from "../components/templates/AppLayout.jsx";
 import DashboardPage from "../pages/DashboardPage.jsx";
-import PlaceholderPage from "../pages/PlaceholderPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
@@ -14,6 +13,8 @@ import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
 import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
+import CourseCatalogRoute from "../features/courses/pages/CourseCatalogRoute.jsx";
+import CourseDetailsRoute from "../features/courses/pages/CourseDetailsRoute.jsx";
 
 function HomeRedirect() {
     const { user } = useAuth();
@@ -33,8 +34,9 @@ export default function AppRoutes() {
             <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
-                    {/* M2: replace with CourseCatalogPage */}
-                    <Route path="/courses" element={<PlaceholderPage title="Course catalogue" owner="M2" />} />
+                    {/* M2: course catalogue and course details (any logged-in user) */}
+                    <Route path="/courses" element={<CourseCatalogRoute />} />
+                    <Route path="/courses/:courseId" element={<CourseDetailsRoute />} />
 
 					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
 					    <Route path="/trainer" element={<TrainerContentManagerPage />} />
