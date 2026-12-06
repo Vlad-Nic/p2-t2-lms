@@ -105,3 +105,20 @@ test("opens a closed assessment attempt without unavailable question metadata", 
 test("handles historical retrieval errors", async () => { assessmentService.getMyAttempts.mockResolvedValue([attempt]); assessmentService.getAttemptDetails.mockRejectedValueOnce(null); await loaded(); click("View attempt #51"); expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load attempt details"); expect(button("View attempt #51")).toBeEnabled(); });
 test("empty question guard prevents a render crash", () => { render(<AssessmentAttempt detail={{ ...detail, questions: [] }} />); expect(screen.getByText("No questions available.")).toBeInTheDocument(); });
 test("passed result displays score and consistent point badges", () => { render(<AssessmentResult detail={detail} result={{ ...result, attempt: { ...attempt, passed: true, percentage: 100 } }} onBack={jest.fn()} onRetake={jest.fn()} />); expect(screen.getByText("Assessment passed")).toBeInTheDocument(); expect(screen.getByText("10/10 points")).toHaveClass("m4-status"); expect(screen.getByText("0/10 points")).toHaveClass("m4-failed-status"); });
+
+
+test("uses backend course metadata for history even without current enrollment IDs", async () => {
+    assessmentService.getMyAttempts.mockResolvedValue([{ ...attempt, courseId: 101, assessmentId: 99, assessmentTitle: "Closed quiz" }, { ...attempt, id: 52, courseId: 102 }]);
+    await loaded();
+    expect(screen.getByText("Closed quiz")).toBeInTheDocument();
+    expect(button("View attempt #51")).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "View attempt #52" })).not.toBeInTheDocument();
+    expect(enrollmentService.getEnrollments).not.toHaveBeenCalled();
+});
+test("renders persisted answer metadata without fetching current questions", () => {
+    render(<AssessmentResult historical result={{ attempt: { ...attempt, passingPercentage: 75 }, answers: [{ ...result.answers[0], questionText: "Recorded question", selectedOptionText: "Recorded answer", maxPoints: 15 }] }} />);
+    expect(screen.getByText("Recorded question")).toBeInTheDocument();
+    expect(screen.getByText(/Recorded answer/)).toBeInTheDocument();
+    expect(screen.getByText("10/15 points")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
+});

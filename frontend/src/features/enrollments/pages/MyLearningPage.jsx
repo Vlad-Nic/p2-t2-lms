@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import Button from "../../../components/atoms/Button.jsx";
 
 import EnrollmentCard from "../components/organisms/EnrollmentCard.jsx";
+import LearnerAttemptHistoryPage from "./LearnerAttemptHistoryPage.jsx";
 
 import PageHeader from "../components/molecules/PageHeader.jsx";
 import SummaryMetric from "../components/molecules/SummaryMetric.jsx";
@@ -28,6 +29,7 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function MyLearningPage() {
+    const [showHistory, setShowHistory] = useState(false);
     const [enrollments, setEnrollments] = useState([]);
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -228,6 +230,10 @@ export default function MyLearningPage() {
         );
     }
 
+    if (showHistory) {
+        return <LearnerAttemptHistoryPage onBackToLearning={() => setShowHistory(false)} />;
+    }
+
     return (
         <main className="m4-theme m4-page">
             <p className="m4-eyebrow">
@@ -243,6 +249,16 @@ export default function MyLearningPage() {
                 <p className="m4-enrollment-date">
                     Preview mode — sample course data
                 </p>
+            )}
+
+            {!USE_MOCK_API && (
+                <Button
+                    className="m4-button-secondary"
+                    disabled={busyCourseIds.size > 0}
+                    onClick={() => setShowHistory(true)}
+                >
+                    View assessment history
+                </Button>
             )}
 
             {loading ? (

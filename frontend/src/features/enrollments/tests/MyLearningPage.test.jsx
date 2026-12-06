@@ -9,6 +9,11 @@ import {
 
 import MyLearningPage from "../pages/MyLearningPage.jsx";
 import { enrollmentService } from "../services/enrollmentService.js";
+import { assessmentService } from "../services/assessmentService.js";
+
+jest.mock("../services/assessmentService.js", () => ({
+    assessmentService: { getMyAttempts: jest.fn(), getAttemptDetails: jest.fn() },
+}));
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
 import { useNavigate } from "react-router-dom";
 import { getCourse } from "../../courses/services/courseApi.js";
@@ -84,6 +89,23 @@ describe("MyLearningPage", () => {
 
     afterEach(() => {
         confirmSpy.mockRestore();
+    });
+
+    test("opens independent live attempt history and returns without a shared route change", async () => {
+        require("../../../config/apiConfig.js").USE_MOCK_API = false;
+        assessmentService.getMyAttempts.mockResolvedValue([]);
+        await renderLoadedPage();
+        fireEvent.click(screen.getByRole("button", { name: "View assessment history" }));
+        expect(await screen.findByText("No assessments attempted yet.")).toBeInTheDocument();
+        expect(assessmentService.getMyAttempts).toHaveBeenCalledTimes(1);
+        fireEvent.click(screen.getByRole("button", { name: "Back to My Learning" }));
+        expect(screen.getByRole("heading", { name: "Your courses" })).toBeInTheDocument();
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
+    test("does not expose the independent live history action in mock mode", async () => {
+        await renderLoadedPage();
+        expect(screen.queryByRole("button", { name: "View assessment history" })).not.toBeInTheDocument();
     });
 
     function deferredPromise() {

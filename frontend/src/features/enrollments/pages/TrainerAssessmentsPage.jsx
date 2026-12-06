@@ -12,6 +12,7 @@ import LoadingState from "../components/molecules/LoadingState.jsx";
 import EmptyState from "../components/molecules/EmptyState.jsx";
 import QuestionEditor from "../components/organisms/QuestionEditor.jsx";
 import AssessmentForm from "../components/organisms/AssessmentForm.jsx";
+import { courseDiscoveryApi } from "../services/courseDiscoveryApi.js";
 import { assessmentService } from "../services/assessmentService.js";
 import { demoCourses } from "../mocks/enrollmentMock.js";
 import { USE_MOCK_API } from "../../../config/apiConfig.js";
@@ -31,7 +32,11 @@ function getErrorMessage(error, fallback) {
 }
 
 export default function TrainerAssessmentsPage() {
-    const [courseId, setCourseId] = useState(101);
+    const [courseId, setCourseId] = useState(USE_MOCK_API ? 101 : null);
+    const [courses, setCourses] = useState(USE_MOCK_API ? demoCourses : []);
+    const [coursesLoading, setCoursesLoading] = useState(!USE_MOCK_API);
+    const [coursesError, setCoursesError] = useState("");
+    const [courseRetry, setCourseRetry] = useState(0);
     const [assessments, setAssessments] = useState([]);
     const [detail, setDetail] = useState(null);
     const [editing, setEditing] = useState(false);
@@ -74,7 +79,24 @@ export default function TrainerAssessmentsPage() {
     }
 
     useEffect(() => {
-        if (!USE_MOCK_API || courseId === null) {
+        if (USE_MOCK_API) return;
+        let active = true;
+        setCoursesLoading(true);
+        setCoursesError("");
+        courseDiscoveryApi.getTrainerCourses().then(data => {
+            if (!active) return;
+            setCourses(data);
+            setCourseId(data[0]?.id ?? null);
+        }).catch(err => {
+            if (active) setCoursesError(getErrorMessage(err, "Unable to load assigned courses. Please try again."));
+        }).finally(() => {
+            if (active) setCoursesLoading(false);
+        });
+        return () => { active = false; };
+    }, [courseRetry]);
+
+    useEffect(() => {
+        if (courseId === null) {
             setAssessments([]);
             setDetail(null);
             setLoadError("");
@@ -328,21 +350,6 @@ export default function TrainerAssessmentsPage() {
         setMessage("");
     }
 
-    if (!USE_MOCK_API) {
-        return (
-            <main className="m4-theme m4-page">
-                <h1 className="m4-page-title">
-                    Manage assessments.
-                </h1>
-
-                <p>
-                    Trainer preview currently requires mock mode.
-                    Live course integration is pending.
-                </p>
-            </main>
-        );
-    }
-
     return (
         <main className="m4-theme m4-page">
 
@@ -356,9 +363,9 @@ export default function TrainerAssessmentsPage() {
                     description="Create assessments and evaluate learner understanding."
                 />
 
-                <p className="m4-enrollment-date">
+                {USE_MOCK_API && <p className="m4-enrollment-date">
                     Preview mode — simulated assessment service
-                </p>
+                </p>}
             </header>
 
             {error && (
@@ -377,7 +384,10 @@ export default function TrainerAssessmentsPage() {
                 />
             )}
 
-            {detail ? (
+            {coursesLoading ? <LoadingState message="Loading assigned courses..." /> : coursesError ? <div className="m4-card">
+                <FeedbackMessage type="error" message={coursesError} />
+                <Button className="m4-button-secondary" onClick={() => setCourseRetry(n => n + 1)}>Retry courses</Button>
+            </div> : !USE_MOCK_API && courses.length === 0 ? <EmptyState title="No assigned courses." description="Ask your administrator to assign a course before creating assessments." /> : detail ? (
                 <div className="m4-trainer-workspace">
 
                     <Button
@@ -411,7 +421,7 @@ export default function TrainerAssessmentsPage() {
                 <>
                     <div className="m4-card m4-trainer-course-selection">
                         <CourseSelector
-                            courses={demoCourses}
+                            courses={courses}
                             value={courseId}
                             onChange={setCourseId}
                             disabled={busy || loading}

@@ -13,6 +13,9 @@ import TrainerAssessmentsPage from
 import { assessmentService } from
     "../services/assessmentService.js";
 
+import { courseDiscoveryApi } from "../services/courseDiscoveryApi.js";
+jest.mock("../services/courseDiscoveryApi.js", () => ({ courseDiscoveryApi: { getTrainerCourses: jest.fn() } }));
+
 jest.mock("../services/assessmentService.js", () => ({
     assessmentService: {
         getCourseAssessments: jest.fn(),
@@ -885,34 +888,30 @@ describe("TrainerAssessmentsPage", () => {
     });
 
     describe("real API mode", () => {
-        test("preserves the live integration notice", () => {
-            require("../../../config/apiConfig.js")
-                .USE_MOCK_API = false;
-
-            render(<TrainerAssessmentsPage />);
-
-            expect(
-                screen.getByText(
-                    /Live course integration is pending/
-                )
-            ).toBeInTheDocument();
+        beforeEach(() => {
+            require("../../../config/apiConfig.js").USE_MOCK_API = false;
+            courseDiscoveryApi.getTrainerCourses.mockResolvedValue([{ id: 901, title: "Assigned course" }]);
         });
-
-        test("does not request mock courses in real API mode", () => {
-            require("../../../config/apiConfig.js")
-                .USE_MOCK_API = false;
-
+        test("loads assigned courses and uses real IDs", async () => {
             render(<TrainerAssessmentsPage />);
-
-            expect(
-                assessmentService.getCourseAssessments
-            ).not.toHaveBeenCalled();
-
-            expect(
-                screen.queryByRole("combobox", {
-                    name: "Course",
-                })
-            ).not.toBeInTheDocument();
+            await screen.findByRole("option", { name: "Assigned course" });
+            await waitFor(() => expect(assessmentService.getCourseAssessments).toHaveBeenCalledWith(901));
+            expect(screen.queryByText(/Preview mode/)).not.toBeInTheDocument();
+            expect(screen.queryByRole("option", { name: "Java Fundamentals" })).not.toBeInTheDocument();
+        });
+        test("does not list assessments if no assigned courses exist", async () => {
+            courseDiscoveryApi.getTrainerCourses.mockResolvedValue([]);
+            render(<TrainerAssessmentsPage />);
+            await screen.findByText("No assigned courses.");
+            expect(assessmentService.getCourseAssessments).not.toHaveBeenCalled();
+        });
+        test("retries failed course discovery", async () => {
+            courseDiscoveryApi.getTrainerCourses.mockRejectedValueOnce(new Error("Discovery unavailable"));
+            render(<TrainerAssessmentsPage />);
+            expect(await screen.findByRole("alert")).toHaveTextContent("Discovery unavailable");
+            fireEvent.click(screen.getByRole("button", { name: "Retry courses" }));
+            await screen.findByRole("option", { name: "Assigned course" });
+            await waitFor(() => expect(assessmentService.getCourseAssessments).toHaveBeenCalledWith(901));
         });
     });
 
