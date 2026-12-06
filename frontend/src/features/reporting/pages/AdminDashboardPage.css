@@ -8,10 +8,10 @@
   max-width: 1200px;
   margin: 2rem auto 0;
   padding: 24px;
-  border: 1px solid #dbe4ef;
+  border: 1px solid #d9d6c8;
   border-radius: 16px;
-  background: #f8fafc;
-  color: #19324f;
+  background: #fdfcf7;
+  color: #173b3a;
 }
 
 .m6-reporting__header {
@@ -26,7 +26,7 @@
 
 .m6-reporting__header p {
   margin: 8px 0 0;
-  color: #526277;
+  color: #5c6b69;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -40,16 +40,16 @@
 .m6-reporting__metric {
   min-width: 0;
   padding: 22px;
-  border: 1px solid #dbe4ef;
-  border-top: 4px solid #2563eb;
+  border: 1px solid #d9d6c8;
+  border-top: 4px solid #236b63;
   border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 4px 12px rgb(16 42 67 / 5%);
+  background: #fdfcf7;
+  box-shadow: 0 4px 12px rgb(23 59 58 / 5%);
 }
 
 .m6-reporting__metric h3 {
   margin: 0;
-  color: #526277;
+  color: #5c6b69;
   font-size: 14px;
   font-weight: 600;
 }
@@ -66,17 +66,17 @@
 .m6-reporting__message {
   margin: 0;
   padding: 20px;
-  border: 1px solid #dbe4ef;
+  border: 1px solid #d9d6c8;
   border-radius: 10px;
-  background: #ffffff;
-  color: #526277;
+  background: #fdfcf7;
+  color: #5c6b69;
   line-height: 1.5;
 }
 
 .m6-reporting__message--error {
-  border-color: #fecaca;
-  background: #fff1f2;
-  color: #991b1b;
+  border-color: #e2b3a7;
+  background: #f6e5df;
+  color: #a34532;
 }
 
 @media (max-width: 800px) {
