@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import LearnerAttemptHistoryPage from "../pages/LearnerAttemptHistoryPage.jsx";
 import { assessmentService } from "../services/assessmentService.js";
@@ -65,4 +65,47 @@ test("keeps history accessible when course details are no longer visible", async
     open();
     expect(await screen.findByText("Course #77")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View attempt" })).toBeEnabled();
+});
+
+
+test("renders legacy history without course or assessment titles", async () => {
+    assessmentService.getMyAttempts.mockResolvedValue([{ ...attempt, courseId: null, assessmentTitle: null, passed: false }]);
+    open();
+    expect(await screen.findByText("Assessment #2")).toBeInTheDocument();
+    expect(getCourse).not.toHaveBeenCalled();
+    expect(screen.getByText("Not passed")).toBeInTheDocument();
+});
+test("uses a friendly fallback when loading history rejects without a message", async () => {
+    assessmentService.getMyAttempts.mockRejectedValue(null);
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load attempt history.");
+});
+test("uses a friendly fallback when loading an attempt rejects without a message", async () => {
+    assessmentService.getAttemptDetails.mockRejectedValue(null);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "View attempt" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load attempt details.");
+    expect(screen.getByText("Past quiz")).toBeInTheDocument();
+});
+test("prevents duplicate detail requests and returns to the history list", async () => {
+    let resolve;
+    assessmentService.getAttemptDetails.mockReturnValue(new Promise(r => { resolve = r; }));
+    open();
+    const view = await screen.findByRole("button", { name: "View attempt" });
+    fireEvent.click(view);
+    expect(view).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Back to My Learning" })).toBeDisabled();
+    fireEvent.click(view);
+    expect(assessmentService.getAttemptDetails).toHaveBeenCalledTimes(1);
+    await act(async () => resolve({ attempt, answers: [] }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to assessments" }));
+    expect(screen.getByText("Past quiz")).toBeInTheDocument();
+});
+test("does not fetch course metadata for a history request resolved after unmount", async () => {
+    let resolve;
+    assessmentService.getMyAttempts.mockReturnValue(new Promise(r => { resolve = r; }));
+    const { unmount } = render(<MemoryRouter><LearnerAttemptHistoryPage onBackToLearning={jest.fn()} /></MemoryRouter>);
+    unmount();
+    await act(async () => resolve([attempt]));
+    expect(getCourse).not.toHaveBeenCalled();
 });
