@@ -26,6 +26,7 @@ export default function EnrollmentCard({
     onEnroll,
     onCancel,
     onViewAssessments,
+    onLeaveReview,
 }) {
     const status = enrollment?.status;
 
@@ -92,6 +93,18 @@ export default function EnrollmentCard({
                             >
                                 View assessments
                             </Button>
+
+                            {status === "COMPLETED" && onLeaveReview && (
+                                <Button
+                                    className="m4-button-secondary"
+                                    disabled={busy}
+                                    onClick={() =>
+                                        onLeaveReview(course.id)
+                                    }
+                                >
+                                    Leave a review
+                                </Button>
+                            )}
 
                             <Button
                                 className="m4-button-secondary"

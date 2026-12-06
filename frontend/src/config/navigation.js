@@ -10,6 +10,7 @@ export const NAV_ITEMS = Object.freeze([
     { to: "/trainer/assessments", label: "Manage assessments", roles: [ROLES.TRAINER] },
     { to: "/admin", label: "Admin", roles: [ROLES.ADMIN] },
     { to: "/admin/users", label: "Manage users", roles: [ROLES.ADMIN] },
+    { to: "/admin/reviews", label: "Review moderation", roles: [ROLES.ADMIN] },
 ]);
 
 export function rolesFor(path) {
