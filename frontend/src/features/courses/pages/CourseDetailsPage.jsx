@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCourse } from "../services/courseApi.js";
+import "../styles/courses.css";
 
 // Match the documented HTTP meanings without displaying private backend messages.
 // This is presentation of an API decision, not frontend enforcement of permissions.
@@ -75,14 +76,14 @@ export default function CourseDetailsPage({
 
     // role="status" announces the loading message to assistive technology.
     if (state.status === "loading") {
-        return <p role="status">Loading course...</p>;
+        return <p role="status" className="m2-courses">Loading course...</p>;
     }
 
     // Access/missing-resource errors show safe messages without a misleading Retry.
     // Other failures retain Retry; the next attempt returns to the loading view.
     if (state.status === "error") {
         return (
-            <section aria-label="Course details">
+            <section aria-label="Course details" className="m2-courses">
                 <p role="alert">{state.message}</p>
                 {state.canRetry && (
                     <button type="button" onClick={() => setAttempt((value) => value + 1)}>
@@ -100,7 +101,7 @@ export default function CourseDetailsPage({
     const objectives = Array.isArray(course.objectives) ? course.objectives : [];
     const prerequisites = Array.isArray(course.prerequisites) ? course.prerequisites : [];
     return (
-        <article aria-label="Course details">
+        <article aria-label="Course details" className="m2-courses">
             <h1>{course.title}</h1>
             <p>{course.description}</p>
             {course.category?.name && <p>Category: {course.category.name}</p>}

@@ -1,6 +1,6 @@
-// Step 23: Playwright end-to-end tests (real browser -> React -> Spring Boot -> database).
+// Playwright end-to-end tests (real browser -> React -> Spring Boot -> database).
 // Before running: start the backend with the dev profile and the demo data loaded
-// (see module-2/docs/how-to-run-locally.md). Playwright starts the Vite dev server
+// Playwright starts the Vite dev server
 // itself (or reuses one that is already running on port 5173).
 //
 //   npx playwright install chromium   (once per computer)

@@ -1,8 +1,8 @@
-// Step 23: the main Module 2 user journeys, end to end (FR-M2 test references E2E-01..04).
+// The main Module 2 user journeys, end to end.
 import { expect, test } from "@playwright/test";
 import { logIn, USERS } from "./helpers.js";
 
-// E2E-01: Learner -> browse catalogue -> search -> open a course's details.
+// Learner -> browse catalogue -> search -> open a course's details.
 test("learner browses the catalogue, searches and opens a course", async ({ page }) => {
     await logIn(page, USERS.learner);
     await page.goto("/courses");
@@ -22,7 +22,7 @@ test("learner browses the catalogue, searches and opens a course", async ({ page
     await expect(page.getByRole("heading", { name: "What you will learn" })).toBeVisible();
 });
 
-// E2E-02: Trainer -> create course -> add objective -> publish -> learner can see it.
+// Trainer -> create course -> add objective -> publish -> learner can see it.
 test("trainer creates and publishes a course that learners can then find", async ({ page, browser }) => {
     // A unique title so the test can run again on the same database.
     const title = `E2E Course ${Date.now()}`;
@@ -60,7 +60,7 @@ test("trainer creates and publishes a course that learners can then find", async
     await learnerContext.close();
 });
 
-// E2E-03: a learner cannot open the trainer pages (RBAC in the browser).
+// A learner cannot open the trainer pages.
 test("learner is sent to the Forbidden page for course management", async ({ page }) => {
     await logIn(page, USERS.learner);
     await page.goto("/courses");
@@ -70,7 +70,7 @@ test("learner is sent to the Forbidden page for course management", async ({ pag
     await expect(page).toHaveURL(/\/forbidden$/);
 });
 
-// E2E-04: an admin manages categories (add, then see it in the list).
+// An admin manages categories (add, then see it in the list).
 test("admin adds a category on the categories page", async ({ page }) => {
     const name = `E2E Cat ${Date.now()}`;
 
