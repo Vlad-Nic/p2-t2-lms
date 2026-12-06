@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import CourseRatingSummary from "../components/organisms/CourseRatingSummary.jsx";
 import LearnerReviewPanel from "../components/organisms/LearnerReviewPanel.jsx";
 import ReviewList from "../components/organisms/ReviewList.jsx";
@@ -13,6 +14,7 @@ import {
 export default function CourseReviewsPage({
     courseId,
     isLearner = false,
+    backTo,
     loadRating = getCourseRating,
     loadReviews = getCourseReviews,
     loadEnrollments = getMyEnrollments,
@@ -22,6 +24,11 @@ export default function CourseReviewsPage({
 
     return (
         <article aria-label="Course reviews page" className="m4-theme m4-page m5-reviews">
+            {backTo && (
+                <Link to={backTo} className="m4-button-secondary m5-back-link">
+                    Back to course
+                </Link>
+            )}
             <p className="m5-eyebrow">FIELDWORK / COURSE REVIEWS</p>
             <header className="m4-page-header">
                 <h1 className="m4-page-title">Course reviews</h1>

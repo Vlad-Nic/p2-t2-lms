@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import RatingStars from "../atoms/RatingStars.jsx";
 import { getCourseRating } from "../../services/reviewApi.js";
 
-export default function CourseRatingSummary({ courseId, loadRating = getCourseRating, refreshKey = 0 }) {
+export default function CourseRatingSummary({ courseId, loadRating = getCourseRating, refreshKey = 0, quiet = false }) {
     const [state, setState] = useState({ status: "loading", rating: null });
 
     useEffect(() => {
@@ -21,6 +21,10 @@ export default function CourseRatingSummary({ courseId, loadRating = getCourseRa
             current = false;
         };
     }, [courseId, loadRating, refreshKey]);
+
+    if (state.status !== "success" && quiet) {
+        return null;
+    }
 
     if (state.status === "loading") {
         return <p role="status">Loading rating...</p>;

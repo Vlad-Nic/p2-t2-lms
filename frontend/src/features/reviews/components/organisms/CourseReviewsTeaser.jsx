@@ -6,7 +6,7 @@ export default function CourseReviewsTeaser({ courseId, loadRating = getCourseRa
     return (
         <section aria-labelledby="course-reviews-teaser-heading">
             <h2 id="course-reviews-teaser-heading">Reviews</h2>
-            <CourseRatingSummary courseId={courseId} loadRating={loadRating} />
+            <CourseRatingSummary courseId={courseId} loadRating={loadRating} quiet />
             <Link to={`/courses/${courseId}/reviews`}>See all reviews</Link>
         </section>
     );

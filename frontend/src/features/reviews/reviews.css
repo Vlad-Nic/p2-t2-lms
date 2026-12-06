@@ -131,3 +131,9 @@
 .m5-reviews .m4-feedback-message {
     margin: var(--m4-space-md) 0;
 }
+
+.m5-back-link {
+    display: inline-block;
+    margin-bottom: var(--m4-space-lg);
+    text-decoration: none;
+}
