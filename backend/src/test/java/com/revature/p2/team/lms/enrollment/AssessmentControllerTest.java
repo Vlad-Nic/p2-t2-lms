@@ -464,4 +464,12 @@ class AssessmentControllerTest {
                                 assessmentService,
                                 assessmentAccessService);
         }
+        @Test
+        void trainerCourseEndpointUsesAuthenticatedTrainer() {
+                var course = new com.revature.p2.team.lms.course.dto.CourseReference(courseId, "Java", "Java course",
+                                com.revature.p2.team.lms.course.enums.CourseStatus.DRAFT);
+                when(currentUser.id()).thenReturn(trainerId);
+                when(assessmentAccessService.getTrainerCourses(trainerId)).thenReturn(List.of(course));
+                assertEquals(List.of(course), assessmentController.getTrainerCourses().getBody());
+        }
 }

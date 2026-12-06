@@ -47,6 +47,9 @@ class AssessmentServiceTest {
         @Mock
         private QuestionOptionRepository questionOptionRepository;
 
+        @Mock
+        private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
         @InjectMocks
         private AssessmentService assessmentService;
 
@@ -970,6 +973,8 @@ class AssessmentServiceTest {
                 assertTrue(result.isActive());
 
                 verify(assessmentRepository).save(draftAssessment);
+                verify(eventPublisher).publishEvent(new com.revature.p2.team.lms.enrollment.event.AssessmentPublished(
+                                courseId, assessmentId));
         }
 
         @Test
@@ -1499,5 +1504,13 @@ class AssessmentServiceTest {
                 assertThrows(
                                 QuestionNotFoundException.class,
                                 () -> assessmentService.getCourseIdForOption(optionId));
+        }
+        @Test
+        void resultDiscoveryQueriesPublishedAndClosedOnly() {
+                var statuses = List.of(AssessmentStatus.PUBLISHED, AssessmentStatus.CLOSED);
+                when(assessmentRepository.findByStatusInAndActiveTrueOrderByCourseIdAscIdAsc(statuses))
+                                .thenReturn(List.of(draftAssessment));
+                assertEquals(List.of(draftAssessment), assessmentService.getResultAssessments());
+                verify(assessmentRepository).findByStatusInAndActiveTrueOrderByCourseIdAscIdAsc(statuses);
         }
 }

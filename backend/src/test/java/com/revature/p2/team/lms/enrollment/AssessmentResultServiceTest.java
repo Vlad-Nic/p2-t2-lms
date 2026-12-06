@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.enrollment.dto.AssessmentAttemptResponse;
@@ -602,5 +601,21 @@ class AssessmentResultServiceTest {
                 "Course result access denied."))
                 .when(assessmentAccessService)
                 .requireCourseResultAccess(viewerId, courseId);
+    }
+    @Test
+    void adminDiscoveryRequiresActiveAdministratorAndReturnsAssessmentMetadata() {
+        when(assessmentService.getResultAssessments()).thenReturn(List.of(assessment));
+        var result = resultService.getAdminAssessments(adminId);
+        assertEquals(1, result.size());
+        assertEquals(assessmentId, result.getFirst().id());
+        assertEquals(courseId, result.getFirst().courseId());
+        verify(assessmentAccessService).requireActiveAdmin(adminId);
+    }
+
+    @Test
+    void nonAdminCannotDiscoverAllAssessments() {
+        doThrow(new AccessDeniedException("Admin required")).when(assessmentAccessService).requireActiveAdmin(trainerId);
+        assertThrows(AccessDeniedException.class, () -> resultService.getAdminAssessments(trainerId));
+        verifyNoInteractions(assessmentService);
     }
 }
