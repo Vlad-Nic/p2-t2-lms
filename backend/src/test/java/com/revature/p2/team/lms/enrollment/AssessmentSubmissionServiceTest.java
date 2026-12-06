@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.enrollment.dto.AnswerSubmissionRequest;
@@ -66,6 +65,9 @@ class AssessmentSubmissionServiceTest {
 
     @Mock
     private AttemptAnswerRepository attemptAnswerRepository;
+
+    @Mock
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private AssessmentSubmissionService submissionService;
@@ -694,5 +696,35 @@ class AssessmentSubmissionServiceTest {
 
                     return answers;
                 });
+    }
+    @Test
+    void publishesRecordedOutcomeAfterBothAttemptAndAnswersAreSaved() {
+        prepareSubmission(firstCorrectOption, secondIncorrectOption);
+        mockPersistence();
+        submit();
+        var event = new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
+                learnerId, courseId, assessmentId, 50L, 7, 10, true);
+        InOrder ordered = inOrder(assessmentAttemptRepository, attemptAnswerRepository, eventPublisher);
+        ordered.verify(assessmentAttemptRepository).save(any(AssessmentAttempt.class));
+        ordered.verify(attemptAnswerRepository).saveAll(anyList());
+        ordered.verify(eventPublisher).publishEvent(event);
+    }
+
+    @Test
+    void answerSaveFailureDoesNotPublishOutcome() {
+        prepareSubmission(firstCorrectOption, secondIncorrectOption);
+        mockAttemptPersistence();
+        when(attemptAnswerRepository.saveAll(anyList())).thenThrow(new DataIntegrityViolationException("failed"));
+        assertThrows(DataIntegrityViolationException.class, this::submit);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void publishesFailedAttemptWithItsRecordedScore() {
+        prepareSubmission(firstIncorrectOption, secondIncorrectOption);
+        mockPersistence();
+        submit();
+        verify(eventPublisher).publishEvent(new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
+                learnerId, courseId, assessmentId, 50L, 0, 10, false));
     }
 }

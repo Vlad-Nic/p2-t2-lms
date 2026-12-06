@@ -1,6 +1,7 @@
 package com.revature.p2.team.lms.enrollment.controller;
 
 import com.revature.p2.team.lms.common.security.CurrentUser;
+import com.revature.p2.team.lms.course.dto.CourseReference;
 import com.revature.p2.team.lms.enrollment.dto.AssessmentRequest;
 import com.revature.p2.team.lms.enrollment.dto.AssessmentResponse;
 import com.revature.p2.team.lms.enrollment.dto.TrainerAssessmentDetailResponse;
@@ -142,5 +143,9 @@ public class AssessmentController {
                 assessmentAccessService.requireCourseManagementAccess(
                                 trainerId,
                                 assessment.getCourseId());
+        }
+        @GetMapping("/trainer/assessment-courses")
+        public ResponseEntity<List<CourseReference>> getTrainerCourses() {
+                return ResponseEntity.ok(assessmentAccessService.getTrainerCourses(currentUser.id()));
         }
 }

@@ -1,13 +1,23 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import CourseCatalogPage from "../pages/CourseCatalogPage.jsx";
 
-// Starting acceptance cases, not passing tests. Implement with the shared Jest setup.
-// TODO cases record remaining behavior; they execute no assertions or security checks.
-test.todo("shows published active courses and hides drafts and other-team records");
-test.todo("searches, filters and paginates with loading, empty and error states");
+// The two old TODO placeholders are now covered by real tests:
+//  - hiding drafts is a server rule, tested in the backend
+//    (CourseQueryServiceTest.draftsAreHiddenFromLearnersAndAnonymousCallers,
+//    CourseControllerTest.catalogueListsOnlyActivePublishedCoursesInTitleOrder);
+//    the test below checks the page shows exactly what the server returned.
+//  - search, filter, paging, loading, empty and error states are tested here,
+//    in CourseCatalogControls.test.jsx and in CourseCatalogPagination.test.jsx.
 
 // Test data is injected explicitly; the default API must never fall back to it.
 const course = { id: 101, title: "Java Basics", description: "Learn Java." };
+
+test("shows exactly the courses the server returned, in the same order", async () => {
+    const react = { id: 102, title: "React Basics", description: "Learn React." };
+    render(<CourseCatalogPage loadCourses={jest.fn().mockResolvedValue([react, course])} />);
+    const headings = await screen.findAllByRole("heading", { level: 2 });
+    expect(headings.map((heading) => heading.textContent)).toEqual(["React Basics", "Java Basics"]);
+});
 
 test("shows loading without displaying an empty-result message", () => {
     render(<CourseCatalogPage loadCourses={() => new Promise(() => {})} />);

@@ -226,6 +226,7 @@ const styles = {
   moduleDescription: {
     color: "#475569",
     marginBottom: "1rem",
+	whiteSpace: "pre-wrap",
   },
   lessonCard: {
     borderTop: "1px solid #dbeafe",
@@ -246,6 +247,7 @@ const styles = {
   lessonDescription: {
     marginBottom: "0.5rem",
     color: "#475569",
+	whiteSpace: "pre-wrap",
   },
   lessonMeta: {
     fontSize: "0.9rem",

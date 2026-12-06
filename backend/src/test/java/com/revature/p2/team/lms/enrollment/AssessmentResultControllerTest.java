@@ -417,4 +417,11 @@ class AssessmentResultControllerTest {
                                                 new AuthenticationCredentialsNotFoundException(
                                                                 "No authenticated user"));
         }
+        @Test
+        void adminDiscoveryUsesAuthenticatedId() {
+                when(currentUser.id()).thenReturn(adminId);
+                when(resultService.getAdminAssessments(adminId)).thenReturn(List.of());
+                assertEquals(List.of(), controller.getAdminAssessments().getBody());
+                verify(resultService).getAdminAssessments(adminId);
+        }
 }

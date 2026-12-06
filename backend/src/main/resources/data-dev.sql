@@ -49,4 +49,66 @@ INSERT IGNORE INTO user_roles (user_id, role_id)
 
 -- ---------------------------------------------------------------------
 -- M2 Course & Curriculum: add your seed rows below this line
--- ---------------------------------------------------------------------
+-- ----------------------------------------------------------------------- Demo courses for the catalogue. No schema change was needed, so this lives
+-- here instead of a V11 migration. Trainers are the M1 users 3-6 above.
+-- Fixed ids keep INSERT IGNORE safe to re-run and keep the links below valid.
+
+-- 10 categories (one is soft-deleted, to demo that it is hidden).
+INSERT IGNORE INTO course_categories (id, name, description, is_active) VALUES
+    (1,  'Java',           'Core Java and the JVM',                 TRUE),
+    (2,  'Spring',         'Spring Boot and Spring Data',           TRUE),
+    (3,  'Databases',      'SQL, MySQL and data modelling',         TRUE),
+    (4,  'Frontend',       'React, JavaScript and CSS',             TRUE),
+    (5,  'Cloud',          'AWS and cloud deployment',              TRUE),
+    (6,  'DevOps',         'Git, CI/CD and containers',             TRUE),
+    (7,  'Testing',        'JUnit, Mockito and Jest',               TRUE),
+    (8,  'Security',       'Authentication and secure coding',      TRUE),
+    (9,  'Soft Skills',    'Communication and teamwork',            TRUE),
+    (10, 'Legacy Tools',   'Retired category kept for history',     FALSE);
+
+-- 10 courses: 6 PUBLISHED (show in the catalogue), 2 DRAFT, 1 ARCHIVED,
+-- 1 soft-deleted. Published courses have a category, trainer and objectives,
+-- the same rules CourseService.publish enforces.
+INSERT IGNORE INTO courses (id, title, description, category_id, trainer_id, status, is_active) VALUES
+    (1,  'Java Fundamentals',        'Variables, control flow, classes and collections.',   1, 3, 'PUBLISHED', TRUE),
+    (2,  'Object-Oriented Java',     'Inheritance, interfaces and design principles.',      1, 3, 'PUBLISHED', TRUE),
+    (3,  'SQL and MySQL Basics',     'Tables, joins, indexes and transactions.',            3, 4, 'PUBLISHED', TRUE),
+    (4,  'Spring Boot REST APIs',    'Controllers, services, JPA and validation.',          2, 4, 'PUBLISHED', TRUE),
+    (5,  'React Essentials',         'Components, state, hooks and routing.',               4, 5, 'PUBLISHED', TRUE),
+    (6,  'Testing with JUnit',       'Unit tests, Mockito and test-driven development.',    7, 6, 'PUBLISHED', TRUE),
+    (7,  'AWS for Developers',       'Deploying Spring Boot apps to AWS.',                  5, 5, 'DRAFT',     TRUE),
+    (8,  'Secure Web Applications',  'JWT, roles and common web vulnerabilities.',          NULL, NULL, 'DRAFT', TRUE),
+    (9,  'Java 8 Streams (Retired)', 'Replaced by Java Fundamentals.',                      1, 3, 'ARCHIVED',  TRUE),
+    (10, 'Deleted Demo Course',      'Soft-deleted row; must not appear anywhere.',         6, 6, 'PUBLISHED', FALSE);
+
+-- Objectives: positions 1..N per course with no gaps.
+INSERT IGNORE INTO course_objectives (id, course_id, position, objective_text) VALUES
+    (1,  1, 1, 'Write and run a Java program'),
+    (2,  1, 2, 'Use loops, conditions and methods'),
+    (3,  1, 3, 'Store data in Lists and Maps'),
+    (4,  2, 1, 'Model a problem with classes and interfaces'),
+    (5,  2, 2, 'Apply encapsulation and polymorphism'),
+    (6,  3, 1, 'Design normalised tables'),
+    (7,  3, 2, 'Write joins and aggregate queries'),
+    (8,  4, 1, 'Build a REST controller'),
+    (9,  4, 2, 'Persist entities with Spring Data JPA'),
+    (10, 5, 1, 'Build components with props and state'),
+    (11, 5, 2, 'Fetch data from an API'),
+    (12, 6, 1, 'Write unit tests with JUnit 5'),
+    (13, 6, 2, 'Mock dependencies with Mockito'),
+    (14, 7, 1, 'Deploy an application to AWS'),
+    (15, 9, 1, 'Use the Java 8 Stream API');
+
+-- Prerequisites ("course_id requires prerequisite_course_id"). No loops.
+-- Row 10 is a removed link (is_active FALSE) to demo soft delete.
+INSERT IGNORE INTO course_prerequisites (id, course_id, prerequisite_course_id, is_active) VALUES
+    (1,  2, 1, TRUE),
+    (2,  4, 2, TRUE),
+    (3,  4, 3, TRUE),
+    (4,  6, 1, TRUE),
+    (5,  7, 4, TRUE),
+    (6,  8, 4, TRUE),
+    (7,  8, 5, TRUE),
+    (8,  5, 1, TRUE),
+    (9,  6, 2, TRUE),
+    (10, 3, 1, FALSE);

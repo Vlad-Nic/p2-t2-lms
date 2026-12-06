@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ContentIntegrationTest {
 
@@ -56,50 +57,25 @@ class ContentIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "trainer1@lms.dev", roles = {"TRAINER"})
     void retrieveCourseContentWithNestedLessonsAndResources() throws Exception {
 
         Long courseId = 1L;
 
         CourseModule firstModule = courseModuleRepository.save(
-            new CourseModule(
-                courseId,
-                "Module A",
-                "First module",
-                1,
-                10L
-            )
+            new CourseModule(courseId, "Module A", "First module", 1, 10L)
         );
 
         CourseModule secondModule = courseModuleRepository.save(
-            new CourseModule(
-                courseId,
-                "Module B",
-                "Second module",
-                2,
-                10L
-            )
+            new CourseModule(courseId, "Module B", "Second module", 2, 10L)
         );
 
         Lesson firstLesson = lessonRepository.save(
-            new Lesson(
-                firstModule,
-                "Lesson 1",
-                "First lesson",
-                1,
-                true,
-                10L
-            )
+            new Lesson(firstModule, "Lesson 1", "First lesson", 1, true, 10L)
         );
 
-        Lesson secondLesson = lessonRepository.save(
-            new Lesson(
-                firstModule,
-                "Lesson 2",
-                "Second lesson",
-                2,
-                false,
-                10L
-            )
+        lessonRepository.save(
+            new Lesson(firstModule, "Lesson 2", "Second lesson", 2, false, 10L)
         );
 
         learningResourceRepository.save(
@@ -136,9 +112,7 @@ class ContentIntegrationTest {
             )
             .andDo(print())
             .andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(
-                MediaType.APPLICATION_JSON
-            ))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$[0].title").value("Module A"))
             .andExpect(jsonPath("$[0].position").value(1))
             .andExpect(jsonPath("$[1].title").value("Module B"))
@@ -154,30 +128,18 @@ class ContentIntegrationTest {
     }
 
     @Test
+    @WithMockUser(username = "learner1@lms.dev", roles = {"LEARNER"})
     void learnerProgressWorkflowMarksCourseComplete() throws Exception {
 
         Long courseId = 1L;
         Long learnerId = 100L;
 
         CourseModule module = courseModuleRepository.save(
-            new CourseModule(
-                courseId,
-                "Module A",
-                "Core module",
-                1,
-                10L
-            )
+            new CourseModule(courseId, "Module A", "Core module", 1, 10L)
         );
 
         Lesson lesson = lessonRepository.save(
-            new Lesson(
-                module,
-                "Required Lesson",
-                "Must complete",
-                1,
-                true,
-                10L
-            )
+            new Lesson(module, "Required Lesson", "Must complete", 1, true, 10L)
         );
 
         ProgressRequest progressRequest = new ProgressRequest();

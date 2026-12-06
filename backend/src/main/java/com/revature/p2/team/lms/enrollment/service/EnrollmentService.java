@@ -1,6 +1,7 @@
 package com.revature.p2.team.lms.enrollment.service;
 
 import com.revature.p2.team.lms.common.security.RoleName;
+import com.revature.p2.team.lms.course.service.CourseAccessService;
 import com.revature.p2.team.lms.identity.service.IdentityService;
 import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
@@ -23,21 +24,25 @@ public class EnrollmentService {
         private final EnrollmentRepository enrollmentRepository;
         private final ApplicationEventPublisher eventPublisher;
         private final IdentityService identityService;
+        private final CourseAccessService courseAccessService;
 
         public EnrollmentService(
                         EnrollmentRepository enrollmentRepository,
                         ApplicationEventPublisher eventPublisher,
-                        IdentityService identityService) {
+                        IdentityService identityService,
+                        CourseAccessService courseAccessService) {
 
                 this.enrollmentRepository = enrollmentRepository;
                 this.eventPublisher = eventPublisher;
                 this.identityService = identityService;
+                this.courseAccessService = courseAccessService;
         }
 
         @Transactional
         public Enrollment enroll(Long learnerId, Long courseId) {
 
                 requireActiveLearner(learnerId);
+                courseAccessService.requirePublishedCourse(courseId);
 
                 // Include inactive rows so re-enrollment can reuse the unique learner/course record.
                 Optional<Enrollment> existingEnrollment = enrollmentRepository.findByLearnerIdAndCourseId(learnerId,
@@ -67,6 +72,16 @@ public class EnrollmentService {
                 Enrollment saved = enrollmentRepository.save(enrollment);
                 eventPublisher.publishEvent(new EnrollmentConfirmed(enrollment.getLearnerId()));
                 return saved;
+        }
+
+        // Notification consumers receive IDs only, never enrollment entities or foreign repositories.
+        @Transactional(readOnly = true)
+        public List<Long> getEnrolledLearnerIds(Long courseId) {
+                return enrollmentRepository.findByCourseIdAndActiveTrue(courseId).stream()
+                                .filter(e -> e.getStatus() != EnrollmentStatus.CANCELLED)
+                                .map(Enrollment::getLearnerId)
+                                .distinct()
+                                .toList();
         }
 
         @Transactional(readOnly = true)

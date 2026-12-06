@@ -5,6 +5,8 @@ import com.revature.p2.team.lms.common.security.AuthenticatedUser;
 import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.course.service.CourseStatistics;
 import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
+import com.revature.p2.team.lms.enrollment.event.AssessmentCompleted;
+import com.revature.p2.team.lms.enrollment.event.AssessmentPublished;
 import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
 import com.revature.p2.team.lms.identity.service.IdentityService;
 import com.revature.p2.team.lms.notification.dto.AdminReportSummary;
@@ -66,6 +68,27 @@ public class NotificationReportingService {
     public void onEnrollmentConfirmed(EnrollmentConfirmed event) {
         repository.save(new Notification(event.learnerId(), "Enrolment confirmed"));
         LOGGER.debug("Created enrolment notification for learner {}", event.learnerId());
+    }
+
+    // Synchronous events join M4's transaction. If the attempt/publication rolls back,
+    // the notification rows roll back too. One event per successful operation.
+    @EventListener
+    public void onAssessmentCompleted(AssessmentCompleted event) {
+        String outcome = event.passed() ? "passed" : "not passed";
+        repository.save(new Notification(event.learnerId(),
+                "Assessment #" + event.assessmentId() + " result: " + outcome
+                        + " (" + event.score() + "/" + event.maxScore() + ")"));
+    }
+
+    @EventListener
+    public void onAssessmentPublished(AssessmentPublished event) {
+        for (Long learnerId : enrollmentService.getEnrolledLearnerIds(event.courseId())) {
+            if (identityService.isActiveUserWithRole(learnerId,
+                    com.revature.p2.team.lms.common.security.RoleName.LEARNER)) {
+                repository.save(new Notification(learnerId,
+                        "Assessment #" + event.assessmentId() + " is available"));
+            }
+        }
     }
 
     @Transactional(readOnly = true)

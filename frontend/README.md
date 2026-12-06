@@ -210,6 +210,6 @@ Every pull request and push to `Development` or `main` runs `.github/workflows/c
 | M1 Identity, Users & Roles (integration lead) | Kervin Benoit | `features/identity`, shared `components`, `routes`, `config` |
 | M2 Course & Curriculum | Elizabeth Amin | `features/courses` |
 | M3 Learning Content & Delivery | Phillip Niskanovic | `features/content` |
-| M4 Enrolment & Assessment | Ashley Metzler | `features/enrollments`, `features/assessments` |
+| M4 Enrolment & Assessment | Ashley Metzler | `features/enrollments` |
 | M5 Reviews & Feedback | Vladjimir Nicolas | `features/reviews` |
 | M6 Notifications & Reporting | Eoin Nash | `features/notifications`, `features/reporting` |

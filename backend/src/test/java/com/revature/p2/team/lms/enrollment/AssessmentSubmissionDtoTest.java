@@ -1,4 +1,3 @@
-
 package com.revature.p2.team.lms.enrollment;
 
 import com.revature.p2.team.lms.enrollment.dto.AnswerSubmissionRequest;
@@ -341,5 +340,21 @@ class AssessmentSubmissionDtoTest {
         assertEquals(
                 List.of("questionId", "selectedOptionId"),
                 fieldNames);
+    }
+    @Test
+    void attemptMetadataIncludesCourseTitleAndThreshold() {
+        var response = AssessmentAttemptResponse.from(attempt);
+        assertEquals(assessment.getCourseId(), response.courseId());
+        assertEquals(assessment.getTitle(), response.assessmentTitle());
+        assertEquals(assessment.getPassingPercentage(), response.passingPercentage());
+    }
+
+    @Test
+    void answerMetadataIncludesHistoricalQuestionAndSelectedOption() {
+        var answer = new AttemptAnswer(attempt, question, correctOption);
+        var response = AttemptAnswerResponse.from(answer);
+        assertEquals(answer.getQuestion().getQuestionText(), response.questionText());
+        assertEquals(answer.getSelectedOption().getOptionText(), response.selectedOptionText());
+        assertEquals(answer.getQuestion().getPoints(), response.maxPoints());
     }
 }

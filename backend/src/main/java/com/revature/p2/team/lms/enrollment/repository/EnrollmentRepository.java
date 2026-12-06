@@ -37,4 +37,6 @@ public interface EnrollmentRepository
     List<Enrollment> findByLearnerIdAndActiveTrue(
             Long learnerId
     );
+
+    List<Enrollment> findByCourseIdAndActiveTrue(Long courseId);
 }
