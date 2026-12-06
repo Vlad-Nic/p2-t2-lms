@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Read-only M2 contract. Callers must authenticate and authorize the actor's role. */
 @Service
 @Transactional(readOnly = true)
-public class CourseAccessService implements CourseStatistics {
+public class CourseAccessService {
     private final CourseRepository repository;
 
     public CourseAccessService(CourseRepository repository) {
@@ -50,11 +50,6 @@ public class CourseAccessService implements CourseStatistics {
                 .sorted(Comparator.comparing(Course::getId))
                 .map(course -> new CourseReference(course.getId(), course.getTitle(), course.getDescription(), course.getStatus()))
                 .toList();
-    }
-
-    @Override
-    public long countActiveCourses() {
-        return repository.countByActiveTrue();
     }
 
     private Course findActive(Long courseId) {

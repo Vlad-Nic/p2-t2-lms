@@ -75,11 +75,6 @@ class CourseAccessServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.getTrainerCourses(null));
     }
 
-    @Test void statsUsePersistedActiveCount() {
-        when(repository.countByActiveTrue()).thenReturn(4L);
-        assertEquals(4L, service.countActiveCourses());
-    }
-
     @Test void activeCourseGuardAllowsExistingActiveCourse() {
         when(repository.findById(1L)).thenReturn(Optional.of(course(1, 10L, CourseStatus.DRAFT)));
         assertDoesNotThrow(() -> service.requireActiveCourse(1L));
