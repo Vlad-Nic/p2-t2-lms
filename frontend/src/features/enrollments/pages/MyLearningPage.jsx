@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import Button from "../../../components/atoms/Button.jsx";
 
 import EnrollmentCard from "../components/organisms/EnrollmentCard.jsx";
-import LiveCourseExplorer from "../components/organisms/LiveCourseExplorer.jsx";
 import LearnerAttemptHistoryPage from "./LearnerAttemptHistoryPage.jsx";
 
 import PageHeader from "../components/molecules/PageHeader.jsx";
@@ -31,7 +30,6 @@ function getErrorMessage(error, fallback) {
 
 export default function MyLearningPage() {
     const [showHistory, setShowHistory] = useState(false);
-    const [showCatalogue, setShowCatalogue] = useState(false);
     const [enrollments, setEnrollments] = useState([]);
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -101,7 +99,7 @@ export default function MyLearningPage() {
         });
     }
 
-    async function handleEnroll(courseId, catalogueCourse) {
+    async function handleEnroll(courseId) {
         if (!window.confirm("Are you sure you want to enroll in this course?")) {
             return;
         }
@@ -118,13 +116,6 @@ export default function MyLearningPage() {
                 ),
                 enrollment,
             ]);
-
-            if (catalogueCourse) {
-                setCourses(previous => [
-                    ...previous.filter(course => String(course.id) !== String(courseId)),
-                    catalogueCourse,
-                ]);
-            }
 
             setError("");
             setMessage(
@@ -260,14 +251,13 @@ export default function MyLearningPage() {
                 </p>
             )}
 
-            {!USE_MOCK_API && (
-                <Button
-                    className="m4-button-secondary m4-history-action"
-                    disabled={busyCourseIds.size > 0}
-                    onClick={() => setShowHistory(true)}
-                >
-                    View assessment history
-                </Button>
+            {!USE_MOCK_API && (loading || loadError) && (
+                <div className="m4-history-fallback">
+                    <Button className="m4-button-secondary"
+                        onClick={() => setShowHistory(true)}>
+                        View assessment history
+                    </Button>
+                </div>
             )}
 
             {loading ? (
@@ -323,12 +313,29 @@ export default function MyLearningPage() {
                     />
 
                     <section className="m4-learning-section">
-                        <h2>Your courses</h2>
+                        <div className="m4-learning-section-heading">
+                            <h2>Your courses</h2>
+                            {!USE_MOCK_API && (
+                                <Button
+                                    className="m4-button-secondary"
+                                    disabled={busyCourseIds.size > 0}
+                                    onClick={() => setShowHistory(true)}
+                                >
+                                    View assessment history
+                                </Button>
+                            )}
+                        </div>
 
                         {enrolledCourses.length === 0 ? (
                             <EmptyState
                                 title="Your learning journey starts here."
                                 description="Enroll in a course to get started."
+                                actions={!USE_MOCK_API && (
+                                    <Button className="m4-button-primary"
+                                        onClick={() => navigate("/courses")}>
+                                        Explore course catalogue
+                                    </Button>
+                                )}
                             />
                         ) : (
                             <div className="m4-course-grid">
@@ -338,20 +345,6 @@ export default function MyLearningPage() {
                             </div>
                         )}
                     </section>
-
-                    {!USE_MOCK_API && (
-                        <>
-                            <Button className="m4-button-secondary m4-catalogue-action"
-                                onClick={() => setShowCatalogue(value => !value)}>
-                                {showCatalogue ? "Hide course catalogue" : "Browse published courses"}
-                            </Button>
-                            {showCatalogue && (
-                                <LiveCourseExplorer enrollments={enrollments}
-                                    busyCourseIds={busyCourseIds}
-                                    onEnroll={course => handleEnroll(course.id, course)} />
-                            )}
-                        </>
-                    )}
 
                     {availableCourses.length > 0 && (
                         <section className="m4-learning-section">

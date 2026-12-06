@@ -154,81 +154,24 @@ describe("MyLearningPage", () => {
         ).toBeInTheDocument();
     }
 
-    describe("live published course discovery", () => {
-        const published = {
-            id: 101, title: "Real Java", description: "Real course description",
-            category: { id: 1, name: "Development" }, status: "PUBLISHED", isActive: true,
-        };
-        const pageResponse = (items, totalPages = 1) => ({ items, totalPages });
-        async function openCatalogue(enrollments = []) {
+    describe("live catalogue navigation", () => {
+        test("links an empty My Learning page to the M2 catalogue without loading a second catalogue", async () => {
             require("../../../config/apiConfig.js").USE_MOCK_API = false;
-            await renderLoadedPage(enrollments);
-            fireEvent.click(screen.getByRole("button", { name: "Browse published courses" }));
-        }
-
-        test("loads real published courses only on request and enrolls from the catalogue", async () => {
-            searchCoursesPage.mockResolvedValue(pageResponse([published]));
-            await openCatalogue();
-            expect(await screen.findByRole("heading", { name: "Real Java" })).toBeInTheDocument();
-            expect(searchCoursesPage).toHaveBeenCalledWith({ page: 0, size: 20 });
-            fireEvent.click(getCourseCard("Real Java").getByRole("button", { name: "Enroll now" }));
-            expect(await screen.findByText("Successfully enrolled in the course.")).toBeInTheDocument();
-            expect(enrollmentService.enroll).toHaveBeenCalledWith(101);
-            expect(getCourseCard("Real Java").getByRole("button", { name: "View assessments" })).toBeInTheDocument();
-            expect(screen.getAllByRole("heading", { name: "Real Java" })).toHaveLength(1);
+            await renderLoadedPage();
+            expect(screen.queryByRole("button", { name: "Browse published courses" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("heading", { name: "Explore courses" })).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole("button", { name: "Explore course catalogue" }));
+            expect(navigate).toHaveBeenCalledWith("/courses");
+            expect(searchCoursesPage).not.toHaveBeenCalled();
         });
 
-        test("excludes enrolled, unpublished and inactive courses", async () => {
-            searchCoursesPage.mockResolvedValue(pageResponse([
-                published, { ...published, id: 102, title: "Draft", status: "DRAFT" },
-                { ...published, id: 103, title: "Inactive", isActive: false },
-            ]));
-            await openCatalogue([activeEnrollment]);
-            expect(await screen.findByText("No available courses on this page.")).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: "Enroll now" })).not.toBeInTheDocument();
-        });
-
-        test("recovers after catalogue failure without losing existing enrollment", async () => {
-            searchCoursesPage.mockRejectedValueOnce(new Error("offline"))
-                .mockResolvedValueOnce(pageResponse([{ ...published, id: 102 }]));
-            await openCatalogue([activeEnrollment]);
-            expect(await screen.findByText("Unable to load the course catalogue. Please try again.")).toBeInTheDocument();
+        test("keeps live My Learning limited to enrolled courses", async () => {
+            require("../../../config/apiConfig.js").USE_MOCK_API = false;
+            await renderLoadedPage([activeEnrollment]);
             expect(screen.getByRole("heading", { name: "Course #101" })).toBeInTheDocument();
-            fireEvent.click(screen.getByRole("button", { name: "Retry catalogue" }));
-            expect(await screen.findByRole("heading", { name: "Real Java" })).toBeInTheDocument();
-        });
-
-        test("navigates across catalogue pages", async () => {
-            searchCoursesPage.mockResolvedValueOnce(pageResponse([published], 2))
-                .mockResolvedValueOnce(pageResponse([{ ...published, id: 102, title: "Real SQL" }], 2))
-                .mockResolvedValueOnce(pageResponse([published], 2));
-            await openCatalogue();
-            await screen.findByRole("heading", { name: "Real Java" });
-            fireEvent.click(screen.getByRole("button", { name: "Next courses" }));
-            expect(await screen.findByRole("heading", { name: "Real SQL" })).toBeInTheDocument();
-            expect(searchCoursesPage).toHaveBeenLastCalledWith({ page: 1, size: 20 });
-            expect(screen.getByRole("button", { name: "Next courses" })).toBeDisabled();
-            fireEvent.click(screen.getByRole("button", { name: "Previous courses" }));
-            expect(await screen.findByRole("heading", { name: "Real Java" })).toBeInTheDocument();
-        });
-
-        test("declined confirmation does not enroll", async () => {
-            searchCoursesPage.mockResolvedValue(pageResponse([published]));
-            confirmSpy.mockReturnValue(false);
-            await openCatalogue();
-            await screen.findByRole("heading", { name: "Real Java" });
-            fireEvent.click(getCourseCard("Real Java").getByRole("button", { name: "Enroll now" }));
-            expect(enrollmentService.enroll).not.toHaveBeenCalled();
-        });
-
-        test("failed enrollment stays available for retry", async () => {
-            searchCoursesPage.mockResolvedValue(pageResponse([published]));
-            enrollmentService.enroll.mockRejectedValueOnce(new Error("Enrollment rejected."));
-            await openCatalogue();
-            await screen.findByRole("heading", { name: "Real Java" });
-            fireEvent.click(getCourseCard("Real Java").getByRole("button", { name: "Enroll now" }));
-            expect(await screen.findByText("Enrollment rejected.")).toBeInTheDocument();
-            expect(getCourseCard("Real Java").getByRole("button", { name: "Enroll now" })).toBeEnabled();
+            expect(screen.queryByRole("button", { name: "Browse published courses" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Enroll now" })).not.toBeInTheDocument();
+            expect(searchCoursesPage).not.toHaveBeenCalled();
         });
     });
 

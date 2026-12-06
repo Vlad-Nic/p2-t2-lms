@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CourseEnrollmentAction from "../../enrollments/components/organisms/CourseEnrollmentAction.jsx";
 import { getCourse } from "../services/courseApi.js";
 import "../styles/courses.css";
 
@@ -16,6 +17,7 @@ const COURSE_ACCESS_MESSAGES = new Map([
 export default function CourseDetailsPage({
                                               courseId,
                                               loadCourse = getCourse,
+                                              learnerId = null,
                                           }) {
     // Incrementing this number asks the effect to retry the same course.
     const [attempt, setAttempt] = useState(0);
@@ -106,6 +108,11 @@ export default function CourseDetailsPage({
             <p>{course.description}</p>
             {course.category?.name && <p>Category: {course.category.name}</p>}
             {course.trainer?.displayName && <p>Trainer: {course.trainer.displayName}</p>}
+
+            {learnerId != null && course.status === "PUBLISHED" && course.isActive === true && (
+                <CourseEnrollmentAction key={`${learnerId}:${course.id}`}
+                    courseId={course.id} learnerId={learnerId} />
+            )}
 
             {objectives.length > 0 && (
                 <section aria-label="Objectives">
