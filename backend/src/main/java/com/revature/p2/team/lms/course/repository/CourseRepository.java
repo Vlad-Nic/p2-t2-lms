@@ -21,4 +21,8 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     // How many active courses still use a category, so the service can refuse
     // to deactivate a category that is in use. "Category_Id" means category.id.
     long countByCategory_IdAndActiveTrue(Long categoryId);
+
+    // How many courses are not soft-deleted (any status). Used by the
+    // Module 6 reporting dashboard through CourseStatistics.
+    long countByActiveTrue();
 }
