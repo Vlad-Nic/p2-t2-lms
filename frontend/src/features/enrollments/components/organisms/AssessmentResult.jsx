@@ -69,12 +69,6 @@ export default function AssessmentResult({
                         <p>Pass mark</p>
                     </div>
 
-                    <div>
-                        <strong>
-                            #{attempt.id}
-                        </strong>
-                        <p>Attempt ID</p>
-                    </div>
                 </div>
             </div>
 

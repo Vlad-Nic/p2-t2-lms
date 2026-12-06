@@ -683,6 +683,8 @@ export const assessmentMock = {
         );
 
         const percentage = score / maxScore * 100;
+        const user = loadSession()?.user;
+        const learnerName = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
 
         const result = {
             attempt: {
@@ -690,6 +692,7 @@ export const assessmentMock = {
                 assessmentId,
                 enrollmentId: enrollment.id,
                 learnerId: enrollment.learnerId,
+                ...(learnerName ? { learnerName } : {}),
                 score,
                 maxScore,
                 percentage,
@@ -931,6 +934,10 @@ export const assessmentMock = {
 
         const validatedData = validateOptionData(data);
 
+        if (validatedData.correct && getActiveOptions(question).some(option => option.correct)) {
+            throw new Error("A question can have only one correct answer. Unmark the existing correct answer first.");
+        }
+
         const option = {
             id: nextOptionId++,
             optionText: validatedData.optionText,
@@ -964,6 +971,10 @@ export const assessmentMock = {
         requireDraftAssessment(assessmentId);
 
         const validatedData = validateOptionData(data);
+
+        if (validatedData.correct && getActiveOptions(question).some(existing => existing.id !== optionId && existing.correct)) {
+            throw new Error("A question can have only one correct answer. Unmark the existing correct answer first.");
+        }
 
         option.optionText = validatedData.optionText;
         option.correct = validatedData.correct;

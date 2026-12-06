@@ -13,10 +13,13 @@ import com.revature.p2.team.lms.enrollment.model.AssessmentAttempt;
 import com.revature.p2.team.lms.enrollment.repository.AssessmentAttemptRepository;
 import com.revature.p2.team.lms.enrollment.repository.AttemptAnswerRepository;
 
+import com.revature.p2.team.lms.identity.service.IdentityService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 @Service
@@ -24,6 +27,7 @@ public class AssessmentResultService {
 
     private final AssessmentAccessService assessmentAccessService;
     private final AssessmentService assessmentService;
+    private final IdentityService identityService;
 
     private final AssessmentAttemptRepository
             assessmentAttemptRepository;
@@ -35,10 +39,12 @@ public class AssessmentResultService {
             AssessmentAccessService assessmentAccessService,
             AssessmentService assessmentService,
             AssessmentAttemptRepository assessmentAttemptRepository,
-            AttemptAnswerRepository attemptAnswerRepository) {
+            AttemptAnswerRepository attemptAnswerRepository,
+            IdentityService identityService) {
 
         this.assessmentAccessService = assessmentAccessService;
         this.assessmentService = assessmentService;
+        this.identityService = identityService;
 
         this.assessmentAttemptRepository =
                 assessmentAttemptRepository;
@@ -61,11 +67,12 @@ public class AssessmentResultService {
         requireAssessmentResultAccess(
                 viewerId, assessmentId);
 
+        Map<Long, String> learnerNames = new HashMap<>();
         return assessmentAttemptRepository
                 .findByAssessment_IdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                         assessmentId)
                 .stream()
-                .map(AssessmentAttemptResponse::from)
+                .map(attempt -> namedAttempt(attempt, learnerNames))
                 .toList();
     }
 
@@ -79,6 +86,7 @@ public class AssessmentResultService {
         requireAssessmentResultAccess(
                 viewerId, assessmentId);
 
+        Map<Long, String> learnerNames = new HashMap<>();
         return assessmentAttemptRepository
                 .findByAssessment_IdAndActiveTrueOrderBySubmittedAtDescIdDesc(
                         assessmentId)
@@ -86,7 +94,7 @@ public class AssessmentResultService {
                 .filter(attempt -> Objects.equals(
                         attempt.getEnrollment().getLearnerId(),
                         learnerId))
-                .map(AssessmentAttemptResponse::from)
+                .map(attempt -> namedAttempt(attempt, learnerNames))
                 .toList();
     }
 
@@ -120,8 +128,17 @@ public class AssessmentResultService {
                         .toList();
 
         return new AssessmentAttemptDetailResponse(
-                AssessmentAttemptResponse.from(attempt),
+                namedAttempt(attempt, new HashMap<>()),
                 answers);
+    }
+
+    private AssessmentAttemptResponse namedAttempt(AssessmentAttempt attempt, Map<Long, String> learnerNames) {
+        Long learnerId = attempt.getEnrollment().getLearnerId();
+        String name = learnerNames.computeIfAbsent(learnerId, id -> identityService.findUserById(id)
+                .map(user -> ((user.firstName() == null ? "" : user.firstName().trim()) + " "
+                        + (user.lastName() == null ? "" : user.lastName().trim())).trim())
+                .orElse(""));
+        return AssessmentAttemptResponse.from(attempt, name.isBlank() ? null : name);
     }
 
     private void requireAssessmentResultAccess(
