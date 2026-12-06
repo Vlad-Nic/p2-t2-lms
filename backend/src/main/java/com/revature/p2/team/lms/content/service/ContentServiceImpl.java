@@ -14,7 +14,12 @@ import com.revature.p2.team.lms.content.exception.InvalidOperationException;
 import com.revature.p2.team.lms.content.exception.ResourceNotFoundException;
 import com.revature.p2.team.lms.content.repository.CourseModuleRepository;
 import com.revature.p2.team.lms.content.repository.LearnerProgressRepository;
+import com.revature.p2.team.lms.content.repository.LearningResourceRepository;
 import com.revature.p2.team.lms.content.repository.LessonRepository;
+import com.revature.p2.team.lms.content.domain.LearningResource;
+import com.revature.p2.team.lms.content.domain.ResourceType;
+import com.revature.p2.team.lms.content.repository.LearningResourceRepository;
+
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,13 +40,20 @@ public class ContentServiceImpl implements ContentService {
     private final CourseModuleRepository courseModuleRepository;
     private final LessonRepository lessonRepository;
     private final LearnerProgressRepository learnerProgressRepository;
+    private final LearningResourceRepository learningResourceRepository;
 
     // Constructor injection for repository dependencies
-    public ContentServiceImpl(CourseModuleRepository courseModuleRepository, LessonRepository lessonRepository, LearnerProgressRepository learnerProgressRepository) {
-        this.courseModuleRepository = courseModuleRepository;
-        this.lessonRepository = lessonRepository;
-        this.learnerProgressRepository = learnerProgressRepository;
-    }
+    public ContentServiceImpl(
+    	    CourseModuleRepository courseModuleRepository,
+    	    LessonRepository lessonRepository,
+    	    LearnerProgressRepository learnerProgressRepository,
+    	    LearningResourceRepository learningResourceRepository
+    	) {
+    	    this.courseModuleRepository = courseModuleRepository;
+    	    this.lessonRepository = lessonRepository;
+    	    this.learnerProgressRepository = learnerProgressRepository;
+    	    this.learningResourceRepository = learningResourceRepository;
+    	}
 
     // --------------------------------------------------
     // 1. CREATE MODULE
@@ -321,5 +333,92 @@ public class ContentServiceImpl implements ContentService {
         boolean completed = !requiredLessons.isEmpty() && completedRequiredLessons == requiredLessons.size();
 
         return new CourseProgressResponse(learnerId, courseId, completionPercent, completed, lessonProgress);
+    }
+    
+    @Override
+    public LearningResource addResource(
+        Long lessonId,
+        String title,
+        String description,
+        ResourceType resourceType,
+        String resourceUrl,
+        String fileName,
+        String mimeType,
+        Long createdBy
+    ) {
+
+        Lesson lesson = lessonRepository.findById(lessonId)
+            .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + lessonId));
+
+        long resourceCount = learningResourceRepository.countByLesson_Id(lessonId);
+        Integer displayOrder = (int) resourceCount + 1;
+
+        LearningResource resource = new LearningResource(
+            lesson,
+            title,
+            description,
+            resourceType,
+            resourceUrl,
+            fileName,
+            mimeType,
+            displayOrder,
+            createdBy
+        );
+
+        return learningResourceRepository.save(resource);
+    }
+    
+    @Override
+    public CourseModule updateModule(Long moduleId, String title, String description) {
+
+        CourseModule module = courseModuleRepository.findById(moduleId)
+            .orElseThrow(() -> new ResourceNotFoundException("Module not found: " + moduleId));
+
+        module.setTitle(title);
+        module.setDescription(description);
+
+        courseModuleRepository.save(module);
+
+        return courseModuleRepository.findByIdWithLessons(moduleId)
+        	    .orElseThrow(() -> new ResourceNotFoundException("Module not found: " + moduleId));
+    }
+
+    @Override
+    public void deleteModule(Long moduleId) {
+
+        CourseModule module = courseModuleRepository.findById(moduleId)
+            .orElseThrow(() -> new ResourceNotFoundException("Module not found: " + moduleId));
+
+        courseModuleRepository.delete(module);
+    }
+
+    @Override
+    public Lesson updateLesson(
+        Long lessonId,
+        String title,
+        String description,
+        boolean required
+    ) {
+
+        Lesson lesson = lessonRepository.findById(lessonId)
+            .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + lessonId));
+
+        lesson.setTitle(title);
+        lesson.setDescription(description);
+        lesson.setRequired(required);
+
+        lessonRepository.save(lesson);
+
+        return lessonRepository.findByIdWithResources(lessonId)
+            .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + lessonId));
+    }
+
+    @Override
+    public void deleteLesson(Long lessonId) {
+
+        Lesson lesson = lessonRepository.findById(lessonId)
+            .orElseThrow(() -> new ResourceNotFoundException("Lesson not found: " + lessonId));
+
+        lessonRepository.delete(lesson);
     }
 }
