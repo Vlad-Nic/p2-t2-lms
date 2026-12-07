@@ -97,3 +97,28 @@ test("does not look up a review for an enrollment that is not completed", async 
     expect(await screen.findByText("Finish this course to leave a review.")).toBeInTheDocument();
     expect(loadMyReview).not.toHaveBeenCalled();
 });
+
+test("shows the form when the learner has no review yet (404)", async () => {
+    const loadMyReview = jest.fn().mockRejectedValue(Object.assign(new Error("Not found"), { status: 404 }));
+    render(<LearnerReviewPanel courseId={5} loadEnrollments={load([{ id: 40, courseId: 5, status: "COMPLETED" }])} loadMyReview={loadMyReview} />);
+
+    expect(await screen.findByRole("form", { name: "Leave a review" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test.each([
+    ["a server error", Object.assign(new Error("Server error"), { status: 500 })],
+    ["a forbidden response", Object.assign(new Error("Forbidden"), { status: 403 })],
+    ["a network failure", new TypeError("Failed to fetch")],
+])("shows an error instead of the form after %s while checking for an existing review", async (_label, error) => {
+    render(
+        <LearnerReviewPanel
+            courseId={5}
+            loadEnrollments={load([{ id: 40, courseId: 5, status: "COMPLETED" }])}
+            loadMyReview={jest.fn().mockRejectedValue(error)}
+        />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Unable to check whether you already reviewed this course");
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+});

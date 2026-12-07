@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ModerationQueueItem from "../components/molecules/ModerationQueueItem.jsx";
 import { getModerationQueue, moderateReview } from "../services/reviewApi.js";
 import "../reviews.css";
@@ -11,6 +11,7 @@ const RESULT_MESSAGES = {
 export default function ReviewModerationPage({ loadQueue = getModerationQueue, moderate = moderateReview }) {
     const [state, setState] = useState({ status: "loading", reviews: [] });
     const [pendingId, setPendingId] = useState(null);
+    const pendingRef = useRef(false);
     const [notice, setNotice] = useState(null);
 
     useEffect(() => {
@@ -30,7 +31,8 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
     }, [loadQueue]);
 
     async function handleModerate(review, status) {
-        if (pendingId !== null) return;
+        if (pendingRef.current) return;
+        pendingRef.current = true;
         setPendingId(review.id);
         setNotice(null);
         try {
@@ -40,6 +42,7 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
         } catch {
             setNotice({ type: "error", message: "Could not update the review. Please try again." });
         } finally {
+            pendingRef.current = false;
             setPendingId(null);
         }
     }

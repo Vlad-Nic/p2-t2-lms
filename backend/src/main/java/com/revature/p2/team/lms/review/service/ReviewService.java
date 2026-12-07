@@ -135,14 +135,13 @@ public class ReviewService {
     }
 
     private String courseTitle(Long courseId) {
-        return courseVisibility.findTitle(courseId).orElse(null);
+        return courseVisibility.findTitle(courseId).orElse("");
     }
 
     private String learnerName(Long learnerId) {
         return identityService.findUserById(learnerId)
                 .map(user -> (nullToEmpty(user.firstName()) + " " + nullToEmpty(user.lastName())).trim())
-                .filter(name -> !name.isEmpty())
-                .orElse(null);
+                .orElse("");
     }
 
     private static String nullToEmpty(String value) {

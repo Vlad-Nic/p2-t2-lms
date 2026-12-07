@@ -41,7 +41,14 @@ export default function LearnerReviewPanel({
 
             let review = null;
             if (enrollment?.status === "COMPLETED") {
-                review = await loadMyReview(enrollment.id).catch(() => null);
+                try {
+                    review = await loadMyReview(enrollment.id);
+                } catch (error) {
+                    if (error?.status !== 404) {
+                        if (current) setState({ status: "reviewError", enrollment, review: null });
+                        return;
+                    }
+                }
             }
             if (current) setState({ status: "success", enrollment, review });
         }
@@ -59,6 +66,10 @@ export default function LearnerReviewPanel({
 
     if (state.status === "error") {
         return <p role="alert" className="m4-feedback-message m4-feedback-message--error m5-panel-note">Unable to check your enrollment for this course.</p>;
+    }
+
+    if (state.status === "reviewError") {
+        return <p role="alert" className="m4-feedback-message m4-feedback-message--error m5-panel-note">Unable to check whether you already reviewed this course. Please refresh and try again.</p>;
     }
 
     if (!state.enrollment) {

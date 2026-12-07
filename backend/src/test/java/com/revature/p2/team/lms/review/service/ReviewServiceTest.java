@@ -222,8 +222,8 @@ class ReviewServiceTest {
         List<ModerationQueueItemResponse> queue = reviewService.getModerationQueue();
 
         assertThat(queue).extracting(ModerationQueueItemResponse::moderationStatus).containsExactly(ReviewModerationStatus.WAITING);
-        assertThat(queue.get(0).courseTitle()).isNull();
-        assertThat(queue.get(0).learnerName()).isNull();
+        assertThat(queue.get(0).courseTitle()).isEmpty();
+        assertThat(queue.get(0).learnerName()).isEmpty();
     }
 
     @Test
@@ -303,7 +303,23 @@ class ReviewServiceTest {
         when(identityService.findUserById(LEARNER_ID)).thenReturn(Optional.of(
                 new UserSummary(LEARNER_ID, "liam@lms.dev", null, " ", Set.of(RoleName.LEARNER), true)));
 
-        assertThat(reviewService.getModerationQueue().get(0).learnerName()).isNull();
+        assertThat(reviewService.getModerationQueue().get(0).learnerName()).isEmpty();
+    }
+
+    @Test
+    void moderationQueueLooksUpMissingMetadataOnlyOncePerId() {
+        when(currentUser.hasRole(RoleName.ADMIN)).thenReturn(true);
+        when(reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING))
+                .thenReturn(List.of(review(), review(), review()));
+        when(courseVisibility.findTitle(COURSE_ID)).thenReturn(Optional.empty());
+        when(identityService.findUserById(LEARNER_ID)).thenReturn(Optional.empty());
+
+        List<ModerationQueueItemResponse> queue = reviewService.getModerationQueue();
+
+        assertThat(queue).extracting(ModerationQueueItemResponse::courseTitle).containsOnly("");
+        assertThat(queue).extracting(ModerationQueueItemResponse::learnerName).containsOnly("");
+        verify(courseVisibility).findTitle(COURSE_ID);
+        verify(identityService).findUserById(LEARNER_ID);
     }
 
     @Test
