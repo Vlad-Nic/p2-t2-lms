@@ -49,8 +49,27 @@ Load `src/main/resources/data-dev.sql` into `lms` once, after the first start:
 Get-Content .\src\main\resources\data-dev.sql | mysql -u root -p lms
 ```
 
-It uses `INSERT IGNORE`, so running it again is safe. Every demo account uses the password
-`Password123!` (for example `admin1@lms.dev`, `trainer1@lms.dev`, `learner1@lms.dev`).
+It uses `INSERT IGNORE`, so running it again is safe.
+
+### Demo logins
+
+Every account uses the password **`Password123!`**.
+
+| Email | Role | Name | Opens on |
+| --- | --- | --- | --- |
+| `admin1@lms.dev` | ADMIN + TRAINER | Alice Admin | `/admin` |
+| `admin2@lms.dev` | ADMIN | Aaron Adams | `/admin` |
+| `trainer1@lms.dev` | TRAINER | Tina Turner | `/trainer` |
+| `trainer2@lms.dev` | TRAINER | Tom Thompson | `/trainer` |
+| `trainer3@lms.dev` | TRAINER | Teresa Torres | `/trainer` |
+| `trainer4@lms.dev` | TRAINER | Tyler Tate | `/trainer` |
+| `learner1@lms.dev` … `learner8@lms.dev` | LEARNER | Liam, Lara, Leo, Lucy, Logan, Lily, Lucas, Layla | `/dashboard` |
+| `inactive@lms.dev` | LEARNER (inactive) | Ivan Inactive | login is refused |
+
+These are fake local test users from `backend/src/main/resources/data-dev.sql`. They exist only after you load that file into your own MySQL `lms` database. Never put real passwords (your MySQL password, `JWT_SECRET`) in a README.
+
+In Swagger, call `POST /api/v1/auth/login` with one of these, then click **Authorize** and paste the `accessToken`.
+
 `data-stage.sql` and `data-prod.sql` are placeholders.
 
 ## Profiles
@@ -114,6 +133,84 @@ public. Everything else needs `Authorization: Bearer <token>` from the login res
 Swagger UI: **http://localhost:8080/swagger-ui.html** (JSON at `/v3/api-docs`).
 Postman: `postman/M2-courses.postman_collection.json` at the repository root (M2 endpoints).
 
+## CRUD by module
+
+What each module lets users create, read, update and delete. All paths need a login token unless marked Public.
+Try any of them in Swagger: log in with `POST /api/v1/auth/login`, click **Authorize** and paste the `accessToken`.
+
+### Users and login CRUD (M1, Kervin)
+
+| CRUD | Request | Who |
+| --- | --- | --- |
+| **Create** | `POST /api/v1/auth/register`: new account (201) | Public |
+| **Read** | `POST /api/v1/auth/login` returns the `accessToken`; `GET /api/v1/users/me` (own profile) | Public / logged in |
+| **Read** | `GET /api/v1/admin/users?search=` (page of users); `GET /api/v1/admin/users/{userId}` | Admin |
+| **Update** | `PUT /api/v1/admin/users/{userId}/roles` (replace roles) | Admin |
+| **Delete** | `PATCH /api/v1/admin/users/{userId}/status`: deactivate or reactivate (soft delete; an inactive user can't log in) | Admin |
+
+### Course CRUD (M2, Elizabeth)
+
+| | Courses (`/api/v1/courses`) | Categories (`/api/v1/categories`) |
+| --- | --- | --- |
+| **Create** | `POST /api/v1/courses`: trainer or admin, saved as DRAFT (201). Objectives: `POST .../{id}/objectives`; prerequisites: `POST .../{id}/prerequisites` | `POST /api/v1/categories`: admin only, unique name (201) |
+| **Read** | `GET /api/v1/courses` (catalogue: published only, search, category, pages); `GET /api/v1/courses/{id}` (one course with objectives and prerequisites); `GET /api/v1/courses/manage` (trainer: own courses, admin: all) | `GET /api/v1/categories`: everyone logged in, A–Z |
+| **Update** | `PUT /api/v1/courses/{id}` (edit); `PATCH .../{id}/publish` and `.../archive` (status); `PUT .../{id}/trainer` (admin only) | `PUT /api/v1/categories/{id}`: admin only |
+| **Delete** | `DELETE /api/v1/courses/{id}`: soft delete (204), a published course must be archived first. Also `DELETE .../objectives/{objectiveId}` and `.../prerequisites/{prerequisiteId}` | `DELETE /api/v1/categories/{id}`: admin only, soft delete, refused while courses use it |
+
+Writes need the TRAINER or ADMIN role, and a trainer can change only their own courses (`NOT_COURSE_OWNER`).
+Nothing is hard-deleted: delete sets `is_active = false`.
+Full details, error codes and an example request flow: [`docs/m2/README-m2.md`](docs/m2/README-m2.md), section "CRUD".
+
+### Content and progress CRUD (M3, Phillip)
+
+| CRUD | Request | Who |
+| --- | --- | --- |
+| **Create** | `POST /api/v1/courses/{courseId}/modules`; `POST /api/v1/modules/{moduleId}/lessons`; `POST /api/v1/lessons/{lessonId}/resources` | Trainer, Admin |
+| **Read** | `GET /api/v1/courses/{courseId}/content` (modules with their lessons, in order) | Learner, Trainer, Admin |
+| **Read** | `GET /api/v1/learners/{learnerId}/courses/{courseId}/progress` and `.../completion` | Logged in |
+| **Update** | `PUT /api/v1/modules/{moduleId}`; `PUT /api/v1/lessons/{lessonId}`; `PUT /api/v1/courses/{courseId}/modules/reorder` | Trainer, Admin |
+| **Update** | `PUT /api/v1/learners/{learnerId}/lessons/{lessonId}/progress`; `POST .../lessons/{lessonId}/complete` | Learner, Trainer, Admin |
+| **Delete** | `DELETE /api/v1/modules/{moduleId}`; `DELETE /api/v1/lessons/{lessonId}` (these remove the row) | Trainer, Admin |
+
+### Enrolment and assessment CRUD (M4, Ashley)
+
+| CRUD | Request | Who |
+| --- | --- | --- |
+| **Create** | `POST /api/v1/courses/{courseId}/enrollments` (enrol) | Learner |
+| **Read** | `GET /api/v1/enrollments` (my enrolments); `GET /api/v1/enrollments/{enrollmentId}` | Learner |
+| **Delete** | `DELETE /api/v1/enrollments/{enrollmentId}`: cancels the enrolment (soft delete, status CANCELLED) | Learner |
+| **Create** | `POST /api/v1/courses/{courseId}/assessments`; `POST /api/v1/assessments/{assessmentId}/questions`; `POST /api/v1/questions/{questionId}/options` | Trainer |
+| **Read** | `GET /api/v1/courses/{courseId}/assessments`; `GET /api/v1/assessments/{assessmentId}`; `GET .../questions`; `GET /api/v1/questions/{questionId}/options`; `GET /api/v1/trainer/assessment-courses` | Trainer |
+| **Update** | `PUT /api/v1/assessments/{assessmentId}`; `PUT /api/v1/questions/{questionId}`; `PUT /api/v1/options/{optionId}`; `POST .../{assessmentId}/publish` and `.../close` | Trainer |
+| **Delete** | `DELETE /api/v1/assessments/{assessmentId}` (soft delete, drafts only); `DELETE /api/v1/questions/{questionId}`; `DELETE /api/v1/options/{optionId}` (soft delete) | Trainer |
+| **Create** | `POST /api/v1/assessments/{assessmentId}/attempts` (submit answers; scored by the server) | Learner |
+| **Read** | `GET /api/v1/courses/{courseId}/learner-assessments`; `GET /api/v1/learner-assessments/{assessmentId}`; `GET /api/v1/attempts`; `GET /api/v1/attempts/{attemptId}` | Learner |
+| **Read** | `GET /api/v1/assessments/{assessmentId}/results` (and `.../results/learners/{learnerId}`); `GET /api/v1/results/{attemptId}` | Trainer, Admin |
+| **Read** | `GET /api/v1/admin/assessments` | Admin |
+
+### Reviews CRUD (M5, Vladjimir)
+
+| CRUD | Request | Who |
+| --- | --- | --- |
+| **Create** | `POST /api/v1/enrollments/{enrollmentId}/reviews`: rate and review a completed course (201) | Learner who owns the enrolment |
+| **Read** | `GET /api/v1/enrollments/{enrollmentId}/review` (my review, any status) | That learner |
+| **Read** | `GET /api/v1/courses/{courseId}/reviews` (published reviews); `GET /api/v1/courses/{courseId}/rating` (average and count) | Logged in |
+| **Read** | `GET /api/v1/reviews/moderation-queue` | Admin |
+| **Update** | `PATCH /api/v1/reviews/{reviewId}/moderation`: publish or hide a review | Admin |
+
+There is no delete for reviews: an admin hides one instead.
+
+### Notifications and reports (M6, Eoin)
+
+| CRUD | Request | Who |
+| --- | --- | --- |
+| **Create** | No endpoint: the server creates notifications itself (when a learner enrols, when an assessment is published, and when an attempt is scored) | — |
+| **Read** | `GET /api/v1/notifications` (my notifications, newest first) | Logged in |
+| **Update** | `PATCH /api/v1/notifications/{id}/read` (mark as read, own notifications only) | Logged in |
+| **Read** | `GET /api/v1/admin/reports/summary` (LMS totals) | Admin |
+
+There is no delete for notifications.
+
 ## Tests
 
 ```powershell
@@ -126,3 +223,12 @@ The report is in `target/site/jacoco/index.html`.
 
 Tests use the `test` profile (H2), so no MySQL is needed to run them.
 
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `Port 8080 was already in use` | `Get-NetTCPConnection -LocalPort 8080 \| Select OwningProcess`, then `Stop-Process -Id <number>` |
+| `Failed to determine a suitable driver class` / `DB_URL` errors | The environment variables are not set in this PowerShell window. Set them again. |
+| `clean` fails with "could not delete target" | OneDrive or an editor is locking `target`. Pause OneDrive sync, close the IDE, delete `target`, try again. |
+| Many tests fail with `Failed to load ApplicationContext` after switching Java versions | Old compiled classes are left in `target`. Run `clean verify`, not just `verify`. |
+| Schema-validation error on start | Your local database is behind. Let Flyway run, or drop and recreate `lms`. |
