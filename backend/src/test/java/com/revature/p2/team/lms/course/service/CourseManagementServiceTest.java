@@ -56,7 +56,7 @@ class CourseManagementServiceTest {
     private void courseWithTrainer(long courseId, Long trainerId) {
         Course course = new Course("T", "D");
         course.setTrainerId(trainerId);
-        when(courseService.getCourse(courseId)).thenReturn(course);
+        when(courseService.getCourseForUpdate(courseId)).thenReturn(course);
     }
 
     @Test

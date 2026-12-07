@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.notification.service;
 import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.common.security.AuthenticatedUser;
 import com.revature.p2.team.lms.common.security.CurrentUser;
+import com.revature.p2.team.lms.course.event.CoursePublished;
 import com.revature.p2.team.lms.course.service.CourseStatistics;
 import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
 import com.revature.p2.team.lms.enrollment.event.AssessmentCompleted;
@@ -66,8 +67,15 @@ public class NotificationReportingService {
 
     @EventListener
     public void onEnrollmentConfirmed(EnrollmentConfirmed event) {
-        repository.save(new Notification(event.learnerId(), "Enrolment confirmed"));
-        LOGGER.debug("Created enrolment notification for learner {}", event.learnerId());
+        repository.save(new Notification(event.learnerId(), "Enrollment confirmed"));
+        LOGGER.debug("Created enrollment notification for learner {}", event.learnerId());
+    }
+
+    @EventListener
+    public void onCoursePublished(CoursePublished event) {
+        repository.save(new Notification(event.trainerId(), "Course published: " + event.courseTitle()));
+        LOGGER.debug("Created course publication notification for course {} and trainer {}",
+                event.courseId(), event.trainerId());
     }
 
     // Synchronous events join M4's transaction. If the attempt/publication rolls back,
@@ -75,9 +83,8 @@ public class NotificationReportingService {
     @EventListener
     public void onAssessmentCompleted(AssessmentCompleted event) {
         String outcome = event.passed() ? "passed" : "not passed";
-        repository.save(new Notification(event.learnerId(),
-                "Assessment #" + event.assessmentId() + " result: " + outcome
-                        + " (" + event.score() + "/" + event.maxScore() + ")"));
+        String result = " result: " + outcome + " (" + event.score() + "/" + event.maxScore() + ")";
+        repository.save(new Notification(event.learnerId(), assessmentNotificationTitle(event.assessmentTitle(), result)));
     }
 
     @EventListener
@@ -86,9 +93,23 @@ public class NotificationReportingService {
             if (identityService.isActiveUserWithRole(learnerId,
                     com.revature.p2.team.lms.common.security.RoleName.LEARNER)) {
                 repository.save(new Notification(learnerId,
-                        "Assessment #" + event.assessmentId() + " is available"));
+                        assessmentNotificationTitle(event.assessmentTitle(), " is available")));
             }
         }
+    }
+
+    private static String assessmentNotificationTitle(String title, String suffix) {
+        int titleLimit = Notification.MAX_TITLE_LENGTH - suffix.length();
+        if (title.length() <= titleLimit) {
+            return title + suffix;
+        }
+
+        // Reserve room for the status and score, and avoid cutting a Unicode character in half.
+        int end = titleLimit - 1;
+        if (Character.isLowSurrogate(title.charAt(end))) {
+            end--;
+        }
+        return title.substring(0, end) + "…" + suffix;
     }
 
     @Transactional(readOnly = true)

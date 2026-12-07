@@ -24,7 +24,7 @@ describe('AdminDashboardPage', () => {
     const expectedMetrics = [
       ['Users', '120'],
       ['Courses', '18'],
-      ['Enrolments', '240'],
+      ['Enrollments', '240'],
       ['Completions', '86'],
     ];
 

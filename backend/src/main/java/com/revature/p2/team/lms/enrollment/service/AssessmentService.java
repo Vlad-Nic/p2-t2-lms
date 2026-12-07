@@ -405,7 +405,7 @@ public class AssessmentService {
                 assessment.setStatus(AssessmentStatus.PUBLISHED);
 
                 Assessment saved = assessmentRepository.save(assessment);
-                eventPublisher.publishEvent(new AssessmentPublished(saved.getCourseId(), saved.getId()));
+                eventPublisher.publishEvent(new AssessmentPublished(saved.getCourseId(), saved.getId(), saved.getTitle()));
                 return saved;
         }
 

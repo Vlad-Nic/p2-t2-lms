@@ -82,7 +82,7 @@ void insertLearner() {
         assertThat(notificationRepository.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learnerId))
                 .singleElement()
                 .satisfies(notification -> {
-                    assertThat(notification.getTitle()).isEqualTo("Enrolment confirmed");
+                    assertThat(notification.getTitle()).isEqualTo("Enrollment confirmed");
                     assertThat(notification.isRead()).isFalse();
                 });
     }

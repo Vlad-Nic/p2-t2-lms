@@ -4,7 +4,7 @@ import MetricCard from '../components/molecules/MetricCard.jsx';
 const metricDefinitions = [
   { key: 'totalUsers', label: 'Users' },
   { key: 'totalCourses', label: 'Courses' },
-  { key: 'totalEnrolments', label: 'Enrolments' },
+  { key: 'totalEnrolments', label: 'Enrollments' },
   { key: 'totalCompletions', label: 'Completions' },
 ];
 

@@ -10,7 +10,7 @@ describe('Notification states', () => {
     render(
       <NotificationPanel
         notifications={[
-          { id: 1, title: 'Enrolment confirmed', read: false },
+          { id: 1, title: 'Enrollment confirmed', read: false },
         ]}
       />,
     );

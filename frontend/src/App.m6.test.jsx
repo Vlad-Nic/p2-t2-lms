@@ -4,9 +4,28 @@ import { MemoryRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { createMockAuthApi, MOCK_PASSWORD } from './features/identity/mocks/authMock.js';
 import { saveSession, clearSession } from './features/identity/services/session.js';
+import { apiClient } from './services/apiClient.js';
 
-beforeEach(() => clearSession());
-afterEach(() => clearSession());
+let notifications;
+
+beforeEach(() => {
+  clearSession();
+  notifications = [];
+  const get = apiClient.get;
+  const responses = {
+    '/enrollments': [],
+    '/admin/reports/summary': { totalUsers: 14, totalCourses: 4, totalEnrolments: 9, totalCompletions: 3 },
+  };
+  jest.spyOn(apiClient, 'get').mockImplementation((path) => {
+    if (path === '/notifications') return Promise.resolve(notifications);
+    return Object.hasOwn(responses, path) ? Promise.resolve(responses[path]) : get(path);
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  clearSession();
+});
 
 function renderAt(path) {
   return render(
@@ -22,7 +41,7 @@ function signIn(roles) {
 
 function expectNoDashboardMetrics() {
   expect(screen.queryByRole('heading', { name: 'Admin dashboard' })).not.toBeInTheDocument();
-  for (const label of ['Users', 'Courses', 'Enrolments', 'Completions']) {
+  for (const label of ['Users', 'Courses', 'Enrollments', 'Completions']) {
     expect(screen.queryByRole('region', { name: label })).not.toBeInTheDocument();
   }
 }
@@ -35,15 +54,39 @@ describe('M6 integration with the routed app', () => {
     expect(screen.queryByRole('button', { name: /^Notifications,/ })).not.toBeInTheDocument();
   });
 
-  it('lets a signed-in learner use the bell in the nav bar', async () => {
+  it('refreshes the learner’s notifications when the bell opens and saves read status', async () => {
     const user = userEvent.setup();
+    const markRead = jest.spyOn(apiClient, 'patch').mockResolvedValue(null);
     signIn(['LEARNER']);
     renderAt('/dashboard');
 
-    await user.click(screen.getByRole('button', { name: 'Notifications, 2 unread' }));
-    await user.click(screen.getByRole('button', { name: 'Mark Enrolment confirmed as read' }));
+    await user.click(screen.getByRole('button', { name: /^Notifications\b/ }));
+    expect(await screen.findByText('No notifications yet.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^Notifications\b/ }));
 
-    expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toHaveTextContent('1');
+    notifications = [{ id: 70, title: 'Enrollment confirmed', read: false }];
+    await user.click(screen.getByRole('button', { name: /^Notifications\b/ }));
+    await user.click(await screen.findByRole('button', { name: 'Mark Enrollment confirmed as read' }));
+
+    expect(apiClient.get).toHaveBeenCalledWith('/notifications');
+    expect(markRead).toHaveBeenCalledWith('/notifications/70/read');
+    const panel = screen.getByRole('region', { name: 'Notifications' });
+    expect(await within(panel).findByText('0 unread')).toBeVisible();
+  });
+
+  it('keeps a notification unread when saving read status fails', async () => {
+    const user = userEvent.setup();
+    notifications = [{ id: 70, title: 'Enrollment confirmed', read: false }];
+    jest.spyOn(apiClient, 'patch').mockRejectedValue(new Error('Could not save read status'));
+    signIn(['LEARNER']);
+    renderAt('/dashboard');
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    const panel = screen.getByRole('region', { name: 'Notifications' });
+    await user.click(within(panel).getByRole('button', { name: 'Mark Enrollment confirmed as read' }));
+
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('Could not mark the notification as read');
+    expect(screen.getByRole('button', { name: 'Notifications, 1 unread' })).toBeVisible();
   });
 
   it('an administrator logs in, lands on /admin and sees the four totals', async () => {
@@ -55,9 +98,10 @@ describe('M6 integration with the routed app', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Admin dashboard' })).toBeVisible();
-    for (const [label, value] of [['Users', '120'], ['Courses', '18'], ['Enrolments', '240'], ['Completions', '86']]) {
-      expect(within(screen.getByRole('region', { name: label })).getByText(value)).toBeVisible();
+    for (const [label, value] of [['Users', '14'], ['Courses', '4'], ['Enrollments', '9'], ['Completions', '3']]) {
+      expect(within(await screen.findByRole('region', { name: label })).getByText(value)).toBeVisible();
     }
+    expect(apiClient.get).toHaveBeenCalledWith('/admin/reports/summary');
   });
 
   it.each([

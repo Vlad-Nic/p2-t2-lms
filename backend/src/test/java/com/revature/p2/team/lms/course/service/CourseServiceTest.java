@@ -51,6 +51,8 @@ class CourseServiceTest {
     @Mock private CoursePrerequisiteRepository prerequisiteRepository;
     @Mock private IdentityService identityService;
     @Mock private CurrentUser currentUser;
+    @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private CourseService service;
 
@@ -74,6 +76,7 @@ class CourseServiceTest {
         Course course = new Course("Course " + id, "About course " + id);
         ReflectionTestUtils.setField(course, "id", id);
         when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.findActiveForUpdate(id)).thenReturn(Optional.of(course));
         return course;
     }
 
