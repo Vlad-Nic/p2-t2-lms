@@ -15,6 +15,7 @@ import com.revature.p2.team.lms.review.dto.CreateReviewRequest;
 import com.revature.p2.team.lms.review.dto.RatingSummaryResponse;
 import com.revature.p2.team.lms.review.dto.ReviewResponse;
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
+import com.revature.p2.team.lms.review.integration.CourseVisibility;
 import com.revature.p2.team.lms.review.integration.EnrollmentLookup;
 import com.revature.p2.team.lms.review.integration.EnrollmentSnapshot;
 import com.revature.p2.team.lms.review.model.Review;
@@ -26,11 +27,14 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final EnrollmentLookup enrollmentLookup;
     private final CurrentUser currentUser;
+    private final CourseVisibility courseVisibility;
 
-    public ReviewService(ReviewRepository reviewRepository, EnrollmentLookup enrollmentLookup, CurrentUser currentUser) {
+    public ReviewService(ReviewRepository reviewRepository, EnrollmentLookup enrollmentLookup,
+            CurrentUser currentUser, CourseVisibility courseVisibility) {
         this.reviewRepository = reviewRepository;
         this.enrollmentLookup = enrollmentLookup;
         this.currentUser = currentUser;
+        this.courseVisibility = courseVisibility;
     }
 
     @Transactional
@@ -78,6 +82,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public List<ReviewResponse> getCourseReviews(Long courseId) {
+        courseVisibility.requireVisible(courseId);
         return reviewRepository
                 .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(courseId, ReviewModerationStatus.PUBLISHED)
                 .stream()
@@ -97,6 +102,7 @@ public class ReviewService {
 
     @Transactional(readOnly = true)
     public RatingSummaryResponse getCourseRating(Long courseId) {
+        courseVisibility.requireVisible(courseId);
         Double average = reviewRepository.averageRating(courseId, ReviewModerationStatus.PUBLISHED);
         long count = reviewRepository.countByCourseIdAndModerationStatusAndActiveTrue(courseId, ReviewModerationStatus.PUBLISHED);
         return new RatingSummaryResponse(courseId, average == null ? 0.0 : average, count);
