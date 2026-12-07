@@ -5,8 +5,9 @@ import CourseContentPage from "../pages/CourseContentPage";
 import * as contentService from "../services/contentService";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 
+// ✅ Mock paths MUST match the import paths character-for-character.
 jest.mock("../services/contentService");
-jest.mock("../auth/AuthContext.jsx", () => ({
+jest.mock("../features/identity/auth/AuthContext.jsx", () => ({
   useAuth: jest.fn(),
 }));
 
