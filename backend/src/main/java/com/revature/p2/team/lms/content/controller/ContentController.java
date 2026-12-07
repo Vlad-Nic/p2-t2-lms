@@ -21,6 +21,8 @@ import com.revature.p2.team.lms.content.dto.UpdateModuleRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.revature.p2.team.lms.content.service.ContentService;
+import com.revature.p2.team.lms.enrollment.service.EnrollmentCompletionService;
+import org.springframework.security.access.AccessDeniedException;
 
 import jakarta.validation.Valid;
 
@@ -35,10 +37,12 @@ import java.util.stream.Collectors;
 public class ContentController {
 
     private final ContentService contentService;
+    private final EnrollmentCompletionService enrollmentCompletionService;
 
     // Constructor injection
-    public ContentController(ContentService contentService) {
+    public ContentController(ContentService contentService, EnrollmentCompletionService enrollmentCompletionService) {
         this.contentService = contentService;
+        this.enrollmentCompletionService = enrollmentCompletionService;
     }
 
     // --------------------------------------------------
@@ -137,6 +141,7 @@ public class ContentController {
     ) {
 
         LearnerProgress progress = contentService.updateProgress(learnerId, lessonId, request.getProgressPercent());
+        synchronizeEnrollmentCompletion(learnerId, progress);
 
         return ResponseEntity.ok(convertToProgressResponse(progress));
     }
@@ -152,6 +157,7 @@ public class ContentController {
     ) {
 
         LearnerProgress progress = contentService.markComplete(learnerId, lessonId);
+        synchronizeEnrollmentCompletion(learnerId, progress);
 
         return ResponseEntity.ok(convertToProgressResponse(progress));
     }
@@ -194,6 +200,18 @@ public class ContentController {
     private ResourceResponse convertToResourceResponse(LearningResource resource) {
 
         return new ResourceResponse(resource.getId(), resource.getTitle(), resource.getDescription(),resource.getResourceType(), resource.getResourceUrl(), resource.getFileName(), resource.getMimeType(), resource.getDisplayOrder());
+    }
+
+    private void synchronizeEnrollmentCompletion(Long learnerId, LearnerProgress progress) {
+        Lesson lesson = progress.getLesson();
+        if (lesson == null || lesson.getModule() == null) {
+            return;
+        }
+        try {
+            enrollmentCompletionService.synchronizeCompletion(learnerId, lesson.getModule().getCourseId());
+        } catch (AccessDeniedException notEnrolledLearner) {
+            return;
+        }
     }
 
     private ProgressResponse convertToProgressResponse(LearnerProgress progress) {
