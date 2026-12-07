@@ -1,6 +1,7 @@
 package com.revature.p2.team.lms.review.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,9 @@ import com.revature.p2.team.lms.review.model.Review;
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     // duplicate check: one review per enrollment
     boolean existsByEnrollmentId(Long enrollmentId);
+
+    // learner's own review for an enrollment, any status
+    Optional<Review> findByEnrollmentIdAndActiveTrue(Long enrollmentId);
 
     // course page: active reviews for a course with a given status, newest first
     List<Review> findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(Long courseId, ReviewModerationStatus moderationStatus);

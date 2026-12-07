@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import ReviewModerationPage from "../pages/ReviewModerationPage.jsx";
@@ -70,4 +70,23 @@ test("a failed update keeps the review and shows an error", async () => {
 test("falls back to an empty list when the API returns something unexpected", async () => {
     renderPage({ loadQueue: () => Promise.resolve(null) });
     expect(await screen.findByText("No reviews waiting for moderation.")).toBeInTheDocument();
+});
+
+test("disables every review's buttons while one update is pending", async () => {
+    let finish;
+    const moderate = jest.fn(() => new Promise((resolve) => { finish = resolve; }));
+    renderPage({ moderate });
+    const first = await screen.findByRole("listitem", { name: "Review 1" });
+    const second = screen.getByRole("listitem", { name: "Review 2" });
+
+    await userEvent.click(within(first).getByRole("button", { name: "Publish" }));
+
+    expect(within(second).getByRole("button", { name: "Publish" })).toBeDisabled();
+    expect(within(second).getByRole("button", { name: "Hide" })).toBeDisabled();
+    await userEvent.click(within(second).getByRole("button", { name: "Hide" }));
+    expect(moderate).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({}));
+    expect(await screen.findByText("Review published.")).toBeInTheDocument();
+    expect(within(screen.getByRole("listitem", { name: "Review 2" })).getByRole("button", { name: "Hide" })).toBeEnabled();
 });

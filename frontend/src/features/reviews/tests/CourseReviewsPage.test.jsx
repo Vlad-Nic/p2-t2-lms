@@ -6,6 +6,7 @@ function loaders(overrides = {}) {
         loadRating: jest.fn().mockResolvedValue({ courseId: 5, averageRating: 4, reviewCount: 1 }),
         loadReviews: jest.fn().mockResolvedValue([{ id: 1, rating: 4, content: "Good", createdAt: "2026-12-01T10:00:00Z" }]),
         loadEnrollments: jest.fn().mockResolvedValue([{ id: 40, courseId: 5, status: "COMPLETED" }]),
+        loadMyReview: jest.fn().mockRejectedValue({ status: 404 }),
         submitReview: jest.fn().mockResolvedValue({ id: 2 }),
         ...overrides,
     };

@@ -4,6 +4,7 @@ import {
     getCourseReviews,
     getModerationQueue,
     getMyEnrollments,
+    getMyReview,
     moderateReview,
 } from "../services/reviewApi.js";
 
@@ -49,4 +50,10 @@ test("getMyEnrollments calls the learner's enrollments endpoint", async () => {
     const client = fakeClient();
     await getMyEnrollments(client);
     expect(client.get).toHaveBeenCalledWith("/enrollments");
+});
+
+test("getMyReview calls the learner's own review endpoint for an enrollment", async () => {
+    const client = fakeClient();
+    await expect(getMyReview(40, client)).resolves.toBe("get-result");
+    expect(client.get).toHaveBeenCalledWith("/enrollments/40/review");
 });

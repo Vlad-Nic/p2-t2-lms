@@ -5,6 +5,8 @@ function load(enrollments) {
     return jest.fn().mockResolvedValue(enrollments);
 }
 
+const noReview = () => Promise.reject({ status: 404 });
+
 test("shows the review form for a completed enrollment in this course", async () => {
     const submitReview = jest.fn().mockResolvedValue({ id: 1 });
     const onSubmitted = jest.fn();
@@ -12,6 +14,7 @@ test("shows the review form for a completed enrollment in this course", async ()
         <LearnerReviewPanel
             courseId="5"
             loadEnrollments={load([{ id: 40, courseId: 5, status: "COMPLETED" }])}
+            loadMyReview={noReview}
             submitReview={submitReview}
             onSubmitted={onSubmitted}
         />,
@@ -50,4 +53,47 @@ test("shows loading, then an error when enrollments cannot be loaded", async () 
 
     expect(screen.getByRole("status")).toHaveTextContent("Checking your enrollment...");
     expect(await screen.findByRole("alert")).toHaveTextContent("Unable to check your enrollment");
+});
+
+test("shows the learner's existing review instead of the form after a refresh", async () => {
+    const loadMyReview = jest.fn().mockResolvedValue({
+        id: 3, rating: 4, content: "Clear lessons", moderationStatus: "WAITING", createdAt: "2026-12-05T10:00:00Z",
+    });
+    render(
+        <LearnerReviewPanel
+            courseId={5}
+            loadEnrollments={load([{ id: 40, courseId: 5, status: "COMPLETED" }])}
+            loadMyReview={loadMyReview}
+        />,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Your review" })).toBeInTheDocument();
+    expect(screen.getByText("Clear lessons")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "4.0 out of 5 stars" })).toBeInTheDocument();
+    expect(screen.getByText("Waiting for an admin to approve it.")).toBeInTheDocument();
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(loadMyReview).toHaveBeenCalledWith(40);
+});
+
+test.each([
+    ["PUBLISHED", "Published. It appears in the list below."],
+    ["HIDDEN", "An admin has hidden this review."],
+])("describes a %s review", async (moderationStatus, message) => {
+    render(
+        <LearnerReviewPanel
+            courseId={5}
+            loadEnrollments={load([{ id: 40, courseId: 5, status: "COMPLETED" }])}
+            loadMyReview={jest.fn().mockResolvedValue({ id: 3, rating: 5, content: null, moderationStatus, createdAt: "2026-12-05T10:00:00Z" })}
+        />,
+    );
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+});
+
+test("does not look up a review for an enrollment that is not completed", async () => {
+    const loadMyReview = jest.fn();
+    render(<LearnerReviewPanel courseId={5} loadEnrollments={load([{ id: 40, courseId: 5, status: "ACTIVE" }])} loadMyReview={loadMyReview} />);
+
+    expect(await screen.findByText("Finish this course to leave a review.")).toBeInTheDocument();
+    expect(loadMyReview).not.toHaveBeenCalled();
 });

@@ -39,3 +39,10 @@ test("buttons are disabled while busy and a missing comment is labelled", () => 
     expect(screen.getByRole("button", { name: "Hide" })).toBeDisabled();
     expect(screen.getByText("No written review")).toBeInTheDocument();
 });
+
+test("shows the course title and learner name when the API sends them", () => {
+    renderItem({ review: { ...review, courseTitle: "Java Basics", learnerName: "Liam Lopez" } });
+    expect(screen.getByRole("link", { name: "Java Basics" })).toHaveAttribute("href", "/courses/1/reviews");
+    expect(screen.getByText(/Liam Lopez/)).toBeInTheDocument();
+    expect(screen.queryByText(/Learner 7/)).not.toBeInTheDocument();
+});

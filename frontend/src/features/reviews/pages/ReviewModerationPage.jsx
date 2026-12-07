@@ -10,7 +10,7 @@ const RESULT_MESSAGES = {
 
 export default function ReviewModerationPage({ loadQueue = getModerationQueue, moderate = moderateReview }) {
     const [state, setState] = useState({ status: "loading", reviews: [] });
-    const [busyId, setBusyId] = useState(null);
+    const [pendingId, setPendingId] = useState(null);
     const [notice, setNotice] = useState(null);
 
     useEffect(() => {
@@ -30,7 +30,8 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
     }, [loadQueue]);
 
     async function handleModerate(review, status) {
-        setBusyId(review.id);
+        if (pendingId !== null) return;
+        setPendingId(review.id);
         setNotice(null);
         try {
             await moderate(review.id, status);
@@ -39,7 +40,7 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
         } catch {
             setNotice({ type: "error", message: "Could not update the review. Please try again." });
         } finally {
-            setBusyId(null);
+            setPendingId(null);
         }
     }
 
@@ -69,7 +70,7 @@ export default function ReviewModerationPage({ loadQueue = getModerationQueue, m
                         <ModerationQueueItem
                             key={review.id}
                             review={review}
-                            busy={busyId === review.id}
+                            busy={pendingId !== null}
                             onModerate={handleModerate}
                         />
                     ))}

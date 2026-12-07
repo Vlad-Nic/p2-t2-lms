@@ -9,6 +9,7 @@ import {
     getCourseRating,
     getCourseReviews,
     getMyEnrollments,
+    getMyReview,
 } from "../services/reviewApi.js";
 
 export default function CourseReviewsPage({
@@ -18,6 +19,7 @@ export default function CourseReviewsPage({
     loadRating = getCourseRating,
     loadReviews = getCourseReviews,
     loadEnrollments = getMyEnrollments,
+    loadMyReview = getMyReview,
     submitReview = createReview,
 }) {
     const [refreshKey, setRefreshKey] = useState(0);
@@ -43,6 +45,7 @@ export default function CourseReviewsPage({
                 <LearnerReviewPanel
                     courseId={courseId}
                     loadEnrollments={loadEnrollments}
+                    loadMyReview={loadMyReview}
                     submitReview={submitReview}
                     onSubmitted={() => setRefreshKey((value) => value + 1)}
                 />

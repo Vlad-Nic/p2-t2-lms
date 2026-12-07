@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.revature.p2.team.lms.review.dto.CreateReviewRequest;
 import com.revature.p2.team.lms.review.dto.ModerateReviewRequest;
+import com.revature.p2.team.lms.review.dto.ModerationQueueItemResponse;
 import com.revature.p2.team.lms.review.dto.RatingSummaryResponse;
 import com.revature.p2.team.lms.review.dto.ReviewResponse;
 import com.revature.p2.team.lms.review.service.ReviewService;
@@ -41,6 +42,12 @@ public class ReviewController {
         return reviewService.createReview(enrollmentId, request);
     }
 
+    @GetMapping("/enrollments/{enrollmentId}/review")
+    @Operation(summary = "The learner's own review for an enrollment, in any moderation status")
+    public ReviewResponse getMyReview(@PathVariable Long enrollmentId) {
+        return reviewService.getMyReview(enrollmentId);
+    }
+
     @GetMapping("/courses/{courseId}/reviews")
     @Operation(summary = "Published reviews for a course, newest first")
     public List<ReviewResponse> getCourseReviews(@PathVariable Long courseId) {
@@ -55,8 +62,8 @@ public class ReviewController {
 
     @GetMapping("/reviews/moderation-queue")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Reviews waiting for moderation, oldest first (admin)")
-    public List<ReviewResponse> getModerationQueue() {
+    @Operation(summary = "Reviews waiting for moderation with course title and learner name, oldest first (admin)")
+    public List<ModerationQueueItemResponse> getModerationQueue() {
         return reviewService.getModerationQueue();
     }
 
