@@ -102,7 +102,10 @@ async function request(path, { method = "GET", body, noContent = false } = {}) {
 
 export async function getCourseContent(courseId) {
   const data = await request(`/courses/${resourceId(courseId)}/content`);
-  return Array.isArray(data) ? data : [];
+  if (!Array.isArray(data)) {
+    throw invalidResponse();
+  }
+  return data;
 }
 
 export async function getCourseProgress(learnerId, courseId) {

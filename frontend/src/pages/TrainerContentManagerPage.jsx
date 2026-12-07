@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 import { listManageableCourses } from "../features/courses/services/courseApi";
 import {
@@ -46,6 +46,9 @@ function TrainerContentManagerPage() {
     required: true,
   });
 
+  const selectedCourseIdRef = useRef("");
+  const latestContentRequestRef = useRef(0);
+
   const resetTransientState = () => {
     setModules([]);
     setModuleForm({
@@ -77,6 +80,10 @@ function TrainerContentManagerPage() {
     return [];
   };
 
+  const isCurrentContentRequest = (courseId, requestId) =>
+    selectedCourseIdRef.current === String(courseId) &&
+    latestContentRequestRef.current === requestId;
+
   const loadOwnedCourses = async () => {
     try {
       setCoursesLoading(true);
@@ -88,12 +95,16 @@ function TrainerContentManagerPage() {
       setOwnedCourses(courses);
 
       if (courses.length > 0) {
-        setSelectedCourseId(String(courses[0].id));
+        const firstCourseId = String(courses[0].id);
+        selectedCourseIdRef.current = firstCourseId;
+        setSelectedCourseId(firstCourseId);
       } else {
+        selectedCourseIdRef.current = "";
         setSelectedCourseId("");
       }
     } catch (err) {
       setOwnedCourses([]);
+      selectedCourseIdRef.current = "";
       setSelectedCourseId("");
       setError(err.message || "Failed to load manageable courses.");
     } finally {
@@ -102,23 +113,42 @@ function TrainerContentManagerPage() {
   };
 
   const loadContent = async (courseId) => {
-    if (!courseId) {
+    const normalizedCourseId = String(courseId || "");
+
+    if (!normalizedCourseId) {
       setModules([]);
       setLoading(false);
       return;
     }
 
-    try {
+    const requestId = latestContentRequestRef.current + 1;
+    latestContentRequestRef.current = requestId;
+
+    if (selectedCourseIdRef.current === normalizedCourseId) {
       setLoading(true);
       setError("");
+    }
 
-      const content = await getCourseContent(courseId);
-      setModules(Array.isArray(content) ? content : []);
+    try {
+      const content = await getCourseContent(normalizedCourseId);
+
+      if (!isCurrentContentRequest(normalizedCourseId, requestId)) {
+        return;
+      }
+
+      setModules(content);
+      setError("");
     } catch (err) {
+      if (!isCurrentContentRequest(normalizedCourseId, requestId)) {
+        return;
+      }
+
       setModules([]);
       setError(err.message || "Failed to load course content.");
     } finally {
-      setLoading(false);
+      if (isCurrentContentRequest(normalizedCourseId, requestId)) {
+        setLoading(false);
+      }
     }
   };
 
@@ -127,6 +157,8 @@ function TrainerContentManagerPage() {
   }, []);
 
   useEffect(() => {
+    selectedCourseIdRef.current = String(selectedCourseId || "");
+
     if (selectedCourseId) {
       loadContent(selectedCourseId);
     } else {
@@ -136,7 +168,8 @@ function TrainerContentManagerPage() {
   }, [selectedCourseId]);
 
   const handleCourseChange = (e) => {
-    const nextCourseId = e.target.value;
+    const nextCourseId = String(e.target.value);
+    selectedCourseIdRef.current = nextCourseId;
     resetTransientState();
     setSelectedCourseId(nextCourseId);
   };
@@ -162,11 +195,13 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
-      await createModule(selectedCourseId, {
+      await createModule(courseIdForRequest, {
         title: moduleForm.title,
         description: moduleForm.description,
         createdBy: currentUserId,
@@ -174,9 +209,11 @@ function TrainerContentManagerPage() {
 
       setSuccessMessage("Module created successfully.");
       setModuleForm({ title: "", description: "" });
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create module.");
+      }
     }
   };
 
@@ -198,6 +235,7 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
     const form = lessonForms[moduleId] || {
       title: "",
       description: "",
@@ -226,9 +264,11 @@ function TrainerContentManagerPage() {
         },
       }));
 
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create lesson.");
+      }
     }
   };
 
@@ -250,6 +290,7 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
     const form = resourceForms[lessonId] || {
       title: "",
       description: "",
@@ -287,9 +328,11 @@ function TrainerContentManagerPage() {
         },
       }));
 
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create resource.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create resource.");
+      }
     }
   };
 
@@ -317,6 +360,8 @@ function TrainerContentManagerPage() {
   };
 
   const handleUpdateModule = async (moduleId) => {
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
@@ -326,11 +371,17 @@ function TrainerContentManagerPage() {
         description: editingModuleForm.description,
       });
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Module updated successfully.");
       cancelEditModule();
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to update module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to update module.");
+      }
     }
   };
 
@@ -343,16 +394,24 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
       await deleteModule(moduleId);
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Module deleted successfully.");
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to delete module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to delete module.");
+      }
     }
   };
 
@@ -382,6 +441,8 @@ function TrainerContentManagerPage() {
   };
 
   const handleUpdateLesson = async (lessonId) => {
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
@@ -392,11 +453,17 @@ function TrainerContentManagerPage() {
         required: editingLessonForm.required,
       });
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Lesson updated successfully.");
       cancelEditLesson();
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to update lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to update lesson.");
+      }
     }
   };
 
@@ -409,16 +476,24 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
       await deleteLesson(lessonId);
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Lesson deleted successfully.");
-      await loadContent(selectedCourseId);
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to delete lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to delete lesson.");
+      }
     }
   };
 
@@ -865,33 +940,33 @@ const styles = {
     maxWidth: "1000px",
     margin: "0 auto",
     padding: "2rem",
-    fontFamily: "Arial, sans-serif",
-    background: "linear-gradient(to bottom, #f0fbff, #e6faff)",
+    fontFamily: "inherit",
+    background: "#f5f2e8",
     minHeight: "100vh",
   },
   heading: {
     marginBottom: "1.5rem",
-    color: "#0f172a",
+    color: "#173b3a",
     fontSize: "2rem",
-    borderBottom: "3px solid #38bdf8",
+    borderBottom: "3px solid #236b63",
     display: "inline-block",
     paddingBottom: "0.4rem",
   },
   section: {
-    backgroundColor: "#ffffff",
+    backgroundColor: "#fdfcf7",
     padding: "1.25rem",
     borderRadius: "14px",
-    border: "1px solid #bae6fd",
-    boxShadow: "0 4px 12px rgba(56, 189, 248, 0.08)",
+    border: "1px solid #d9d6c8",
+    boxShadow: "0 4px 12px rgba(23, 59, 58, 0.06)",
     marginBottom: "1.5rem",
   },
   sectionTitle: {
     marginBottom: "1rem",
-    color: "#155e75",
+    color: "#173b3a",
   },
   subheading: {
     marginBottom: "0.75rem",
-    color: "#0369a1",
+    color: "#173b3a",
   },
   form: {
     display: "flex",
@@ -902,13 +977,13 @@ const styles = {
   input: {
     padding: "0.75rem",
     borderRadius: "8px",
-    border: "1px solid #bae6fd",
+    border: "1px solid #d9d6c8",
     fontSize: "1rem",
   },
   textarea: {
     padding: "0.75rem",
     borderRadius: "8px",
-    border: "1px solid #bae6fd",
+    border: "1px solid #d9d6c8",
     fontSize: "1rem",
     minHeight: "90px",
     resize: "vertical",
@@ -918,19 +993,19 @@ const styles = {
     padding: "0.65rem 1rem",
     border: "none",
     borderRadius: "8px",
-    background: "linear-gradient(to right, #38bdf8, #06b6d4)",
-    color: "#ffffff",
+    background: "#236b63",
+    color: "#fdfcf7",
     cursor: "pointer",
     fontWeight: "bold",
-    boxShadow: "0 4px 10px rgba(6, 182, 212, 0.2)",
+    boxShadow: "0 4px 10px rgba(23, 59, 58, 0.15)",
   },
   secondaryButton: {
     width: "fit-content",
     padding: "0.65rem 1rem",
-    border: "1px solid #94a3b8",
+    border: "1px solid #a9b3ae",
     borderRadius: "8px",
-    backgroundColor: "#f8fafc",
-    color: "#334155",
+    backgroundColor: "#fdfcf7",
+    color: "#173b3a",
     cursor: "pointer",
     fontWeight: "bold",
   },
@@ -939,8 +1014,8 @@ const styles = {
     padding: "0.65rem 1rem",
     border: "none",
     borderRadius: "8px",
-    backgroundColor: "#ef4444",
-    color: "#ffffff",
+    backgroundColor: "#a34532",
+    color: "#fdfcf7",
     cursor: "pointer",
     fontWeight: "bold",
   },
@@ -951,24 +1026,24 @@ const styles = {
     marginTop: "0.75rem",
   },
   editBox: {
-    backgroundColor: "#f8fdff",
-    border: "1px solid #dbeafe",
+    backgroundColor: "#fdfcf7",
+    border: "1px solid #d9d6c8",
     borderRadius: "10px",
     padding: "1rem",
   },
   moduleCard: {
-    backgroundColor: "#f8fdff",
-    border: "1px solid #dbeafe",
+    backgroundColor: "#fdfcf7",
+    border: "1px solid #d9d6c8",
     borderRadius: "12px",
     padding: "1rem",
     marginBottom: "1rem",
   },
   moduleTitle: {
-    color: "#0369a1",
+    color: "#173b3a",
     marginBottom: "0.4rem",
   },
   moduleDescription: {
-    color: "#475569",
+    color: "#5c6b69",
     marginBottom: "1rem",
     whiteSpace: "pre-wrap",
   },
@@ -976,19 +1051,19 @@ const styles = {
     marginBottom: "1rem",
   },
   lessonCard: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #e0f2fe",
+    backgroundColor: "#fdfcf7",
+    border: "1px solid #d9d6c8",
     borderRadius: "10px",
     padding: "0.75rem",
     marginBottom: "0.75rem",
   },
   lessonDescription: {
-    color: "#475569",
+    color: "#5c6b69",
     margin: "0.4rem 0",
     whiteSpace: "pre-wrap",
   },
   lessonMeta: {
-    color: "#0891b2",
+    color: "#236b63",
     fontWeight: "bold",
     fontSize: "0.9rem",
   },
@@ -996,58 +1071,58 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "0.5rem",
-    color: "#155e75",
+    color: "#173b3a",
   },
   resourceSection: {
     marginTop: "1rem",
     padding: "1rem",
-    backgroundColor: "#f0fdff",
+    backgroundColor: "#f5f2e8",
     borderRadius: "10px",
-    border: "1px solid #cffafe",
+    border: "1px solid #d9d6c8",
   },
   resourceHeading: {
-    color: "#0c4a6e",
+    color: "#173b3a",
     marginBottom: "0.75rem",
   },
   resourceCard: {
-    backgroundColor: "#ffffff",
-    border: "1px solid #bae6fd",
+    backgroundColor: "#fdfcf7",
+    border: "1px solid #d9d6c8",
     borderRadius: "8px",
     padding: "0.75rem",
     marginBottom: "0.75rem",
   },
   resourceDescription: {
-    color: "#475569",
+    color: "#5c6b69",
     margin: "0.35rem 0",
     whiteSpace: "pre-wrap",
   },
   resourceMeta: {
-    color: "#0891b2",
+    color: "#236b63",
     fontWeight: "bold",
     fontSize: "0.9rem",
   },
   resourceLink: {
-    color: "#0284c7",
+    color: "#236b63",
     fontWeight: "bold",
     textDecoration: "none",
   },
   message: {
-    color: "#155e75",
+    color: "#173b3a",
   },
   error: {
-    color: "#b91c1c",
-    backgroundColor: "#fef2f2",
+    color: "#a34532",
+    backgroundColor: "#f6e5df",
     padding: "1rem",
     borderRadius: "8px",
-    border: "1px solid #fecaca",
+    border: "1px solid #e2b3a7",
     marginBottom: "1rem",
   },
   success: {
-    color: "#0f766e",
-    backgroundColor: "#ecfeff",
+    color: "#236b63",
+    backgroundColor: "#eef3d6",
     padding: "1rem",
     borderRadius: "8px",
-    border: "1px solid #a5f3fc",
+    border: "1px solid #c9d6b0",
     marginBottom: "1rem",
   },
 };
