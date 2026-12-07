@@ -17,10 +17,20 @@ export const assessmentApi = {
         );
     },
 
-    getAssessment(assessmentId) {
-        return apiClient.get(
+    async getAssessment(assessmentId) {
+        const detail = await apiClient.get(
             `/assessments/${assessmentId}`
         );
+
+        // Trainer DTO nests QuestionResponse beside its answer options.
+        // Keep the same flat question shape used by the M4 mock and UI.
+        return {
+            ...detail,
+            questions: detail.questions.map(({ question, options }) => ({
+                ...question,
+                options
+            }))
+        };
     },
 
     updateAssessment(assessmentId, data) {

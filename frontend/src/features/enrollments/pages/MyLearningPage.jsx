@@ -179,10 +179,18 @@ export default function MyLearningPage() {
         }
     }
 
+    function handleContinueLearning(courseId) {
+        navigate(`/my-learning/${courseId}/content`);
+    }
+
     function handleViewAssessments(courseId) {
         navigate(
             `/my-learning/${courseId}/assessments`
         );
+    }
+
+    function handleLeaveReview(courseId) {
+        navigate(`/courses/${courseId}/reviews`);
     }
 
     const enrolledCourses = courses.filter(course =>
@@ -225,7 +233,9 @@ export default function MyLearningPage() {
                 onCancel={enrollmentId =>
                     handleCancel(enrollmentId, course.id)
                 }
+                onContinueLearning={handleContinueLearning}
                 onViewAssessments={handleViewAssessments}
+                onLeaveReview={handleLeaveReview}
             />
         );
     }

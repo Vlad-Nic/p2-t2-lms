@@ -89,6 +89,29 @@ describe("assessmentApi - trainer operations", () => {
         expect(result).toEqual(detail);
     });
 
+    test("normalizes persisted trainer questions and preserves IDs, points, order and answer keys", async () => {
+        const first = { id: 14, assessmentId: 1, questionText: "First question?", points: 10, displayOrder: 2 };
+        const second = { id: 19, assessmentId: 1, questionText: "Second question?", points: 20, displayOrder: 5 };
+        const options = [
+            { id: 31, questionId: 14, optionText: "A", correct: true, displayOrder: 1 },
+            { id: 32, questionId: 14, optionText: "B", correct: false, displayOrder: 2 }
+        ];
+        const wireDetail = { assessment, questions: [
+            { question: first, options },
+            { question: second, options: [] }
+        ] };
+        apiClient.get.mockResolvedValue(wireDetail);
+
+        const result = await assessmentApi.getAssessment(1);
+
+        expect(result).toEqual({ assessment, questions: [
+            { ...first, options }, { ...second, options: [] }
+        ] });
+        expect(result.questions.reduce((sum, q) => sum + q.points, 0)).toBe(30);
+        expect(Math.max(0, ...result.questions.map(q => q.displayOrder)) + 1).toBe(6);
+        expect(wireDetail.questions[0]).toEqual({ question: first, options });
+    });
+
     test("updates an existing assessment", async () => {
         const request = {
             title: "Updated Java Quiz",

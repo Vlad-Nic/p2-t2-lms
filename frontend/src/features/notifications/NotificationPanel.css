@@ -7,7 +7,7 @@
 .m6-notifications {
   position: relative;
   display: inline-block;
-  color: #19324f;
+  color: #173b3a;
 }
 
 .m6-notifications__bell,
@@ -23,16 +23,16 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid #d4deeb;
+  border: 1px solid #d9d6c8;
   border-radius: 50%;
-  background: #f8fafc;
-  color: #19324f;
+  background: #fdfcf7;
+  color: #173b3a;
 }
 
 .m6-notifications__bell:hover,
 .m6-notifications__bell[aria-expanded='true'] {
-  background: #eaf1ff;
-  border-color: #9db8ec;
+  background: #e3ece7;
+  border-color: #8fb3aa;
 }
 
 .m6-notifications__badge {
@@ -44,10 +44,10 @@
   min-width: 22px;
   height: 22px;
   padding: 0 5px;
-  border: 2px solid #ffffff;
+  border: 2px solid #fdfcf7;
   border-radius: 999px;
-  background: #1d4ed8;
-  color: #ffffff;
+  background: #1b5650;
+  color: #fdfcf7;
   font-size: 12px;
   font-weight: 700;
 }
@@ -60,10 +60,10 @@
   width: min(368px, calc(100vw - 4rem));
   max-height: min(448px, calc(100vh - 8rem));
   overflow-y: auto;
-  border: 1px solid #dbe4ef;
+  border: 1px solid #d9d6c8;
   border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 16px 40px rgb(16 42 67 / 16%);
+  background: #fdfcf7;
+  box-shadow: 0 16px 40px rgb(23 59 58 / 16%);
 }
 
 .m6-notifications__header {
@@ -72,7 +72,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px;
-  border-bottom: 1px solid #e6edf5;
+  border-bottom: 1px solid #e7e3d6;
 }
 
 .m6-notifications__header h2 {
@@ -81,7 +81,7 @@
 }
 
 .m6-notifications__header span {
-  color: #526277;
+  color: #5c6b69;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -97,7 +97,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 16px 18px;
-  border-bottom: 1px solid #e6edf5;
+  border-bottom: 1px solid #e7e3d6;
 }
 
 .m6-notifications__item:last-child {
@@ -105,7 +105,7 @@
 }
 
 .m6-notifications__item--unread {
-  background: #f0f6ff;
+  background: #eef3ee;
 }
 
 .m6-notifications__content {
@@ -128,7 +128,7 @@
 .m6-notifications__state {
   display: inline-block;
   margin-top: 4px;
-  color: #526277;
+  color: #5c6b69;
   font-size: 12px;
 }
 
@@ -136,16 +136,16 @@
   flex-shrink: 0;
   min-height: 34px;
   padding: 7px 9px;
-  border: 1px solid #c9d8f5;
+  border: 1px solid #b9cfc9;
   border-radius: 8px;
-  background: #ffffff;
-  color: #1d4ed8;
+  background: #fdfcf7;
+  color: #1b5650;
   font-size: 12px;
   font-weight: 600;
 }
 
 .m6-notifications__mark-read:hover:not(:disabled) {
-  background: #e3edff;
+  background: #e3ece7;
 }
 
 .m6-notifications__mark-read:disabled {
@@ -155,14 +155,14 @@
 
 .m6-notifications__bell:focus-visible,
 .m6-notifications__mark-read:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid #236b63;
   outline-offset: 3px;
 }
 
 .m6-notifications__empty {
   margin: 0;
   padding: 28px 20px;
-  color: #526277;
+  color: #5c6b69;
   font-size: 14px;
   text-align: center;
 }

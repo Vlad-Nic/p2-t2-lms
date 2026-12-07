@@ -25,7 +25,9 @@ export default function EnrollmentCard({
     busy,
     onEnroll,
     onCancel,
+    onContinueLearning,
     onViewAssessments,
+    onLeaveReview,
 }) {
     const status = enrollment?.status;
 
@@ -83,8 +85,17 @@ export default function EnrollmentCard({
                 <div className="m4-card-actions">
                     {isEnrolled && (
                         <>
+                            {onContinueLearning && (
+                                <Button
+                                    className="m4-button-primary"
+                                    disabled={busy}
+                                    onClick={() => onContinueLearning(course.id)}
+                                >
+                                    Continue learning
+                                </Button>
+                            )}
                             <Button
-                                className="m4-button-primary"
+                                className={onContinueLearning ? "m4-button-secondary" : "m4-button-primary"}
                                 disabled={busy}
                                 onClick={() =>
                                     onViewAssessments(course.id)
@@ -92,6 +103,18 @@ export default function EnrollmentCard({
                             >
                                 View assessments
                             </Button>
+
+                            {status === "COMPLETED" && onLeaveReview && (
+                                <Button
+                                    className="m4-button-secondary"
+                                    disabled={busy}
+                                    onClick={() =>
+                                        onLeaveReview(course.id)
+                                    }
+                                >
+                                    Leave a review
+                                </Button>
+                            )}
 
                             <Button
                                 className="m4-button-secondary"

@@ -3,11 +3,13 @@ package com.revature.p2.team.lms.review.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -22,10 +24,14 @@ import com.revature.p2.team.lms.common.exceptions.ConflictException;
 import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.common.security.RoleName;
+import com.revature.p2.team.lms.identity.dto.UserSummary;
+import com.revature.p2.team.lms.identity.service.IdentityService;
 import com.revature.p2.team.lms.review.dto.CreateReviewRequest;
+import com.revature.p2.team.lms.review.dto.ModerationQueueItemResponse;
 import com.revature.p2.team.lms.review.dto.RatingSummaryResponse;
 import com.revature.p2.team.lms.review.dto.ReviewResponse;
 import com.revature.p2.team.lms.review.enums.ReviewModerationStatus;
+import com.revature.p2.team.lms.review.integration.CourseVisibility;
 import com.revature.p2.team.lms.review.integration.EnrollmentLookup;
 import com.revature.p2.team.lms.review.integration.EnrollmentSnapshot;
 import com.revature.p2.team.lms.review.model.Review;
@@ -48,6 +54,12 @@ class ReviewServiceTest {
 
     @Mock
     private CurrentUser currentUser;
+
+    @Mock
+    private CourseVisibility courseVisibility;
+
+    @Mock
+    private IdentityService identityService;
 
     @InjectMocks
     private ReviewService reviewService;
@@ -207,9 +219,11 @@ class ReviewServiceTest {
         when(reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING))
                 .thenReturn(List.of(review()));
 
-        List<ReviewResponse> queue = reviewService.getModerationQueue();
+        List<ModerationQueueItemResponse> queue = reviewService.getModerationQueue();
 
-        assertThat(queue).extracting(ReviewResponse::moderationStatus).containsExactly(ReviewModerationStatus.WAITING);
+        assertThat(queue).extracting(ModerationQueueItemResponse::moderationStatus).containsExactly(ReviewModerationStatus.WAITING);
+        assertThat(queue.get(0).courseTitle()).isNull();
+        assertThat(queue.get(0).learnerName()).isNull();
     }
 
     @Test
@@ -243,5 +257,93 @@ class ReviewServiceTest {
 
         assertThat(summary.averageRating()).isEqualTo(0.0);
         assertThat(summary.reviewCount()).isZero();
+    }
+
+    @Test
+    void courseReviewsAreHiddenWhenTheCourseIsNotVisible() {
+        doThrow(new NotFoundException("Course 20 was not found")).when(courseVisibility).requireVisible(COURSE_ID);
+
+        assertThatThrownBy(() -> reviewService.getCourseReviews(COURSE_ID))
+                .isInstanceOf(NotFoundException.class);
+        verify(reviewRepository, never())
+                .findAllByCourseIdAndModerationStatusAndActiveTrueOrderByCreatedAtDesc(any(), any());
+    }
+
+    @Test
+    void courseRatingIsHiddenWhenTheCourseIsNotVisible() {
+        doThrow(new NotFoundException("Course 20 was not found")).when(courseVisibility).requireVisible(COURSE_ID);
+
+        assertThatThrownBy(() -> reviewService.getCourseRating(COURSE_ID))
+                .isInstanceOf(NotFoundException.class);
+        verify(reviewRepository, never()).averageRating(any(), any());
+    }
+
+    @Test
+    void moderationQueueShowsCourseTitleAndLearnerName() {
+        when(currentUser.hasRole(RoleName.ADMIN)).thenReturn(true);
+        when(reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING))
+                .thenReturn(List.of(review(), review()));
+        when(courseVisibility.findTitle(COURSE_ID)).thenReturn(Optional.of("Java Basics"));
+        when(identityService.findUserById(LEARNER_ID)).thenReturn(Optional.of(
+                new UserSummary(LEARNER_ID, "liam@lms.dev", "Liam", "Lopez", Set.of(RoleName.LEARNER), true)));
+
+        List<ModerationQueueItemResponse> queue = reviewService.getModerationQueue();
+
+        assertThat(queue).extracting(ModerationQueueItemResponse::courseTitle).containsExactly("Java Basics", "Java Basics");
+        assertThat(queue).extracting(ModerationQueueItemResponse::learnerName).containsExactly("Liam Lopez", "Liam Lopez");
+        verify(courseVisibility).findTitle(COURSE_ID);
+        verify(identityService).findUserById(LEARNER_ID);
+    }
+
+    @Test
+    void moderationQueueLeavesBlankLearnerNameEmpty() {
+        when(currentUser.hasRole(RoleName.ADMIN)).thenReturn(true);
+        when(reviewRepository.findAllByModerationStatusAndActiveTrueOrderByCreatedAtAsc(ReviewModerationStatus.WAITING))
+                .thenReturn(List.of(review()));
+        when(identityService.findUserById(LEARNER_ID)).thenReturn(Optional.of(
+                new UserSummary(LEARNER_ID, "liam@lms.dev", null, " ", Set.of(RoleName.LEARNER), true)));
+
+        assertThat(reviewService.getModerationQueue().get(0).learnerName()).isNull();
+    }
+
+    @Test
+    void getMyReviewReturnsTheLearnersReview() {
+        when(enrollmentLookup.findById(ENROLLMENT_ID)).thenReturn(Optional.of(enrollment(true)));
+        when(currentUser.id()).thenReturn(LEARNER_ID);
+        when(reviewRepository.findByEnrollmentIdAndActiveTrue(ENROLLMENT_ID)).thenReturn(Optional.of(review()));
+
+        ReviewResponse response = reviewService.getMyReview(ENROLLMENT_ID);
+
+        assertThat(response.enrollmentId()).isEqualTo(ENROLLMENT_ID);
+        assertThat(response.moderationStatus()).isEqualTo(ReviewModerationStatus.WAITING);
+    }
+
+    @Test
+    void getMyReviewIsNotFoundWhenTheLearnerHasNotReviewed() {
+        when(enrollmentLookup.findById(ENROLLMENT_ID)).thenReturn(Optional.of(enrollment(true)));
+        when(currentUser.id()).thenReturn(LEARNER_ID);
+        when(reviewRepository.findByEnrollmentIdAndActiveTrue(ENROLLMENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reviewService.getMyReview(ENROLLMENT_ID))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void getMyReviewRejectsMissingEnrollment() {
+        when(enrollmentLookup.findById(ENROLLMENT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> reviewService.getMyReview(ENROLLMENT_ID))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void getMyReviewRejectsAnotherLearner() {
+        when(enrollmentLookup.findById(ENROLLMENT_ID)).thenReturn(Optional.of(enrollment(true)));
+        when(currentUser.id()).thenReturn(LEARNER_ID + 1);
+
+        assertThatThrownBy(() -> reviewService.getMyReview(ENROLLMENT_ID))
+                .isInstanceOf(ApiException.class)
+                .extracting("status").isEqualTo(HttpStatus.FORBIDDEN);
+        verify(reviewRepository, never()).findByEnrollmentIdAndActiveTrue(any());
     }
 }

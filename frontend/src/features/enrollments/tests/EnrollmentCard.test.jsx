@@ -551,4 +551,28 @@ describe("EnrollmentCard", () => {
             }
         );
     });
+
+    describe("course content navigation", () => {
+        test.each(["ACTIVE", "COMPLETED"])("opens content for %s enrollment", status => {
+            const onContinueLearning = jest.fn();
+            renderCard({ enrollment: { ...enrollment, status }, onContinueLearning });
+            fireEvent.click(screen.getByRole("button", { name: "Continue learning" }));
+            expect(onContinueLearning).toHaveBeenCalledTimes(1);
+            expect(onContinueLearning).toHaveBeenCalledWith(course.id);
+        });
+
+        test.each([null, "CANCELLED", "UNKNOWN"])("hides content action for %s status", status => {
+            renderCard({ enrollment: status === null ? null : { ...enrollment, status }, onContinueLearning: jest.fn() });
+            expect(screen.queryByRole("button", { name: "Continue learning" })).not.toBeInTheDocument();
+        });
+
+        test("disables content navigation while busy", () => {
+            const onContinueLearning = jest.fn();
+            renderCard({ enrollment, busy: true, onContinueLearning });
+            const button = screen.getByRole("button", { name: "Continue learning" });
+            expect(button).toBeDisabled();
+            fireEvent.click(button);
+            expect(onContinueLearning).not.toHaveBeenCalled();
+        });
+    });
 });

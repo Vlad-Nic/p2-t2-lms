@@ -11,6 +11,8 @@ import NotFoundPage from "../pages/NotFoundPage.jsx";
 import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
 import MyLearningPage from "../features/enrollments/pages/MyLearningPage.jsx";
 import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessmentsPage.jsx";
+import CourseReviewsRoute from "../features/reviews/pages/CourseReviewsRoute.jsx";
+import ReviewModerationPage from "../features/reviews/pages/ReviewModerationPage.jsx";
 import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
@@ -46,6 +48,8 @@ export default function AppRoutes() {
                     {/* M2: course catalogue and course details (any logged-in user) */}
                     <Route path="/courses" element={<CatalogueWithManageLink />} />
                     <Route path="/courses/:courseId" element={<CourseDetailsRoute />} />
+                    {/* M5: reviews and rating for one course */}
+                    <Route path="/courses/:courseId/reviews" element={<CourseReviewsRoute />} />
                     {/* M2 Step 20: course management (trainer or admin). /courses/manage, /courses/new
                         and /courses/categories are fixed paths, so React Router picks them over /courses/:courseId. */}
                     <Route element={<ProtectedRoute allowedRoles={[ROLES.TRAINER, ROLES.ADMIN]} />}>
@@ -78,6 +82,10 @@ export default function AppRoutes() {
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/users")} />}>
                         {/* M1: admin user management */}
                         <Route path="/admin/users" element={<ManageUsersPage />} />
+                    </Route>
+                    <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/reviews")} />}>
+                        {/* M5: approve or hide submitted reviews */}
+                        <Route path="/admin/reviews" element={<ReviewModerationPage />} />
                     </Route>
                 </Route>
             </Route>
