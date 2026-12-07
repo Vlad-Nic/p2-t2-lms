@@ -121,13 +121,15 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    if (selectedCourseIdRef.current !== normalizedCourseId) {
+      return;
+    }
+
     const requestId = latestContentRequestRef.current + 1;
     latestContentRequestRef.current = requestId;
 
-    if (selectedCourseIdRef.current === normalizedCourseId) {
-      setLoading(true);
-      setError("");
-    }
+    setLoading(true);
+    setError("");
 
     try {
       const content = await getCourseContent(normalizedCourseId);
@@ -207,6 +209,10 @@ function TrainerContentManagerPage() {
         createdBy: currentUserId,
       });
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Module created successfully.");
       setModuleForm({ title: "", description: "" });
       await loadContent(courseIdForRequest);
@@ -252,6 +258,10 @@ function TrainerContentManagerPage() {
         required: form.required ?? true,
         createdBy: currentUserId,
       });
+
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
 
       setSuccessMessage("Lesson created successfully.");
 
@@ -313,6 +323,10 @@ function TrainerContentManagerPage() {
         mimeType: form.mimeType || null,
         createdBy: currentUserId,
       });
+
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
 
       setSuccessMessage("Resource created successfully.");
 

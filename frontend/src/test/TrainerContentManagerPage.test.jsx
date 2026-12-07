@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
   fireEvent,
+  act,
 } from "@testing-library/react";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage";
 import * as contentService from "../services/contentService";
@@ -199,33 +200,106 @@ describe("TrainerContentManagerPage", () => {
       expect(contentService.getCourseContent).toHaveBeenCalledWith("2");
     });
 
-    secondCourseRequest.resolve([
-      {
-        id: 202,
-        title: "Module B",
-        description: "Second module",
-        position: 1,
-        lessons: [],
-      },
-    ]);
+    await act(async () => {
+      secondCourseRequest.resolve([
+        {
+          id: 202,
+          title: "Module B",
+          description: "Second module",
+          position: 1,
+          lessons: [],
+        },
+      ]);
+    });
 
     expect(await screen.findByText(/module b/i)).toBeInTheDocument();
 
-    firstCourseRequest.resolve([
-      {
-        id: 101,
-        title: "Module A",
-        description: "First module",
-        position: 1,
-        lessons: [],
-      },
-    ]);
+    await act(async () => {
+      firstCourseRequest.resolve([
+        {
+          id: 101,
+          title: "Module A",
+          description: "First module",
+          position: 1,
+          lessons: [],
+        },
+      ]);
+    });
 
     await waitFor(() => {
       expect(screen.getByText(/module b/i)).toBeInTheDocument();
     });
 
     expect(screen.queryByText(/module a/i)).not.toBeInTheDocument();
+  });
+  
+  test("switching courses while module creation is pending does not update the newly selected course", async () => {
+    const createRequest = deferred();
+
+    contentService.getCourseContent
+      .mockResolvedValueOnce([
+        {
+          id: 101,
+          title: "Module A",
+          description: "First module",
+          position: 1,
+          lessons: [],
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 202,
+          title: "Module B",
+          description: "Second module",
+          position: 1,
+          lessons: [],
+        },
+      ]);
+
+    contentService.createModule.mockImplementation(() => createRequest.promise);
+
+    render(<TrainerContentManagerPage />);
+
+    expect(await screen.findByText(/module a/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/module title/i), {
+      target: { value: "Pending Module" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/module description/i), {
+      target: { value: "Still saving" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /create module/i }));
+
+    await waitFor(() => {
+      expect(contentService.createModule).toHaveBeenCalledWith("1", {
+        title: "Pending Module",
+        description: "Still saving",
+        createdBy: 42,
+      });
+    });
+
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "2" },
+    });
+
+    expect(await screen.findByText(/module b/i)).toBeInTheDocument();
+
+    await act(async () => {
+      createRequest.resolve({
+        id: 999,
+        title: "Pending Module",
+        description: "Still saving",
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/module b/i)).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText(/module a/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/module created successfully/i)).not.toBeInTheDocument();
+    expect(contentService.getCourseContent).toHaveBeenCalledTimes(2);
   });
 
   test("create module sends createdBy from the authenticated user", async () => {
