@@ -20,6 +20,10 @@ export function moderateReview(reviewId, status, client = apiClient) {
     return client.patch(`/reviews/${reviewId}/moderation`, { status });
 }
 
+export function getMyReview(enrollmentId, client = apiClient) {
+    return client.get(`/enrollments/${enrollmentId}/review`);
+}
+
 export function getMyEnrollments(client = apiClient) {
     return client.get("/enrollments");
 }

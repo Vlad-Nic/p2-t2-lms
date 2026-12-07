@@ -13,8 +13,8 @@ export default function ModerationQueueItem({ review, busy = false, onModerate }
             <RatingStars value={review.rating} />
             {review.content ? <p>{review.content}</p> : <p><em>No written review</em></p>}
             <small className="m5-meta">
-                <Link to={`/courses/${review.courseId}/reviews`}>Course {review.courseId}</Link>
-                {" · "}Learner {review.learnerId}
+                <Link to={`/courses/${review.courseId}/reviews`}>{review.courseTitle || `Course ${review.courseId}`}</Link>
+                {" · "}{review.learnerName || `Learner ${review.learnerId}`}
                 {" · "}{formatDate(review.createdAt)}
             </small>
             <div className="moderation-actions">

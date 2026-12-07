@@ -192,7 +192,9 @@ class ReviewControllerTest {
         mvc.perform(get("/api/v1/reviews/moderation-queue").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(reviewId))
-                .andExpect(jsonPath("$[0].moderationStatus").value("WAITING"));
+                .andExpect(jsonPath("$[0].moderationStatus").value("WAITING"))
+                .andExpect(jsonPath("$[0].courseTitle").value("M5 review test course"))
+                .andExpect(jsonPath("$[0].learnerName").value("Test User"));
     }
 
     @Test
@@ -251,5 +253,27 @@ class ReviewControllerTest {
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/courses/{id}/rating", draftCourseId).header("Authorization", "Bearer " + learnerToken))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void myReviewIsNotFoundBeforeReviewing() throws Exception {
+        mvc.perform(get("/api/v1/enrollments/{id}/review", completedEnrollmentId).header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void myReviewShowsItsModerationStatusAfterReviewing() throws Exception {
+        Long reviewId = createReview();
+
+        mvc.perform(get("/api/v1/enrollments/{id}/review", completedEnrollmentId).header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(reviewId))
+                .andExpect(jsonPath("$.moderationStatus").value("WAITING"));
+    }
+
+    @Test
+    void anotherLearnersReviewIsForbidden() throws Exception {
+        mvc.perform(get("/api/v1/enrollments/{id}/review", otherLearnersEnrollmentId).header("Authorization", "Bearer " + learnerToken))
+                .andExpect(status().isForbidden());
     }
 }
