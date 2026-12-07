@@ -9,7 +9,7 @@ const summary = {
 };
 
 function expectNoMetricCards() {
-  for (const label of ['Users', 'Courses', 'Enrolments', 'Completions']) {
+  for (const label of ['Users', 'Courses', 'Enrollments', 'Completions']) {
     expect(
       screen.queryByRole('region', { name: label }),
     ).not.toBeInTheDocument();

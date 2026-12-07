@@ -2,17 +2,24 @@ package com.revature.p2.team.lms.course.repository;
 
 import com.revature.p2.team.lms.course.enums.CourseStatus;
 import com.revature.p2.team.lms.course.model.Course;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 // Reads and saves courses rows. Only the course module uses this repository;
 // other modules must go through the course service.
 public interface CourseRepository extends JpaRepository<Course, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Course c WHERE c.id = :courseId AND c.active = TRUE")
+    Optional<Course> findActiveForUpdate(@Param("courseId") Long courseId);
 
     // The catalogue: active courses with one status (normally PUBLISHED), one page at a time.
     Page<Course> findByStatusAndActiveTrue(CourseStatus status, Pageable pageable);

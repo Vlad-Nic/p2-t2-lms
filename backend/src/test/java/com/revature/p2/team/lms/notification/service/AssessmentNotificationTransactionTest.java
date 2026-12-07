@@ -29,7 +29,7 @@ class AssessmentNotificationTransactionTest {
             return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
         });
         try {
-            var event = new AssessmentCompleted(learnerId, 1L, 2L, 3L, 8, 10, true);
+            var event = new AssessmentCompleted(learnerId, 1L, 2L, 3L, "Java Basics", 8, 10, true);
             tx.executeWithoutResult(status -> {
                 publisher.publishEvent(event);
                 status.setRollbackOnly();
@@ -38,7 +38,7 @@ class AssessmentNotificationTransactionTest {
             tx.executeWithoutResult(status -> publisher.publishEvent(event));
             assertThat(notifications.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learnerId))
                     .singleElement().satisfies(n -> {
-                        assertThat(n.getTitle()).isEqualTo("Assessment #2 result: passed (8/10)");
+                        assertThat(n.getTitle()).isEqualTo("Java Basics result: passed (8/10)");
                         assertThat(n.isRead()).isFalse();
                     });
         } finally {

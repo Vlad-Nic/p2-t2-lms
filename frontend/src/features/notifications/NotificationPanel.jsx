@@ -6,9 +6,18 @@ import './NotificationPanel.css';
 export default function NotificationPanel({
   notifications = [],
   onMarkRead,
+  onOpen,
+  pendingReadIds,
+  isLoading = false,
+  error = null,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
+
+  function handleToggle() {
+    if (!isOpen) onOpen?.();
+    setIsOpen(!isOpen);
+  }
 
   // Derive the count from the notification data.
   const unreadCount = notifications.filter(
@@ -21,7 +30,7 @@ export default function NotificationPanel({
         unreadCount={unreadCount}
         isOpen={isOpen}
         panelId={panelId}
-        onToggle={() => setIsOpen((open) => !open)}
+        onToggle={handleToggle}
       />
 
       {isOpen && (
@@ -36,11 +45,15 @@ export default function NotificationPanel({
             <span>{unreadCount} unread</span>
           </header>
 
-          {notifications.length === 0 ? (
+          {error && (
+            <p className="m6-notifications__empty" role="alert">{error}</p>
+          )}
+          {notifications.length === 0 && !error && (
             <p className="m6-notifications__empty" role="status">
-              No notifications yet.
+              {isLoading ? 'Loading notifications...' : 'No notifications yet.'}
             </p>
-          ) : (
+          )}
+          {notifications.length > 0 && (
             <ul
               className="m6-notifications__list"
               aria-label="Notifications"
@@ -50,6 +63,7 @@ export default function NotificationPanel({
                   key={notification.id}
                   notification={notification}
                   onMarkRead={onMarkRead}
+                  isMarkingRead={pendingReadIds?.has(notification.id)}
                 />
               ))}
             </ul>

@@ -113,7 +113,7 @@ public class CourseManagementService {
 
     // 404 first (missing or deleted course), then 403 (not your course).
     private void requireCanManage(Long courseId) {
-        Course course = courseService.getCourse(courseId);
+        Course course = courseService.getCourseForUpdate(courseId);
         AuthenticatedUser user = currentUser.require();
         boolean owner = course.getTrainerId() != null && course.getTrainerId().equals(user.id());
         if (!user.isAdmin() && !owner) {

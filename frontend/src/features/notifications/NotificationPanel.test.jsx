@@ -4,7 +4,7 @@ import NotificationPanel from './NotificationPanel.jsx';
 
 // Two unread notifications and one already read.
 const notifications = [
-  { id: 1, title: 'Enrolment confirmed', read: false },
+  { id: 1, title: 'Enrollment confirmed', read: false },
   { id: 2, title: 'Assessment result available', read: false },
   { id: 3, title: 'Course published', read: true },
 ];
@@ -62,7 +62,7 @@ describe('NotificationPanel', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: 'Mark Enrolment confirmed as read',
+        name: 'Mark Enrollment confirmed as read',
       }),
     );
 

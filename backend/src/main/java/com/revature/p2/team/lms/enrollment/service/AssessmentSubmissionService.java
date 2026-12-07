@@ -103,7 +103,7 @@ public class AssessmentSubmissionService {
         // Synchronous listeners participate in this transaction; no notification survives a rollback.
         eventPublisher.publishEvent(new AssessmentCompleted(
                 learnerId, assessment.getCourseId(), assessmentId, savedAttempt.getId(),
-                savedAttempt.getScore(), savedAttempt.getMaxScore(), savedAttempt.isPassed()));
+                assessment.getTitle(), savedAttempt.getScore(), savedAttempt.getMaxScore(), savedAttempt.isPassed()));
 
         return new AssessmentAttemptDetailResponse(
                 AssessmentAttemptResponse.from(savedAttempt),

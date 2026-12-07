@@ -1014,7 +1014,7 @@ class AssessmentServiceTest {
 
                 verify(assessmentRepository).save(draftAssessment);
                 verify(eventPublisher).publishEvent(new com.revature.p2.team.lms.enrollment.event.AssessmentPublished(
-                                courseId, assessmentId));
+                                courseId, assessmentId, draftAssessment.getTitle()));
         }
 
         @Test
