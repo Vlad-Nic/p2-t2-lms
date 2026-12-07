@@ -8,7 +8,7 @@ it('decreases the unread count after marking a notification as read', async () =
   render(
     <NotificationCenter
       initialNotifications={[
-        { id: 1, title: 'Enrolment confirmed', read: false },
+        { id: 1, title: 'Enrollment confirmed', read: false },
         { id: 2, title: 'Assessment result available', read: false },
         { id: 3, title: 'Course published', read: true },
       ]}
@@ -24,7 +24,7 @@ it('decreases the unread count after marking a notification as read', async () =
 
   await user.click(
     screen.getByRole('button', {
-      name: 'Mark Enrolment confirmed as read',
+      name: 'Mark Enrollment confirmed as read',
     }),
   );
 
@@ -36,11 +36,11 @@ it('decreases the unread count after marking a notification as read', async () =
   ).toHaveTextContent('1');
 
   // The notification remains visible, with its read action removed.
-  expect(screen.getByText('Enrolment confirmed')).toBeVisible();
+  expect(screen.getByText('Enrollment confirmed')).toBeVisible();
 
   expect(
     screen.queryByRole('button', {
-      name: 'Mark Enrolment confirmed as read',
+      name: 'Mark Enrollment confirmed as read',
     }),
   ).not.toBeInTheDocument();
 });

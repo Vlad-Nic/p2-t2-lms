@@ -51,6 +51,8 @@ class CourseServiceTest {
     @Mock private CoursePrerequisiteRepository prerequisiteRepository;
     @Mock private IdentityService identityService;
     @Mock private CurrentUser currentUser;
+    @Mock private jakarta.persistence.EntityManager entityManager;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private CourseService service;
 

@@ -1,27 +1,63 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
+import { enrollmentService } from "../features/enrollments/services/enrollmentService.js";
 import DashboardPage from "./DashboardPage.jsx";
 
 jest.mock("../features/identity/auth/AuthContext.jsx", () => ({
     useAuth: jest.fn(),
 }));
 
-it.each([
-    ["LEARNER", 7, "75%"],
-    ["LEARNER", 100, "0%"],
-    ["ADMIN", 1, null],
-    ["TRAINER", 3, null],
-])("shows the expected summary for %s account %s", (role, id, expectedRate) => {
-    useAuth.mockReturnValue({ user: { id, firstName: "Casey", roles: [role] } });
+jest.mock("../features/enrollments/services/enrollmentService.js", () => ({
+    enrollmentService: { getEnrollments: jest.fn() },
+}));
+
+beforeEach(() => enrollmentService.getEnrollments.mockReset());
+
+function signIn(roles) {
+    useAuth.mockReturnValue({ user: { id: 7, firstName: "Casey", roles } });
+}
+
+it("calculates the completion summary from the signed-in learner's enrollments", async () => {
+    signIn(["LEARNER"]);
+    enrollmentService.getEnrollments.mockResolvedValue([
+        { id: 10, status: "ACTIVE" },
+        { id: 11, status: "COMPLETED" },
+        { id: 12, status: "COMPLETED" },
+        { id: 13, status: "CANCELLED" },
+    ]);
 
     render(<DashboardPage />);
 
-    const heading = screen.queryByRole("heading", { name: "My completion summary" });
+    expect(await screen.findByText("67%")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Enrolled courses" })).getByText("3")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Completed courses" })).getByText("2")).toBeVisible();
+    expect(enrollmentService.getEnrollments).toHaveBeenCalledTimes(1);
+});
 
-    if (expectedRate === null) {
-        expect(heading).not.toBeInTheDocument();
-    } else {
-        expect(heading).toBeVisible();
-        expect(screen.getByText(expectedRate)).toBeVisible();
-    }
+it("shows zero percent when the learner has no enrollments", async () => {
+    signIn(["LEARNER"]);
+    enrollmentService.getEnrollments.mockResolvedValue([]);
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByText("0%")).toBeVisible();
+    expect(screen.getByText("You haven't enrolled in any courses yet.")).toBeVisible();
+});
+
+it("shows an error if the learner's enrollments fail to load", async () => {
+    signIn(["LEARNER"]);
+    enrollmentService.getEnrollments.mockRejectedValue(new Error("Request failed"));
+
+    render(<DashboardPage />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your completion summary is unavailable.");
+});
+
+it.each(["ADMIN", "TRAINER"])("avoids requesting a learner summary for %s", (role) => {
+    signIn([role]);
+
+    render(<DashboardPage />);
+
+    expect(screen.queryByRole("heading", { name: "My completion summary" })).not.toBeInTheDocument();
+    expect(enrollmentService.getEnrollments).not.toHaveBeenCalled();
 });

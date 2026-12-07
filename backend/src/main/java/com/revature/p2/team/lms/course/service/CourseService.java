@@ -7,6 +7,7 @@ import com.revature.p2.team.lms.common.security.AuthenticatedUser;
 import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.common.security.RoleName;
 import com.revature.p2.team.lms.course.enums.CourseStatus;
+import com.revature.p2.team.lms.course.event.CoursePublished;
 import com.revature.p2.team.lms.course.model.AuditedEntity;
 import com.revature.p2.team.lms.course.model.Category;
 import com.revature.p2.team.lms.course.model.Course;
@@ -17,6 +18,9 @@ import com.revature.p2.team.lms.course.repository.CourseObjectiveRepository;
 import com.revature.p2.team.lms.course.repository.CoursePrerequisiteRepository;
 import com.revature.p2.team.lms.course.repository.CourseRepository;
 import com.revature.p2.team.lms.identity.service.IdentityService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,19 +56,25 @@ public class CourseService implements CourseStatistics {
     private final CoursePrerequisiteRepository prerequisiteRepository;
     private final IdentityService identityService;
     private final CurrentUser currentUser;
+    private final EntityManager entityManager;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CourseService(CourseRepository courseRepository,
                          CategoryRepository categoryRepository,
                          CourseObjectiveRepository objectiveRepository,
                          CoursePrerequisiteRepository prerequisiteRepository,
                          IdentityService identityService,
-                         CurrentUser currentUser) {
+                         CurrentUser currentUser,
+                         EntityManager entityManager,
+                         ApplicationEventPublisher eventPublisher) {
         this.courseRepository = courseRepository;
         this.categoryRepository = categoryRepository;
         this.objectiveRepository = objectiveRepository;
         this.prerequisiteRepository = prerequisiteRepository;
         this.identityService = identityService;
         this.currentUser = currentUser;
+        this.entityManager = entityManager;
+        this.eventPublisher = eventPublisher;
     }
 
     // ---------- reading ----------
@@ -188,6 +198,12 @@ public class CourseService implements CourseStatistics {
     // items are listed in one message so the trainer can fix them together.
     public Course publish(Long courseId) {
         Course course = getCourse(courseId);
+        // Flush pending changes before reloading the row under an exclusive lock.
+        entityManager.flush();
+        entityManager.refresh(course, LockModeType.PESSIMISTIC_WRITE);
+        if (!course.isActive()) {
+            throw new NotFoundException("Course " + courseId + " was not found");
+        }
         if (course.getStatus() != CourseStatus.DRAFT) {
             throw new ConflictException("INVALID_STATUS",
                     "Only a DRAFT course can be published (current status: " + course.getStatus() + ")");
@@ -208,7 +224,9 @@ public class CourseService implements CourseStatistics {
         }
         course.setStatus(CourseStatus.PUBLISHED);
         stamp(course);
-        return courseRepository.save(course);
+        Course published = courseRepository.save(course);
+        eventPublisher.publishEvent(new CoursePublished(courseId, published.getTrainerId()));
+        return published;
     }
 
     // Archiving retires a published course from the catalogue. It is not a

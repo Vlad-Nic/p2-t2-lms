@@ -4,7 +4,7 @@ import AdminDashboardPage from './AdminDashboardPage.jsx';
 const metricLabels = [
   'Users',
   'Courses',
-  'Enrolments',
+  'Enrollments',
   'Completions',
 ];
 

@@ -33,7 +33,7 @@ class NotificationRepositoryTest {
         Long secondUserId = insertUser("notification-second@example.test");
 
         Notification firstNotification = notificationRepository.saveAndFlush(
-                new Notification(firstUserId, "Enrolment confirmed"));
+                new Notification(firstUserId, "Enrollment confirmed"));
         notificationRepository.saveAndFlush(
                 new Notification(secondUserId, "Assessment result available"));
 

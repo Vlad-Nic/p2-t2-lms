@@ -1,17 +1,68 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { apiClient } from '../../services/apiClient.js';
 import NotificationPanel from './NotificationPanel.jsx';
 
-export default function NotificationCenter({ initialNotifications = [] }) {
-  // Store notification data so changes update the screen.
+export default function NotificationCenter({
+  initialNotifications = [],
+  loadFromApi = false,
+}) {
   const [notifications, setNotifications] = useState(initialNotifications);
+  const [isLoading, setIsLoading] = useState(loadFromApi);
+  const [error, setError] = useState(null);
+  const latestRequest = useRef(0);
 
-  function handleMarkRead(notificationId) {
-    // Create an updated copy of the selected notification.
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) =>
-        notification.id === notificationId
-          ? { ...notification, read: true }
-          : notification,
+  const loadNotifications = useCallback(async () => {
+    const request = ++latestRequest.current;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const received = await apiClient.get('/notifications');
+      if (!Array.isArray(received)) {
+        throw new Error('Expected a notification list');
+      }
+      if (request === latestRequest.current) {
+        setNotifications((current) => {
+          // A list request may have started before a successful mark-as-read.
+          const readIds = new Set(current.filter((item) => item.read).map((item) => item.id));
+          return received.map((item) =>
+            readIds.has(item.id) ? { ...item, read: true } : item,
+          );
+        });
+      }
+    } catch {
+      if (request === latestRequest.current) {
+        setError('Could not load notifications. Reopen the bell to try again.');
+      }
+    } finally {
+      if (request === latestRequest.current) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!loadFromApi) return undefined;
+    void loadNotifications();
+    return () => {
+      latestRequest.current += 1;
+    };
+  }, [loadFromApi, loadNotifications]);
+
+  async function handleMarkRead(notificationId) {
+    if (loadFromApi) {
+      try {
+        await apiClient.patch(`/notifications/${encodeURIComponent(notificationId)}/read`);
+        setError(null);
+      } catch {
+        setError('Could not mark the notification as read. Try again.');
+        return;
+      }
+    }
+
+    setNotifications((current) =>
+      current.map((item) =>
+        item.id === notificationId ? { ...item, read: true } : item,
       ),
     );
   }
@@ -20,6 +71,9 @@ export default function NotificationCenter({ initialNotifications = [] }) {
     <NotificationPanel
       notifications={notifications}
       onMarkRead={handleMarkRead}
+      onOpen={loadFromApi ? loadNotifications : undefined}
+      isLoading={isLoading}
+      error={error}
     />
   );
 }

@@ -8,10 +8,9 @@ import AppLayout from "../components/templates/AppLayout.jsx";
 import DashboardPage from "../pages/DashboardPage.jsx";
 import ForbiddenPage from "../pages/ForbiddenPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
-import AdminDashboardPage from "../features/reporting/pages/AdminDashboardPage.jsx";
+import AdminDashboardRoute from "../features/reporting/pages/AdminDashboardRoute.jsx";
 import MyLearningPage from "../features/enrollments/pages/MyLearningPage.jsx";
 import LearnerAssessmentsPage from "../features/enrollments/pages/LearnerAssessmentsPage.jsx";
-import { previewSummary } from "../features/reporting/mocks/previewSummary.js";
 import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessmentsPage.jsx";
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
@@ -72,8 +71,7 @@ export default function AppRoutes() {
                     </Route>
 
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin")} />}>
-                        {/* M6: admin dashboard (sample data until the reporting API exists) */}
-                        <Route path="/admin" element={<AdminDashboardPage summary={previewSummary} />} />
+                        <Route path="/admin" element={<AdminDashboardRoute />} />
                     </Route>
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/admin/users")} />}>
                         {/* M1: admin user management */}

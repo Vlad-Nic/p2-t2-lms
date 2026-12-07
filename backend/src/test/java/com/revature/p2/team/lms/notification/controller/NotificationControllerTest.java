@@ -77,7 +77,7 @@ class NotificationControllerTest {
                 "INSERT INTO users (email, password_hash, first_name, last_name) VALUES (?, ?, ?, ?)",
                 OTHER_EMAIL, "test-password-hash", "Other", "Learner");
 
-        Notification own = repository.saveAndFlush(new Notification(ownerId, "Enrolment confirmed"));
+        Notification own = repository.saveAndFlush(new Notification(ownerId, "Enrollment confirmed"));
         Notification other = repository.saveAndFlush(
                 new Notification(userId(OTHER_EMAIL), "Assessment result available"));
 
@@ -85,7 +85,7 @@ class NotificationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(own.getId().intValue()))
-                .andExpect(jsonPath("$[0].title").value("Enrolment confirmed"))
+                .andExpect(jsonPath("$[0].title").value("Enrollment confirmed"))
                 .andExpect(jsonPath("$[0].read").value(false));
 
         mvc.perform(patch(MARK_READ, other.getId()).header(AUTHORIZATION, bearer))

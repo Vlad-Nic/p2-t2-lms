@@ -3,6 +3,7 @@ package com.revature.p2.team.lms.notification.service;
 import com.revature.p2.team.lms.common.exceptions.NotFoundException;
 import com.revature.p2.team.lms.common.security.AuthenticatedUser;
 import com.revature.p2.team.lms.common.security.CurrentUser;
+import com.revature.p2.team.lms.course.event.CoursePublished;
 import com.revature.p2.team.lms.course.service.CourseStatistics;
 import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
 import com.revature.p2.team.lms.enrollment.event.AssessmentCompleted;
@@ -66,8 +67,15 @@ public class NotificationReportingService {
 
     @EventListener
     public void onEnrollmentConfirmed(EnrollmentConfirmed event) {
-        repository.save(new Notification(event.learnerId(), "Enrolment confirmed"));
-        LOGGER.debug("Created enrolment notification for learner {}", event.learnerId());
+        repository.save(new Notification(event.learnerId(), "Enrollment confirmed"));
+        LOGGER.debug("Created enrollment notification for learner {}", event.learnerId());
+    }
+
+    @EventListener
+    public void onCoursePublished(CoursePublished event) {
+        repository.save(new Notification(event.trainerId(), "Course published"));
+        LOGGER.debug("Created course publication notification for course {} and trainer {}",
+                event.courseId(), event.trainerId());
     }
 
     // Synchronous events join M4's transaction. If the attempt/publication rolls back,

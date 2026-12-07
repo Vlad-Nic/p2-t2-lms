@@ -35,7 +35,7 @@ class NotificationReportingServiceTest {
 
     private static final Long LEARNER_ID = 7L;
     private static final Long NOTIFICATION_ID = 23L;
-    private static final String TITLE = "Enrolment confirmed";
+    private static final String TITLE = "Enrollment confirmed";
     private static final AuthenticatedUser ADMIN =
             new AuthenticatedUser(1L, "admin@example.test", Set.of(RoleName.ADMIN));
 
