@@ -10,9 +10,10 @@ import * as contentService from "../services/contentService";
 import * as courseApi from "../features/courses/services/courseApi";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 
+// ✅ Mock paths MUST match the import paths character-for-character.
 jest.mock("../services/contentService");
-jest.mock("../../courses/services/courseApi");
-jest.mock("../../../auth/AuthProvider.jsx", () => ({
+jest.mock("../features/courses/services/courseApi");
+jest.mock("../features/identity/auth/AuthContext.jsx", () => ({
   useAuth: jest.fn(),
 }));
 
