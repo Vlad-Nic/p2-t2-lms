@@ -37,13 +37,13 @@ test.each([
     expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
 });
 
-test("a visitor opening a protected page logs in and returns to it", async () => {
+test("a visitor opening a protected page logs in and lands on their role's home page", async () => {
     renderAt("/courses");
     expect(screen.getByRole("heading", { name: "Log in to LMS" })).toBeInTheDocument();
 
     loginAs("learner1@lms.dev");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Course catalogue" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome, Liam" })).toBeInTheDocument();
 });
 
 test("a learner opening /admin gets the 403 page", () => {
