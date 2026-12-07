@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import CourseContentPage from "../pages/CourseContentPage";
 import * as contentService from "../services/contentService";
-import { useAuth } from "../auth/AuthProvider.jsx";
+import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 
 jest.mock("../services/contentService");
 jest.mock("../auth/AuthProvider.jsx", () => ({
