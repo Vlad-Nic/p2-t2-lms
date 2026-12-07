@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useAuth } from "../features/identity/auth/AuthContext.jsx";
+import { listManageableCourses } from "../features/courses/services/courseApi";
 import {
   getCourseContent,
   createModule,
@@ -9,18 +11,19 @@ import {
   updateLesson,
   deleteLesson,
 } from "../services/contentService";
-import { useParams } from "react-router-dom";
-
-// TODO: let the trainer pick their course (hardcoded for the demo)
-const COURSE_ID = 1;
-//const CREATED_BY = 1; // replace later with logged-in trainer ID
 
 function TrainerContentManagerPage() {
+  const { user } = useAuth();
+  const currentUserId = user?.id;
+
+  const [ownedCourses, setOwnedCourses] = useState([]);
+  const [selectedCourseId, setSelectedCourseId] = useState("");
   const [modules, setModules] = useState([]);
-  const [loading, setLoading] = useState(true);
+
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  //const { courseId } = useParams();
 
   const [moduleForm, setModuleForm] = useState({
     title: "",
@@ -43,23 +46,135 @@ function TrainerContentManagerPage() {
     required: true,
   });
 
-  const loadContent = async () => {
+  const selectedCourseIdRef = useRef("");
+  const latestContentRequestRef = useRef(0);
+
+  const resetTransientState = () => {
+    setModules([]);
+    setModuleForm({
+      title: "",
+      description: "",
+    });
+    setLessonForms({});
+    setResourceForms({});
+    setEditingModuleId(null);
+    setEditingModuleForm({
+      title: "",
+      description: "",
+    });
+    setEditingLessonId(null);
+    setEditingLessonForm({
+      title: "",
+      description: "",
+      required: true,
+    });
+    setSuccessMessage("");
+    setError("");
+  };
+
+  const normalizeCourses = (result) => {
+    if (Array.isArray(result)) return result;
+    if (Array.isArray(result?.items)) return result.items;
+    if (Array.isArray(result?.data)) return result.data;
+    if (Array.isArray(result?.content)) return result.content;
+    return [];
+  };
+
+  const isCurrentContentRequest = (courseId, requestId) =>
+    selectedCourseIdRef.current === String(courseId) &&
+    latestContentRequestRef.current === requestId;
+
+  const loadOwnedCourses = async () => {
     try {
-      setLoading(true);
+      setCoursesLoading(true);
       setError("");
 
-      const content = await getCourseContent(COURSE_ID);
-      setModules(content);
+      const result = await listManageableCourses();
+      const courses = normalizeCourses(result);
+
+      setOwnedCourses(courses);
+
+      if (courses.length > 0) {
+        const firstCourseId = String(courses[0].id);
+        selectedCourseIdRef.current = firstCourseId;
+        setSelectedCourseId(firstCourseId);
+      } else {
+        selectedCourseIdRef.current = "";
+        setSelectedCourseId("");
+      }
     } catch (err) {
+      setOwnedCourses([]);
+      selectedCourseIdRef.current = "";
+      setSelectedCourseId("");
+      setError(err.message || "Failed to load manageable courses.");
+    } finally {
+      setCoursesLoading(false);
+    }
+  };
+
+  const loadContent = async (courseId) => {
+    const normalizedCourseId = String(courseId || "");
+
+    if (!normalizedCourseId) {
+      setModules([]);
+      setLoading(false);
+      return;
+    }
+
+    if (selectedCourseIdRef.current !== normalizedCourseId) {
+      return;
+    }
+
+    const requestId = latestContentRequestRef.current + 1;
+    latestContentRequestRef.current = requestId;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const content = await getCourseContent(normalizedCourseId);
+
+      if (!isCurrentContentRequest(normalizedCourseId, requestId)) {
+        return;
+      }
+
+      setModules(content);
+      setError("");
+    } catch (err) {
+      if (!isCurrentContentRequest(normalizedCourseId, requestId)) {
+        return;
+      }
+
+      setModules([]);
       setError(err.message || "Failed to load course content.");
     } finally {
-      setLoading(false);
+      if (isCurrentContentRequest(normalizedCourseId, requestId)) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadContent();
+    loadOwnedCourses();
   }, []);
+
+  useEffect(() => {
+    selectedCourseIdRef.current = String(selectedCourseId || "");
+
+    if (selectedCourseId) {
+      loadContent(selectedCourseId);
+    } else {
+      setModules([]);
+      setLoading(false);
+    }
+  }, [selectedCourseId]);
+
+  const handleCourseChange = (e) => {
+    const nextCourseId = String(e.target.value);
+    selectedCourseIdRef.current = nextCourseId;
+    resetTransientState();
+    setSelectedCourseId(nextCourseId);
+  };
 
   const handleModuleInputChange = (e) => {
     const { name, value } = e.target;
@@ -72,21 +187,39 @@ function TrainerContentManagerPage() {
   const handleCreateModule = async (e) => {
     e.preventDefault();
 
+    if (!selectedCourseId) {
+      setError("Please select a course first.");
+      return;
+    }
+
+    if (!currentUserId) {
+      setError("Could not determine the logged-in user.");
+      return;
+    }
+
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
-      await createModule(COURSE_ID, {
+      await createModule(courseIdForRequest, {
         title: moduleForm.title,
         description: moduleForm.description,
-        //createdBy: CREATED_BY,
+        createdBy: currentUserId,
       });
+
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
 
       setSuccessMessage("Module created successfully.");
       setModuleForm({ title: "", description: "" });
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create module.");
+      }
     }
   };
 
@@ -103,6 +236,12 @@ function TrainerContentManagerPage() {
   const handleCreateLesson = async (e, moduleId) => {
     e.preventDefault();
 
+    if (!currentUserId) {
+      setError("Could not determine the logged-in user.");
+      return;
+    }
+
+    const courseIdForRequest = String(selectedCourseIdRef.current);
     const form = lessonForms[moduleId] || {
       title: "",
       description: "",
@@ -117,8 +256,12 @@ function TrainerContentManagerPage() {
         title: form.title,
         description: form.description,
         required: form.required ?? true,
-        //createdBy: CREATED_BY,
+        createdBy: currentUserId,
       });
+
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
 
       setSuccessMessage("Lesson created successfully.");
 
@@ -131,9 +274,11 @@ function TrainerContentManagerPage() {
         },
       }));
 
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create lesson.");
+      }
     }
   };
 
@@ -150,6 +295,12 @@ function TrainerContentManagerPage() {
   const handleCreateResource = async (e, lessonId) => {
     e.preventDefault();
 
+    if (!currentUserId) {
+      setError("Could not determine the logged-in user.");
+      return;
+    }
+
+    const courseIdForRequest = String(selectedCourseIdRef.current);
     const form = resourceForms[lessonId] || {
       title: "",
       description: "",
@@ -170,8 +321,12 @@ function TrainerContentManagerPage() {
         resourceUrl: form.resourceUrl,
         fileName: form.fileName || null,
         mimeType: form.mimeType || null,
-        //createdBy: CREATED_BY,
+        createdBy: currentUserId,
       });
+
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
 
       setSuccessMessage("Resource created successfully.");
 
@@ -187,9 +342,11 @@ function TrainerContentManagerPage() {
         },
       }));
 
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to create resource.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to create resource.");
+      }
     }
   };
 
@@ -217,6 +374,8 @@ function TrainerContentManagerPage() {
   };
 
   const handleUpdateModule = async (moduleId) => {
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
@@ -226,11 +385,17 @@ function TrainerContentManagerPage() {
         description: editingModuleForm.description,
       });
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Module updated successfully.");
       cancelEditModule();
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to update module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to update module.");
+      }
     }
   };
 
@@ -243,16 +408,24 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
       await deleteModule(moduleId);
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Module deleted successfully.");
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to delete module.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to delete module.");
+      }
     }
   };
 
@@ -282,6 +455,8 @@ function TrainerContentManagerPage() {
   };
 
   const handleUpdateLesson = async (lessonId) => {
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
@@ -292,11 +467,17 @@ function TrainerContentManagerPage() {
         required: editingLessonForm.required,
       });
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Lesson updated successfully.");
       cancelEditLesson();
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to update lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to update lesson.");
+      }
     }
   };
 
@@ -309,24 +490,36 @@ function TrainerContentManagerPage() {
       return;
     }
 
+    const courseIdForRequest = String(selectedCourseIdRef.current);
+
     try {
       setError("");
       setSuccessMessage("");
 
       await deleteLesson(lessonId);
 
+      if (selectedCourseIdRef.current !== courseIdForRequest) {
+        return;
+      }
+
       setSuccessMessage("Lesson deleted successfully.");
-      await loadContent();
+      await loadContent(courseIdForRequest);
     } catch (err) {
-      setError(err.message || "Failed to delete lesson.");
+      if (selectedCourseIdRef.current === courseIdForRequest) {
+        setError(err.message || "Failed to delete lesson.");
+      }
     }
   };
 
-  if (loading) {
+  const selectedCourse = ownedCourses.find(
+    (course) => String(course.id) === String(selectedCourseId)
+  );
+
+  if (coursesLoading) {
     return (
       <div style={styles.container}>
         <h1 style={styles.heading}>Trainer workspace</h1>
-        <p style={styles.message}>Loading trainer content manager...</p>
+        <p style={styles.message}>Loading your courses...</p>
       </div>
     );
   }
@@ -339,385 +532,419 @@ function TrainerContentManagerPage() {
       {successMessage && <div style={styles.success}>{successMessage}</div>}
 
       <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>Create Module</h2>
-        <form onSubmit={handleCreateModule} style={styles.form}>
-          <input
-            type="text"
-            name="title"
-            placeholder="Module title"
-            value={moduleForm.title}
-            onChange={handleModuleInputChange}
-            style={styles.input}
-            required
-          />
-          <textarea
-            name="description"
-            placeholder="Module description"
-            value={moduleForm.description}
-            onChange={handleModuleInputChange}
-            style={styles.textarea}
-          />
-          <button type="submit" style={styles.button}>
-            Create Module
-          </button>
-        </form>
-      </section>
+        <h2 style={styles.sectionTitle}>Select Course</h2>
 
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>Course Outline</h2>
-
-        {modules.length === 0 ? (
-          <p style={styles.message}>No modules available yet.</p>
+        {ownedCourses.length === 0 ? (
+          <p style={styles.message}>You do not currently manage any courses.</p>
         ) : (
-          modules.map((module) => {
-            const lessonForm = lessonForms[module.id] || {
-              title: "",
-              description: "",
-              required: true,
-            };
+          <>
+            <select
+              value={selectedCourseId}
+              onChange={handleCourseChange}
+              style={styles.input}
+            >
+              {ownedCourses.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
 
-            return (
-              <div key={module.id} style={styles.moduleCard}>
-                {editingModuleId === module.id ? (
-                  <div style={styles.editBox}>
-                    <input
-                      type="text"
-                      value={editingModuleForm.title}
-                      onChange={(e) =>
-                        handleEditModuleChange("title", e.target.value)
-                      }
-                      style={styles.input}
-                    />
-                    <textarea
-                      value={editingModuleForm.description}
-                      onChange={(e) =>
-                        handleEditModuleChange("description", e.target.value)
-                      }
-                      style={styles.textarea}
-                    />
-                    <div style={styles.actionRow}>
-                      <button
-                        type="button"
-                        style={styles.button}
-                        onClick={() => handleUpdateModule(module.id)}
-                      >
-                        Save Module
-                      </button>
-                      <button
-                        type="button"
-                        style={styles.secondaryButton}
-                        onClick={cancelEditModule}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <h3 style={styles.moduleTitle}>
-                      {module.position}. {module.title}
-                    </h3>
-                    <p style={styles.moduleDescription}>{module.description}</p>
-
-                    <div style={styles.actionRow}>
-                      <button
-                        type="button"
-                        style={styles.button}
-                        onClick={() => startEditModule(module)}
-                      >
-                        Edit Module
-                      </button>
-                      <button
-                        type="button"
-                        style={styles.dangerButton}
-                        onClick={() => handleDeleteModule(module.id)}
-                      >
-                        Delete Module
-                      </button>
-                    </div>
-                  </>
-                )}
-
-                <div style={styles.lessonList}>
-                  {module.lessons && module.lessons.length > 0 ? (
-                    module.lessons.map((lesson) => {
-                      const resourceForm = resourceForms[lesson.id] || {
-                        title: "",
-                        description: "",
-                        resourceType: "LINK",
-                        resourceUrl: "",
-                        fileName: "",
-                        mimeType: "",
-                      };
-
-                      return (
-                        <div key={lesson.id} style={styles.lessonCard}>
-                          {editingLessonId === lesson.id ? (
-                            <div style={styles.editBox}>
-                              <input
-                                type="text"
-                                value={editingLessonForm.title}
-                                onChange={(e) =>
-                                  handleEditLessonChange("title", e.target.value)
-                                }
-                                style={styles.input}
-                              />
-                              <textarea
-                                value={editingLessonForm.description}
-                                onChange={(e) =>
-                                  handleEditLessonChange(
-                                    "description",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.textarea}
-                              />
-                              <label style={styles.checkboxLabel}>
-                                <input
-                                  type="checkbox"
-                                  checked={editingLessonForm.required}
-                                  onChange={(e) =>
-                                    handleEditLessonChange(
-                                      "required",
-                                      e.target.checked
-                                    )
-                                  }
-                                />
-                                Required lesson
-                              </label>
-                              <div style={styles.actionRow}>
-                                <button
-                                  type="button"
-                                  style={styles.button}
-                                  onClick={() => handleUpdateLesson(lesson.id)}
-                                >
-                                  Save Lesson
-                                </button>
-                                <button
-                                  type="button"
-                                  style={styles.secondaryButton}
-                                  onClick={cancelEditLesson}
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <strong>
-                                {lesson.position}. {lesson.title}
-                              </strong>
-                              <p style={styles.lessonDescription}>
-                                {lesson.description}
-                              </p>
-                              <p style={styles.lessonMeta}>
-                                {lesson.required ? "Required" : "Optional"}
-                              </p>
-
-                              <div style={styles.actionRow}>
-                                <button
-                                  type="button"
-                                  style={styles.button}
-                                  onClick={() => startEditLesson(lesson)}
-                                >
-                                  Edit Lesson
-                                </button>
-                                <button
-                                  type="button"
-                                  style={styles.dangerButton}
-                                  onClick={() => handleDeleteLesson(lesson.id)}
-                                >
-                                  Delete Lesson
-                                </button>
-                              </div>
-                            </>
-                          )}
-
-                          <div style={styles.resourceSection}>
-                            <h4 style={styles.resourceHeading}>Resources</h4>
-
-                            {lesson.resources && lesson.resources.length > 0 ? (
-                              lesson.resources.map((resource) => (
-                                <div key={resource.id} style={styles.resourceCard}>
-                                  <strong>{resource.title}</strong>
-                                  <p style={styles.resourceDescription}>
-                                    {resource.description}
-                                  </p>
-                                  <p style={styles.resourceMeta}>
-                                    {resource.resourceType}
-                                  </p>
-                                  <a
-                                    href={resource.resourceUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    style={styles.resourceLink}
-                                  >
-                                    Open Resource
-                                  </a>
-                                </div>
-                              ))
-                            ) : (
-                              <p style={styles.message}>No resources yet.</p>
-                            )}
-
-                            <form
-                              onSubmit={(e) => handleCreateResource(e, lesson.id)}
-                              style={styles.form}
-                            >
-                              <h5 style={styles.subheading}>Add Resource</h5>
-
-                              <input
-                                type="text"
-                                placeholder="Resource title"
-                                value={resourceForm.title}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "title",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.input}
-                                required
-                              />
-
-                              <textarea
-                                placeholder="Resource description"
-                                value={resourceForm.description}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "description",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.textarea}
-                              />
-
-                              <select
-                                value={resourceForm.resourceType}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "resourceType",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.input}
-                              >
-                                <option value="LINK">LINK</option>
-                                <option value="VIDEO">VIDEO</option>
-                                <option value="DOCUMENT">DOCUMENT</option>
-                                <option value="IMAGE">IMAGE</option>
-                                <option value="OTHER">OTHER</option>
-                              </select>
-
-                              <input
-                                type="text"
-                                placeholder="Resource URL"
-                                value={resourceForm.resourceUrl}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "resourceUrl",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.input}
-                                required
-                              />
-
-                              <input
-                                type="text"
-                                placeholder="File name (optional)"
-                                value={resourceForm.fileName}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "fileName",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.input}
-                              />
-
-                              <input
-                                type="text"
-                                placeholder="MIME type (optional)"
-                                value={resourceForm.mimeType}
-                                onChange={(e) =>
-                                  handleResourceInputChange(
-                                    lesson.id,
-                                    "mimeType",
-                                    e.target.value
-                                  )
-                                }
-                                style={styles.input}
-                              />
-
-                              <button type="submit" style={styles.button}>
-                                Add Resource
-                              </button>
-                            </form>
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p style={styles.message}>No lessons yet.</p>
-                  )}
-                </div>
-
-                <form
-                  onSubmit={(e) => handleCreateLesson(e, module.id)}
-                  style={styles.form}
-                >
-                  <h4 style={styles.subheading}>Add Lesson</h4>
-                  <input
-                    type="text"
-                    placeholder="Lesson title"
-                    value={lessonForm.title}
-                    onChange={(e) =>
-                      handleLessonInputChange(module.id, "title", e.target.value)
-                    }
-                    style={styles.input}
-                    required
-                  />
-                  <textarea
-                    placeholder="Lesson description"
-                    value={lessonForm.description}
-                    onChange={(e) =>
-                      handleLessonInputChange(
-                        module.id,
-                        "description",
-                        e.target.value
-                      )
-                    }
-                    style={styles.textarea}
-                  />
-                  <label style={styles.checkboxLabel}>
-                    <input
-                      type="checkbox"
-                      checked={lessonForm.required ?? true}
-                      onChange={(e) =>
-                        handleLessonInputChange(
-                          module.id,
-                          "required",
-                          e.target.checked
-                        )
-                      }
-                    />
-                    Required lesson
-                  </label>
-                  <button type="submit" style={styles.button}>
-                    Add Lesson
-                  </button>
-                </form>
-              </div>
-            );
-          })
+            {selectedCourse && (
+              <p style={{ ...styles.message, marginTop: "0.75rem" }}>
+                Managing content for: <strong>{selectedCourse.title}</strong>
+              </p>
+            )}
+          </>
         )}
       </section>
+
+      {!selectedCourseId ? null : (
+        <>
+          <section style={styles.section}>
+            <h2 style={styles.sectionTitle}>Create Module</h2>
+            <form onSubmit={handleCreateModule} style={styles.form}>
+              <input
+                type="text"
+                name="title"
+                placeholder="Module title"
+                value={moduleForm.title}
+                onChange={handleModuleInputChange}
+                style={styles.input}
+                required
+              />
+              <textarea
+                name="description"
+                placeholder="Module description"
+                value={moduleForm.description}
+                onChange={handleModuleInputChange}
+                style={styles.textarea}
+              />
+              <button type="submit" style={styles.button}>
+                Create Module
+              </button>
+            </form>
+          </section>
+
+          <section style={styles.section}>
+            <h2 style={styles.sectionTitle}>Course Outline</h2>
+
+            {loading ? (
+              <p style={styles.message}>Loading course content...</p>
+            ) : modules.length === 0 ? (
+              <p style={styles.message}>No modules available yet.</p>
+            ) : (
+              modules.map((module) => {
+                const lessonForm = lessonForms[module.id] || {
+                  title: "",
+                  description: "",
+                  required: true,
+                };
+
+                return (
+                  <div key={module.id} style={styles.moduleCard}>
+                    {editingModuleId === module.id ? (
+                      <div style={styles.editBox}>
+                        <input
+                          type="text"
+                          value={editingModuleForm.title}
+                          onChange={(e) =>
+                            handleEditModuleChange("title", e.target.value)
+                          }
+                          style={styles.input}
+                        />
+                        <textarea
+                          value={editingModuleForm.description}
+                          onChange={(e) =>
+                            handleEditModuleChange("description", e.target.value)
+                          }
+                          style={styles.textarea}
+                        />
+                        <div style={styles.actionRow}>
+                          <button
+                            type="button"
+                            style={styles.button}
+                            onClick={() => handleUpdateModule(module.id)}
+                          >
+                            Save Module
+                          </button>
+                          <button
+                            type="button"
+                            style={styles.secondaryButton}
+                            onClick={cancelEditModule}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h3 style={styles.moduleTitle}>
+                          {module.position}. {module.title}
+                        </h3>
+                        <p style={styles.moduleDescription}>{module.description}</p>
+
+                        <div style={styles.actionRow}>
+                          <button
+                            type="button"
+                            style={styles.button}
+                            onClick={() => startEditModule(module)}
+                          >
+                            Edit Module
+                          </button>
+                          <button
+                            type="button"
+                            style={styles.dangerButton}
+                            onClick={() => handleDeleteModule(module.id)}
+                          >
+                            Delete Module
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    <div style={styles.lessonList}>
+                      {module.lessons && module.lessons.length > 0 ? (
+                        module.lessons.map((lesson) => {
+                          const resourceForm = resourceForms[lesson.id] || {
+                            title: "",
+                            description: "",
+                            resourceType: "LINK",
+                            resourceUrl: "",
+                            fileName: "",
+                            mimeType: "",
+                          };
+
+                          return (
+                            <div key={lesson.id} style={styles.lessonCard}>
+                              {editingLessonId === lesson.id ? (
+                                <div style={styles.editBox}>
+                                  <input
+                                    type="text"
+                                    value={editingLessonForm.title}
+                                    onChange={(e) =>
+                                      handleEditLessonChange("title", e.target.value)
+                                    }
+                                    style={styles.input}
+                                  />
+                                  <textarea
+                                    value={editingLessonForm.description}
+                                    onChange={(e) =>
+                                      handleEditLessonChange(
+                                        "description",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.textarea}
+                                  />
+                                  <label style={styles.checkboxLabel}>
+                                    <input
+                                      type="checkbox"
+                                      checked={editingLessonForm.required}
+                                      onChange={(e) =>
+                                        handleEditLessonChange(
+                                          "required",
+                                          e.target.checked
+                                        )
+                                      }
+                                    />
+                                    Required lesson
+                                  </label>
+                                  <div style={styles.actionRow}>
+                                    <button
+                                      type="button"
+                                      style={styles.button}
+                                      onClick={() => handleUpdateLesson(lesson.id)}
+                                    >
+                                      Save Lesson
+                                    </button>
+                                    <button
+                                      type="button"
+                                      style={styles.secondaryButton}
+                                      onClick={cancelEditLesson}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
+                                  <strong>
+                                    {lesson.position}. {lesson.title}
+                                  </strong>
+                                  <p style={styles.lessonDescription}>
+                                    {lesson.description}
+                                  </p>
+                                  <p style={styles.lessonMeta}>
+                                    {lesson.required ? "Required" : "Optional"}
+                                  </p>
+
+                                  <div style={styles.actionRow}>
+                                    <button
+                                      type="button"
+                                      style={styles.button}
+                                      onClick={() => startEditLesson(lesson)}
+                                    >
+                                      Edit Lesson
+                                    </button>
+                                    <button
+                                      type="button"
+                                      style={styles.dangerButton}
+                                      onClick={() => handleDeleteLesson(lesson.id)}
+                                    >
+                                      Delete Lesson
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+
+                              <div style={styles.resourceSection}>
+                                <h4 style={styles.resourceHeading}>Resources</h4>
+
+                                {lesson.resources && lesson.resources.length > 0 ? (
+                                  lesson.resources.map((resource) => (
+                                    <div key={resource.id} style={styles.resourceCard}>
+                                      <strong>{resource.title}</strong>
+                                      <p style={styles.resourceDescription}>
+                                        {resource.description}
+                                      </p>
+                                      <p style={styles.resourceMeta}>
+                                        {resource.resourceType}
+                                      </p>
+                                      <a
+                                        href={resource.resourceUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        style={styles.resourceLink}
+                                      >
+                                        Open Resource
+                                      </a>
+                                    </div>
+                                  ))
+                                ) : (
+                                  <p style={styles.message}>No resources yet.</p>
+                                )}
+
+                                <form
+                                  onSubmit={(e) => handleCreateResource(e, lesson.id)}
+                                  style={styles.form}
+                                >
+                                  <h5 style={styles.subheading}>Add Resource</h5>
+
+                                  <input
+                                    type="text"
+                                    placeholder="Resource title"
+                                    value={resourceForm.title}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "title",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.input}
+                                    required
+                                  />
+
+                                  <textarea
+                                    placeholder="Resource description"
+                                    value={resourceForm.description}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "description",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.textarea}
+                                  />
+
+                                  <select
+                                    value={resourceForm.resourceType}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "resourceType",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.input}
+                                  >
+                                    <option value="LINK">LINK</option>
+                                    <option value="VIDEO">VIDEO</option>
+                                    <option value="DOCUMENT">DOCUMENT</option>
+                                    <option value="IMAGE">IMAGE</option>
+                                    <option value="OTHER">OTHER</option>
+                                  </select>
+
+                                  <input
+                                    type="text"
+                                    placeholder="Resource URL"
+                                    value={resourceForm.resourceUrl}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "resourceUrl",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.input}
+                                    required
+                                  />
+
+                                  <input
+                                    type="text"
+                                    placeholder="File name (optional)"
+                                    value={resourceForm.fileName}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "fileName",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.input}
+                                  />
+
+                                  <input
+                                    type="text"
+                                    placeholder="MIME type (optional)"
+                                    value={resourceForm.mimeType}
+                                    onChange={(e) =>
+                                      handleResourceInputChange(
+                                        lesson.id,
+                                        "mimeType",
+                                        e.target.value
+                                      )
+                                    }
+                                    style={styles.input}
+                                  />
+
+                                  <button type="submit" style={styles.button}>
+                                    Add Resource
+                                  </button>
+                                </form>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p style={styles.message}>No lessons yet.</p>
+                      )}
+                    </div>
+
+                    <form
+                      onSubmit={(e) => handleCreateLesson(e, module.id)}
+                      style={styles.form}
+                    >
+                      <h4 style={styles.subheading}>Add Lesson</h4>
+                      <input
+                        type="text"
+                        placeholder="Lesson title"
+                        value={lessonForm.title}
+                        onChange={(e) =>
+                          handleLessonInputChange(module.id, "title", e.target.value)
+                        }
+                        style={styles.input}
+                        required
+                      />
+                      <textarea
+                        placeholder="Lesson description"
+                        value={lessonForm.description}
+                        onChange={(e) =>
+                          handleLessonInputChange(
+                            module.id,
+                            "description",
+                            e.target.value
+                          )
+                        }
+                        style={styles.textarea}
+                      />
+                      <label style={styles.checkboxLabel}>
+                        <input
+                          type="checkbox"
+                          checked={lessonForm.required ?? true}
+                          onChange={(e) =>
+                            handleLessonInputChange(
+                              module.id,
+                              "required",
+                              e.target.checked
+                            )
+                          }
+                        />
+                        Required lesson
+                      </label>
+                      <button type="submit" style={styles.button}>
+                        Add Lesson
+                      </button>
+                    </form>
+                  </div>
+                );
+              })
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }
