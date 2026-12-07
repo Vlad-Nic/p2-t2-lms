@@ -17,6 +17,24 @@
 | **M5 — Reviews & Learner Feedback** | Vladjimir Nicolas | Ratings, written reviews, moderation, and rating summaries | Review APIs and eligibility rules |
 | **M6 — Notifications & Reporting** | Eoin Nash | In-app alerts, assessment and course notifications, completion summaries, and admin metrics | Notification and dashboard APIs |
 
+## Getting Started
+
+You need JDK 25, Node 22 and a local MySQL 8 database called `lms`.
+
+1. **Backend** (port 8080): follow [`backend/README.md`](backend/README.md). Flyway creates the tables on the first start; then load `backend/src/main/resources/data-dev.sql` once for demo data.
+2. **Frontend** (port 5173): follow [`frontend/README.md`](frontend/README.md) (`npm ci`, then `npm run dev`).
+3. Open http://localhost:5173. Demo accounts (password `Password123!`): `admin1@lms.dev`, `trainer1@lms.dev`, `learner1@lms.dev`.
+4. API documentation (Swagger), while the backend runs: **http://localhost:8080/swagger-ui.html**
+
+| Check | Command | Folder |
+|---|---|---|
+| Backend tests + 96% coverage gate | `.\mvnw.cmd clean verify` | `backend` |
+| Frontend tests | `npm test` | `frontend` |
+| Browser (E2E) tests | `npm run test:e2e` (backend running) | `frontend` |
+
+Every pull request to `Development` or `main` runs both in CI (`.github/workflows/ci.yml`).
+
+
 ## Module 2 Demo: Course & Curriculum
 
 ![Module 2 Demo: A learner finds a course, a trainer publishes one, an admin adds a category](https://github.com/Vlad-Nic/p2-t2-lms/blob/Development/assets/m2-demo.gif)
