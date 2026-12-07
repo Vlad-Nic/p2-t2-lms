@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 import {
   getCourseContent,
   getCourseProgress,
   markLessonComplete,
 } from "../services/contentService";
 
-const COURSE_ID = 1;
-const LEARNER_ID = 100;
-
 function CourseContentPage() {
+  const { courseId } = useParams();
+  const { user } = useAuth();
+  const learnerId = user?.id;
+
   const [modules, setModules] = useState([]);
   const [progressData, setProgressData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -16,13 +19,25 @@ function CourseContentPage() {
   const [error, setError] = useState("");
 
   const loadData = async () => {
+    if (!courseId) {
+      setError("Missing course ID.");
+      setLoading(false);
+      return;
+    }
+
+    if (!learnerId) {
+      setError("Could not determine the logged-in user.");
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
       const [content, progress] = await Promise.all([
-        getCourseContent(COURSE_ID),
-        getCourseProgress(LEARNER_ID, COURSE_ID),
+        getCourseContent(courseId),
+        getCourseProgress(learnerId, courseId),
       ]);
 
       setModules(content);
@@ -36,14 +51,19 @@ function CourseContentPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [courseId, learnerId]);
 
   const handleMarkComplete = async (lessonId) => {
+    if (!learnerId) {
+      setError("Could not determine the logged-in user.");
+      return;
+    }
+
     try {
       setActionLoading(true);
       setError("");
 
-      await markLessonComplete(LEARNER_ID, lessonId);
+      await markLessonComplete(learnerId, lessonId);
       await loadData();
     } catch (err) {
       setError(err.message || "Failed to update lesson.");
@@ -226,7 +246,7 @@ const styles = {
   moduleDescription: {
     color: "#5c6b69",
     marginBottom: "1rem",
-	whiteSpace: "pre-wrap",
+    whiteSpace: "pre-wrap",
   },
   lessonCard: {
     borderTop: "1px solid #d9d6c8",
@@ -247,7 +267,7 @@ const styles = {
   lessonDescription: {
     marginBottom: "0.5rem",
     color: "#5c6b69",
-	whiteSpace: "pre-wrap",
+    whiteSpace: "pre-wrap",
   },
   lessonMeta: {
     fontSize: "0.9rem",
