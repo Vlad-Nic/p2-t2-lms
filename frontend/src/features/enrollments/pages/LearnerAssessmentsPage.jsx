@@ -153,7 +153,7 @@ function LearnerWorkspace({ courseId }) {
                 {historyError ? <Card className="m4-history-error"><FeedbackMessage type="error" message={historyError} /><Button className="m4-button-secondary" disabled={busy} onClick={() => setRetry(n => n + 1)}>Retry history</Button></Card> : null}
                 {attempts.length === 0 ? (!historyError && <EmptyState title="No assessments attempted yet." />) : <Card className="m4-table-wrapper">
                     <table className="m4-attempt-table"><thead><tr><th>Assessment</th><th>Score</th><th>Result</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>
-                        {attempts.map(a => <tr key={a.id}><td>{a.assessmentTitle ?? assessments.find(item => item.id === a.assessmentId)?.title ?? `Assessment #${a.assessmentId}`}</td><td>{Number(a.percentage).toFixed(0)}%</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary" disabled={busy} onClick={() => viewAttempt(a)}>View attempt</Button></td></tr>)}
+                        {attempts.map(a => <tr key={a.id}><td>{a.assessmentTitle ?? assessments.find(item => item.id === a.assessmentId)?.title ?? `Assessment #${a.assessmentId}`}</td><td>{Number(a.percentage).toFixed(0)}%</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary m4-attempt-action" disabled={busy} onClick={() => viewAttempt(a)}>View attempt</Button></td></tr>)}
                     </tbody></table>
                 </Card>}
             </section>

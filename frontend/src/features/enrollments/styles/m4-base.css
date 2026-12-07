@@ -83,6 +83,13 @@
     cursor: pointer;
 }
 
+/* Keep destructive hover states independent of the shared teal button rule. */
+.m4-theme .m4-button-danger:hover:not(:disabled) {
+    background-color: #863726;
+    border-color: #863726;
+    color: #FFFFFF;
+}
+
 /* Disabled states */
 .m4-button-primary:disabled,
 .m4-button-secondary:disabled,

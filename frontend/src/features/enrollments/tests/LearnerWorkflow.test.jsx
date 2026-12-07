@@ -76,6 +76,7 @@ test("preserves answers across navigation and submits in question order", async 
     click("Question 2"); click("Submit assessment"); await screen.findByText("Assessment not passed");
     expect(assessmentService.submitAssessment).toHaveBeenCalledWith(1, [{ questionId: 11, selectedOptionId: 21 }, { questionId: 12, selectedOptionId: 23 }]);
     click("Back to assessments"); expect(button("View attempt")).toBeEnabled();
+    expect(button("View attempt")).toHaveClass("m4-attempt-action");
 });
 test("blocks submission until all questions are answered", async () => { await start(); click("Next question"); expect(button("Submit assessment")).toBeDisabled(); });
 test("preserves answers on failed submission and permits retry", async () => {

@@ -56,6 +56,7 @@ test("looks up a repeated course once and keeps both attempts", async () => {
     expect(getCourse).toHaveBeenCalledTimes(1);
     const buttons = screen.getAllByRole("button", { name: "View attempt" });
     expect(buttons).toHaveLength(2);
+    buttons.forEach(button => expect(button).toHaveClass("m4-attempt-action"));
     fireEvent.click(buttons[1]);
     expect(await screen.findByText("Assessment passed")).toBeInTheDocument();
     expect(assessmentService.getAttemptDetails).toHaveBeenCalledWith(6);

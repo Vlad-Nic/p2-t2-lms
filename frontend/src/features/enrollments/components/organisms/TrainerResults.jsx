@@ -30,11 +30,14 @@ export default function TrainerResults({ detail, busy: parentBusy }) {
     return <Card as="section" className="m4-trainer-results">
         <h2>Learner results</h2>
         {!open ? <Button className="m4-button-secondary" disabled={disabled} onClick={load}>View learner results</Button> : <>
-            <Button className="m4-button-secondary" disabled={disabled} onClick={() => { setOpen(false); setResult(null); setError(""); }}>Hide learner results</Button>
+            <div className="m4-results-toolbar">
+                {result ? <Button className="m4-button-secondary" disabled={disabled} onClick={() => { setResult(null); setError(""); }}>Back to results</Button> :
+                    <Button className="m4-button-secondary" disabled={disabled} onClick={() => { setOpen(false); setResult(null); setError(""); }}>Hide learner results</Button>}
+            </div>
             <FeedbackMessage type="error" message={error} />
             {busy && <LoadingState message="Loading results..." />}
             {!busy && !loaded && <Button disabled={disabled} onClick={load}>Retry results</Button>}
-            {result ? <AssessmentResult result={result} detail={detail} trainer historical busy={disabled} onBack={() => setResult(null)} /> : loaded && (attempts.length === 0 ? <p>No attempts submitted yet.</p> : <div className="m4-table-wrapper"><table className="m4-attempt-table"><thead><tr><th>Learner</th><th>Score</th><th>Result</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>{attempts.map(a => <tr key={a.id}><td>{a.learnerName?.trim() || `Learner #${a.learnerId}`}</td><td>{a.score}/{a.maxScore} ({Number(a.percentage).toFixed(0)}%)</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary" disabled={disabled} onClick={() => view(a.id)}>View result</Button></td></tr>)}</tbody></table></div>)}
+            {result ? <AssessmentResult result={result} detail={detail} trainer historical busy={disabled} /> : loaded && (attempts.length === 0 ? <p>No attempts submitted yet.</p> : <div className="m4-table-wrapper"><table className="m4-attempt-table"><thead><tr><th>Learner</th><th>Score</th><th>Result</th><th>Submitted</th><th>Actions</th></tr></thead><tbody>{attempts.map(a => <tr key={a.id}><td>{a.learnerName?.trim() || `Learner #${a.learnerId}`}</td><td>{a.score}/{a.maxScore} ({Number(a.percentage).toFixed(0)}%)</td><td><StatusBadge status={a.passed ? "PASSED" : "FAILED"} /></td><td>{new Date(a.submittedAt).toLocaleString()}</td><td><Button className="m4-button-secondary m4-attempt-action" disabled={disabled} onClick={() => view(a.id)}>View result</Button></td></tr>)}</tbody></table></div>)}
         </>}
     </Card>;
 }
