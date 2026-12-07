@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.any;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +100,7 @@ class ContentControllerTest {
         when(module.getDescription()).thenReturn("ModDesc");
         when(module.getPosition()).thenReturn(1);
         when(module.getLessons()).thenReturn(List.of(lesson));
+        when(contentService.findCourseIdForLesson(LESSON_ID)).thenReturn(Optional.of(COURSE_ID));
     }
 
     // ------------------------------------------------------------------
@@ -285,9 +287,9 @@ class ContentControllerTest {
     }
 
     @Test
-    void markComplete_skipsSynchronizationWhenTheLessonHasNoModule() {
+    void markComplete_skipsSynchronizationWhenTheLessonHasNoCourse() {
         LearnerProgress progress = progressMock();
-        when(lesson.getModule()).thenReturn(null);
+        when(contentService.findCourseIdForLesson(LESSON_ID)).thenReturn(Optional.empty());
         when(contentService.markComplete(LEARNER_ID, LESSON_ID)).thenReturn(progress);
 
         controller.markComplete(LEARNER_ID, LESSON_ID);

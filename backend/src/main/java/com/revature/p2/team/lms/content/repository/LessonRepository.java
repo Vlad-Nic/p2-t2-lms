@@ -43,4 +43,7 @@ public interface LessonRepository
     	""")
     	Optional<Lesson> findByIdWithResources(@Param("lessonId") Long lessonId);
 
+    @Query("select l.module.courseId from Lesson l where l.id = :lessonId")
+    Optional<Long> findCourseIdByLessonId(@Param("lessonId") Long lessonId);
+
 }

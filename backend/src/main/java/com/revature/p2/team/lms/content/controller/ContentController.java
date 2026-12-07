@@ -141,7 +141,7 @@ public class ContentController {
     ) {
 
         LearnerProgress progress = contentService.updateProgress(learnerId, lessonId, request.getProgressPercent());
-        synchronizeEnrollmentCompletion(learnerId, progress);
+        synchronizeEnrollmentCompletion(learnerId, lessonId);
 
         return ResponseEntity.ok(convertToProgressResponse(progress));
     }
@@ -157,7 +157,7 @@ public class ContentController {
     ) {
 
         LearnerProgress progress = contentService.markComplete(learnerId, lessonId);
-        synchronizeEnrollmentCompletion(learnerId, progress);
+        synchronizeEnrollmentCompletion(learnerId, lessonId);
 
         return ResponseEntity.ok(convertToProgressResponse(progress));
     }
@@ -202,16 +202,14 @@ public class ContentController {
         return new ResourceResponse(resource.getId(), resource.getTitle(), resource.getDescription(),resource.getResourceType(), resource.getResourceUrl(), resource.getFileName(), resource.getMimeType(), resource.getDisplayOrder());
     }
 
-    private void synchronizeEnrollmentCompletion(Long learnerId, LearnerProgress progress) {
-        Lesson lesson = progress.getLesson();
-        if (lesson == null || lesson.getModule() == null) {
-            return;
-        }
-        try {
-            enrollmentCompletionService.synchronizeCompletion(learnerId, lesson.getModule().getCourseId());
-        } catch (AccessDeniedException notEnrolledLearner) {
-            return;
-        }
+    private void synchronizeEnrollmentCompletion(Long learnerId, Long lessonId) {
+        contentService.findCourseIdForLesson(lessonId).ifPresent(courseId -> {
+            try {
+                enrollmentCompletionService.synchronizeCompletion(learnerId, courseId);
+            } catch (AccessDeniedException notEnrolledLearner) {
+                return;
+            }
+        });
     }
 
     private ProgressResponse convertToProgressResponse(LearnerProgress progress) {
