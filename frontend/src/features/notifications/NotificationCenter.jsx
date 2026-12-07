@@ -8,13 +8,16 @@ export default function NotificationCenter({
 }) {
   const [notifications, setNotifications] = useState(initialNotifications);
   const [isLoading, setIsLoading] = useState(loadFromApi);
-  const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [readError, setReadError] = useState(null);
+  const [pendingReadIds, setPendingReadIds] = useState(() => new Set());
+  const pendingReads = useRef(new Set());
   const latestRequest = useRef(0);
 
   const loadNotifications = useCallback(async () => {
     const request = ++latestRequest.current;
     setIsLoading(true);
-    setError(null);
+    setLoadError(null);
 
     try {
       const received = await apiClient.get('/notifications');
@@ -32,7 +35,7 @@ export default function NotificationCenter({
       }
     } catch {
       if (request === latestRequest.current) {
-        setError('Could not load notifications. Reopen the bell to try again.');
+        setLoadError('Could not load notifications. Reopen the bell to try again.');
       }
     } finally {
       if (request === latestRequest.current) {
@@ -51,12 +54,20 @@ export default function NotificationCenter({
 
   async function handleMarkRead(notificationId) {
     if (loadFromApi) {
+      const pending = pendingReads.current;
+      if (pending.has(notificationId)) return;
+
+      pending.add(notificationId);
+      setPendingReadIds(new Set(pending));
+      setReadError(null);
       try {
         await apiClient.patch(`/notifications/${encodeURIComponent(notificationId)}/read`);
-        setError(null);
       } catch {
-        setError('Could not mark the notification as read. Try again.');
+        setReadError('Could not mark the notification as read. Try again.');
         return;
+      } finally {
+        pending.delete(notificationId);
+        setPendingReadIds(new Set(pending));
       }
     }
 
@@ -72,8 +83,9 @@ export default function NotificationCenter({
       notifications={notifications}
       onMarkRead={handleMarkRead}
       onOpen={loadFromApi ? loadNotifications : undefined}
+      pendingReadIds={pendingReadIds}
       isLoading={isLoading}
-      error={error}
+      error={readError || loadError}
     />
   );
 }

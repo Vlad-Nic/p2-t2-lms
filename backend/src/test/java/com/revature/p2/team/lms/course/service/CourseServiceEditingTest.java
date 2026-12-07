@@ -60,7 +60,7 @@ class CourseServiceEditingTest {
         Course course = new Course("Old", "Old text");
         ReflectionTestUtils.setField(course, "id", id);
         course.setStatus(status);
-        when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.findActiveForUpdate(id)).thenReturn(Optional.of(course));
         return course;
     }
 

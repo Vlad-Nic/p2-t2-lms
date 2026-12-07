@@ -703,7 +703,7 @@ class AssessmentSubmissionServiceTest {
         mockPersistence();
         submit();
         var event = new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
-                learnerId, courseId, assessmentId, 50L, 7, 10, true);
+                learnerId, courseId, assessmentId, 50L, "Java Fundamentals", 7, 10, true);
         InOrder ordered = inOrder(assessmentAttemptRepository, attemptAnswerRepository, eventPublisher);
         ordered.verify(assessmentAttemptRepository).save(any(AssessmentAttempt.class));
         ordered.verify(attemptAnswerRepository).saveAll(anyList());
@@ -725,6 +725,6 @@ class AssessmentSubmissionServiceTest {
         mockPersistence();
         submit();
         verify(eventPublisher).publishEvent(new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
-                learnerId, courseId, assessmentId, 50L, 0, 10, false));
+                learnerId, courseId, assessmentId, 50L, "Java Fundamentals", 0, 10, false));
     }
 }

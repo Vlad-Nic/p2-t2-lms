@@ -76,6 +76,7 @@ class CourseServiceTest {
         Course course = new Course("Course " + id, "About course " + id);
         ReflectionTestUtils.setField(course, "id", id);
         when(courseRepository.findById(id)).thenReturn(Optional.of(course));
+        when(courseRepository.findActiveForUpdate(id)).thenReturn(Optional.of(course));
         return course;
     }
 

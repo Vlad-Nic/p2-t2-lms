@@ -7,6 +7,7 @@ export default function NotificationPanel({
   notifications = [],
   onMarkRead,
   onOpen,
+  pendingReadIds,
   isLoading = false,
   error = null,
 }) {
@@ -62,6 +63,7 @@ export default function NotificationPanel({
                   key={notification.id}
                   notification={notification}
                   onMarkRead={onMarkRead}
+                  isMarkingRead={pendingReadIds?.has(notification.id)}
                 />
               ))}
             </ul>

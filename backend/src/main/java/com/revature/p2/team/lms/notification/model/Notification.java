@@ -15,6 +15,8 @@ import jakarta.persistence.Table;
 @Table(name = "notifications")
 public class Notification extends AuditableEntity {
 
+    public static final int MAX_TITLE_LENGTH = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,7 +24,7 @@ public class Notification extends AuditableEntity {
     @Column(name = "recipient_id", nullable = false, updatable = false)
     private Long recipientId;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = MAX_TITLE_LENGTH)
     private String title;
 
     @Column(name = "is_read", nullable = false)

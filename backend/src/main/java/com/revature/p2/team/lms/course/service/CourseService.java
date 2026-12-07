@@ -87,6 +87,15 @@ public class CourseService implements CourseStatistics {
                 .orElseThrow(() -> new NotFoundException("Course " + courseId + " was not found"));
     }
 
+    // Course writes and ownership checks share this lock until the transaction ends.
+    Course getCourseForUpdate(Long courseId) {
+        Course course = courseRepository.findActiveForUpdate(courseId)
+                .orElseThrow(() -> new NotFoundException("Course " + courseId + " was not found"));
+        // A course already managed in this transaction may still have older field values.
+        entityManager.refresh(course, LockModeType.PESSIMISTIC_WRITE);
+        return course;
+    }
+
     // Used by Module 6's reporting dashboard (through the CourseStatistics interface).
     @Override
     @Transactional(readOnly = true)
@@ -105,7 +114,7 @@ public class CourseService implements CourseStatistics {
 
     // Category must exist and be active. Allowed in any status.
     public Course assignCategory(Long courseId, Long categoryId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         Category category = categoryRepository.findById(categoryId)
                 .filter(Category::isActive)
                 .orElseThrow(() -> new NotFoundException("Category " + categoryId + " was not found"));
@@ -117,7 +126,7 @@ public class CourseService implements CourseStatistics {
     // The trainer is a Module 1 user. We only store the id, so we ask the
     // identity module whether that user is active and has the TRAINER role.
     public Course assignTrainer(Long courseId, Long trainerId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         if (trainerId == null || !identityService.isActiveUserWithRole(trainerId, RoleName.TRAINER)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NOT_A_TRAINER",
                     "User " + trainerId + " is not an active trainer");
@@ -129,7 +138,7 @@ public class CourseService implements CourseStatistics {
 
     // Adds an objective at the end of the list. Positions stay 1..N with no gaps.
     public CourseObjective addObjective(Long courseId, String text) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         String cleaned = requireText(text, "Objective");
         if (cleaned.length() > MAX_OBJECTIVE_LENGTH) {
             throw invalid("Objective must be at most " + MAX_OBJECTIVE_LENGTH + " characters");
@@ -143,7 +152,7 @@ public class CourseService implements CourseStatistics {
     // Step 19: change the title, description and (optionally) the category.
     // categoryId == null keeps the current category. Allowed in any status.
     public Course updateDetails(Long courseId, String title, String description, Long categoryId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         course.setTitle(requireTitle(title));
         course.setDescription(requireText(description, "Description"));
         stamp(course);
@@ -154,7 +163,7 @@ public class CourseService implements CourseStatistics {
     // Step 19: soft-deletes one objective, then renumbers the others 1..N so
     // there are no gaps. A PUBLISHED course must keep at least one objective.
     public void removeObjective(Long courseId, Long objectiveId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         List<CourseObjective> objectives = activeObjectives(courseId);
         CourseObjective target = objectives.stream()
                 .filter(objective -> objectiveId.equals(objective.getId()))
@@ -181,7 +190,7 @@ public class CourseService implements CourseStatistics {
     // Step 19: soft delete. A PUBLISHED course is visible to learners, so it
     // must be archived first; DRAFT and ARCHIVED courses can be deleted.
     public void softDelete(Long courseId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         if (course.getStatus() == CourseStatus.PUBLISHED) {
             throw new ConflictException("COURSE_PUBLISHED",
                     "Archive a published course before deleting it");
@@ -197,13 +206,7 @@ public class CourseService implements CourseStatistics {
     // active category, a trainer, and at least one objective. All missing
     // items are listed in one message so the trainer can fix them together.
     public Course publish(Long courseId) {
-        Course course = getCourse(courseId);
-        // Flush pending changes before reloading the row under an exclusive lock.
-        entityManager.flush();
-        entityManager.refresh(course, LockModeType.PESSIMISTIC_WRITE);
-        if (!course.isActive()) {
-            throw new NotFoundException("Course " + courseId + " was not found");
-        }
+        Course course = getCourseForUpdate(courseId);
         if (course.getStatus() != CourseStatus.DRAFT) {
             throw new ConflictException("INVALID_STATUS",
                     "Only a DRAFT course can be published (current status: " + course.getStatus() + ")");
@@ -225,14 +228,14 @@ public class CourseService implements CourseStatistics {
         course.setStatus(CourseStatus.PUBLISHED);
         stamp(course);
         Course published = courseRepository.save(course);
-        eventPublisher.publishEvent(new CoursePublished(courseId, published.getTrainerId()));
+        eventPublisher.publishEvent(new CoursePublished(courseId, published.getTrainerId(), published.getTitle()));
         return published;
     }
 
     // Archiving retires a published course from the catalogue. It is not a
     // delete: the row stays active so existing enrolments still point to it.
     public Course archive(Long courseId) {
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         if (course.getStatus() != CourseStatus.PUBLISHED) {
             throw new ConflictException("INVALID_STATUS",
                     "Only a PUBLISHED course can be archived (current status: " + course.getStatus() + ")");
@@ -254,7 +257,7 @@ public class CourseService implements CourseStatistics {
         if (courseId.equals(prerequisiteId)) {
             throw invalid("A course cannot be its own prerequisite");
         }
-        Course course = getCourse(courseId);
+        Course course = getCourseForUpdate(courseId);
         Course prerequisite = getCourse(prerequisiteId);
 
         CoursePrerequisite existing = prerequisiteRepository
@@ -277,6 +280,7 @@ public class CourseService implements CourseStatistics {
 
     // Soft-deletes the link. 404 if there is no active link to remove.
     public void removePrerequisite(Long courseId, Long prerequisiteId) {
+        getCourseForUpdate(courseId);
         CoursePrerequisite link = prerequisiteRepository
                 .findByCourse_IdAndPrerequisiteCourse_Id(courseId, prerequisiteId)
                 .filter(CoursePrerequisite::isActive)

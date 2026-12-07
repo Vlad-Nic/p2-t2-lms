@@ -1,4 +1,4 @@
-export default function NotificationItem({ notification, onMarkRead }) {
+export default function NotificationItem({ notification, onMarkRead, isMarkingRead = false }) {
   return (
     <li
       className={`m6-notifications__item ${
@@ -20,10 +20,11 @@ export default function NotificationItem({ notification, onMarkRead }) {
           className="m6-notifications__mark-read"
           type="button"
           aria-label={`Mark ${notification.title} as read`}
-          disabled={!onMarkRead}
+          disabled={!onMarkRead || isMarkingRead}
+          aria-busy={isMarkingRead}
           onClick={() => onMarkRead(notification.id)}
         >
-          Mark as read
+          {isMarkingRead ? 'Saving...' : 'Mark as read'}
         </button>
       )}
     </li>

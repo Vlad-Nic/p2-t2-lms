@@ -3,6 +3,12 @@ import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 import { enrollmentService } from "../features/enrollments/services/enrollmentService.js";
 import DashboardPage from "./DashboardPage.jsx";
 
+let mockUseMockApi = false;
+jest.mock("../config/apiConfig.js", () => ({
+    ...jest.requireActual("../config/apiConfig.js"),
+    get USE_MOCK_API() { return mockUseMockApi; },
+}));
+
 jest.mock("../features/identity/auth/AuthContext.jsx", () => ({
     useAuth: jest.fn(),
 }));
@@ -11,7 +17,10 @@ jest.mock("../features/enrollments/services/enrollmentService.js", () => ({
     enrollmentService: { getEnrollments: jest.fn() },
 }));
 
-beforeEach(() => enrollmentService.getEnrollments.mockReset());
+beforeEach(() => {
+    mockUseMockApi = false;
+    enrollmentService.getEnrollments.mockReset();
+});
 
 function signIn(roles) {
     useAuth.mockReturnValue({ user: { id: 7, firstName: "Casey", roles } });
@@ -51,6 +60,16 @@ it("shows an error if the learner's enrollments fail to load", async () => {
     render(<DashboardPage />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Your completion summary is unavailable.");
+});
+
+it("uses preview completion data in mock mode without requesting enrollments", () => {
+    mockUseMockApi = true;
+    signIn(["LEARNER"]);
+    render(<DashboardPage />);
+
+    expect(screen.getByText("75%")).toBeVisible();
+    expect(screen.getByText("Completion summary uses sample data.")).toBeVisible();
+    expect(enrollmentService.getEnrollments).not.toHaveBeenCalled();
 });
 
 it.each(["ADMIN", "TRAINER"])("avoids requesting a learner summary for %s", (role) => {

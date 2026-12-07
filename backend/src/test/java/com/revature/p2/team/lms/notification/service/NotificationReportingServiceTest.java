@@ -12,6 +12,8 @@ import com.revature.p2.team.lms.common.security.AuthenticatedUser;
 import com.revature.p2.team.lms.common.security.CurrentUser;
 import com.revature.p2.team.lms.common.security.RoleName;
 import com.revature.p2.team.lms.course.service.CourseStatistics;
+import com.revature.p2.team.lms.enrollment.event.AssessmentCompleted;
+import com.revature.p2.team.lms.enrollment.event.AssessmentPublished;
 import com.revature.p2.team.lms.enrollment.event.EnrollmentConfirmed;
 import com.revature.p2.team.lms.enrollment.service.EnrollmentService;
 import com.revature.p2.team.lms.identity.service.IdentityService;
@@ -157,22 +159,35 @@ class NotificationReportingServiceTest {
     }
     @Test
     void storesResultNotificationForAttemptOwner() {
-        service.onAssessmentCompleted(new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
-                LEARNER_ID, 3L, 4L, 5L, 8, 10, true));
+        service.onAssessmentCompleted(new AssessmentCompleted(
+                LEARNER_ID, 3L, 4L, 5L, "Java Basics", 8, 10, true));
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getRecipientId()).isEqualTo(LEARNER_ID);
-        assertThat(saved.getValue().getTitle()).isEqualTo("Assessment #4 result: passed (8/10)");
+        assertThat(saved.getValue().getTitle()).isEqualTo("Java Basics result: passed (8/10)");
         assertThat(saved.getValue().isRead()).isFalse();
     }
 
     @Test
     void storesFailedResultNotificationWithRecordedScore() {
-        service.onAssessmentCompleted(new com.revature.p2.team.lms.enrollment.event.AssessmentCompleted(
-                LEARNER_ID, 3L, 4L, 5L, 2, 10, false));
+        service.onAssessmentCompleted(new AssessmentCompleted(
+                LEARNER_ID, 3L, 4L, 5L, "Java Basics", 2, 10, false));
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getTitle()).isEqualTo("Assessment #4 result: not passed (2/10)");
+        assertThat(saved.getValue().getTitle()).isEqualTo("Java Basics result: not passed (2/10)");
+    }
+
+    @Test
+    void longAssessmentTitlesKeepTheFullOutcomeAndScore() {
+        String result = " result: not passed (2/10)";
+        String prefix = "A".repeat(Notification.MAX_TITLE_LENGTH - result.length() - 2);
+        String longTitle = prefix + "📘 Assessment";
+        service.onAssessmentCompleted(new AssessmentCompleted(
+                LEARNER_ID, 3L, 4L, 5L, longTitle, 2, 10, false));
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().getTitle()).isEqualTo(prefix + "…" + result);
     }
 
     @Test
@@ -180,17 +195,17 @@ class NotificationReportingServiceTest {
         when(enrollmentService.getEnrolledLearnerIds(3L)).thenReturn(List.of(LEARNER_ID, 8L));
         when(identityService.isActiveUserWithRole(LEARNER_ID, RoleName.LEARNER)).thenReturn(true);
         when(identityService.isActiveUserWithRole(8L, RoleName.LEARNER)).thenReturn(false);
-        service.onAssessmentPublished(new com.revature.p2.team.lms.enrollment.event.AssessmentPublished(3L, 4L));
+        service.onAssessmentPublished(new AssessmentPublished(3L, 4L, "Java Basics"));
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(repository).save(saved.capture());
         assertThat(saved.getValue().getRecipientId()).isEqualTo(LEARNER_ID);
-        assertThat(saved.getValue().getTitle()).isEqualTo("Assessment #4 is available");
+        assertThat(saved.getValue().getTitle()).isEqualTo("Java Basics is available");
     }
 
     @Test
     void publicationWithoutEnrollmentsCreatesNoNotifications() {
         when(enrollmentService.getEnrolledLearnerIds(3L)).thenReturn(List.of());
-        service.onAssessmentPublished(new com.revature.p2.team.lms.enrollment.event.AssessmentPublished(3L, 4L));
+        service.onAssessmentPublished(new AssessmentPublished(3L, 4L, "Java Basics"));
         verifyNoInteractions(repository, identityService);
     }
 }
