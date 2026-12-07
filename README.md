@@ -17,7 +17,20 @@
 | **M5 — Reviews & Learner Feedback** | Vladjimir Nicolas | Ratings, written reviews, moderation, and rating summaries | Review APIs and eligibility rules |
 | **M6 — Notifications & Reporting** | Eoin Nash | In-app alerts, assessment and course notifications, completion summaries, and admin metrics | Notification and dashboard APIs |
 
+## Module 2 Demo: Course & Curriculum
+
+![Module 2 Demo: A learner finds a course, a trainer publishes one, an admin adds a category](https://github.com/Vlad-Nic/p2-t2-lms/blob/Development/assets/m2-demo.gif)
+
+Full Demo: https://youtu.be/h8gFcpVGNqM
+
+1. A **learner** searches the catalogue, filters by category and opens a course.
+2. The learner opens a trainer page and gets the 403 page.
+3. A **trainer** creates a course (it starts as DRAFT), adds a learning objective and publishes it.
+4. The learner can now find the new course.
+5. An **admin** sees every trainer's courses and adds a category.
+
 ## Project Structure
+
 ```text
 p2-t2-lms/
 ├── .gitignore
@@ -793,15 +806,3 @@ p2-t2-lms/
 └── postman/
     └── M2-courses.postman_collection.json
 ```
-
-## Module 2 Demo: Course & Curriculum
-
-![Module 2 Demo: A learner finds a course, a trainer publishes one, an admin adds a category](https://github.com/Vlad-Nic/p2-t2-lms/blob/Development/assets/m2-demo.gif)
-
-Full Demo: https://youtu.be/h8gFcpVGNqM
-
-1. A **learner** searches the catalogue, filters by category and opens a course.
-2. The learner opens a trainer page and gets the 403 page.
-3. A **trainer** creates a course (it starts as DRAFT), adds a learning objective and publishes it.
-4. The learner can now find the new course.
-5. An **admin** sees every trainer's courses and adds a category.
