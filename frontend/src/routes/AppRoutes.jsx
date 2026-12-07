@@ -18,6 +18,7 @@ import TrainerAssessmentsPage from "../features/enrollments/pages/TrainerAssessm
 import { rolesFor } from "../config/navigation.js";
 import TrainerContentManagerPage from "../pages/TrainerContentManagerPage.jsx";
 import ManageUsersPage from "../features/identity/pages/ManageUsersPage.jsx";
+import CourseContentPage from "../pages/CourseContentPage";
 import {
     CatalogueWithManageLink,
     EditCourseRoute,
@@ -65,6 +66,7 @@ export default function AppRoutes() {
                     <Route element={<ProtectedRoute allowedRoles={rolesFor("/my-learning")} />}>
                         <Route path="/my-learning" element={<MyLearningPage />}/>
                         <Route path="/my-learning/:courseId/assessments" element={<LearnerAssessmentsPage />}/>
+						<Route path="/my-learning/:courseId/content" element={<CourseContentPage />} />
                     </Route>
 
 					<Route element={<ProtectedRoute allowedRoles={rolesFor("/trainer")} />}>
