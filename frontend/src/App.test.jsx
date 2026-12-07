@@ -64,7 +64,7 @@ test("a visitor opening a protected page logs in and returns to it", async () =>
 
     await loginAs("learner1@lms.dev");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Course catalogue" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome, Liam" })).toBeInTheDocument();
 });
 
 test("a learner opening /admin gets the 403 page", async () => {

@@ -108,13 +108,13 @@ export default function AssessmentResult({
                 })}
             </div>
 
-            <div className="m4-attempt-actions">
+            {!trainer && <div className="m4-attempt-actions">
                 <Button
                     className="m4-button-secondary"
                     disabled={busy}
                     onClick={onBack}
                 >
-                    {trainer ? "Back to results" : "Back to assessments"}
+                    Back to assessments
                 </Button>
 
                 {!historical && onRetake && <Button
@@ -124,7 +124,7 @@ export default function AssessmentResult({
                 >
                     Retake assessment
                 </Button>}
-            </div>
+            </div>}
         </section>
     );
 }

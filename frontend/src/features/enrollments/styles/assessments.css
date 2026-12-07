@@ -224,3 +224,23 @@
 @media (max-width: 600px) {
     .m4-result-card .m4-summary-grid { grid-template-columns: 1fr; }
 }
+
+/* Shared action sizing across learner history and trainer result tables. */
+.m4-theme .m4-attempt-table .m4-attempt-action {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 144px;
+    min-width: 144px;
+    white-space: nowrap;
+    text-align: center;
+}
+.m4-results-toolbar {
+    margin-bottom: var(--m4-space-lg);
+}
+/* Let the title wrap, rather than splitting short numeric scores or badges. */
+.m4-attempt-table td:nth-child(2),
+.m4-attempt-table td:nth-child(3) {
+    white-space: nowrap;
+}

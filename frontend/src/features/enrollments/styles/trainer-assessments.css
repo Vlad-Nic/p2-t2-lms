@@ -202,7 +202,11 @@
     cursor: pointer;
 }
 .m4-option-remove { width: 40px; }
-.m4-option-remove:not(:disabled):hover { color: var(--m4-color-error); border-color: currentColor; }
+.m4-theme .m4-option-remove:hover:not(:disabled) {
+    background-color: var(--m4-color-error-background);
+    color: var(--m4-color-error);
+    border-color: currentColor;
+}
 .m4-option-add { margin-top: var(--m4-space-md); }
 .m4-option-icon:focus-visible { outline: 2px solid var(--m4-color-teal); outline-offset: 2px; }
 .m4-option-icon:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -56,10 +56,17 @@ beforeEach(() => {
 
 describe("LoginRoute redirects", () => {
     test.each([
+        [["LEARNER"], "/courses/101/edit", "/dashboard"],
+        [["LEARNER"], "/courses/categories", "/dashboard"],
+        [["TRAINER"], "/courses/101/edit", "/trainer"],
+        [["LEARNER"], "/my-learning/101/content", "/dashboard"],
+        [["ADMIN"], "/admin/users", "/admin"],
+        [["LEARNER"], "/courses/101", "/dashboard"],
+        [["ADMIN", "TRAINER"], "/trainer/assessments", "/admin"],
         [
             ["LEARNER"],
             "/my-learning/101/assessments",
-            "/my-learning/101/assessments"
+            "/dashboard"
         ],
         [
             ["TRAINER"],
@@ -74,12 +81,12 @@ describe("LoginRoute redirects", () => {
         [
             ["LEARNER"],
             "/my-learning",
-            "/my-learning"
+            "/dashboard"
         ],
         [
             ["TRAINER"],
             "/trainer/assessments",
-            "/trainer/assessments"
+            "/trainer"
         ],
         [
             ["LEARNER"],
