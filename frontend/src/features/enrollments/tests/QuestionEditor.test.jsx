@@ -77,3 +77,25 @@ test("preserves added fields when saving fails", async () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(field(5)).toHaveValue("Answer 5");
 });
+
+
+test("rejects direct form submission when invalid or busy", () => {
+    const save = jest.fn();
+    const { rerender } = render(<QuestionEditor onSave={save} busy={false} />);
+    fireEvent.submit(submit().closest("form"));
+    expect(save).not.toHaveBeenCalled();
+    change(screen.getByLabelText("Question text"), "Question?");
+    for (let n = 1; n <= 4; n++) change(field(n), `Answer ${n}`);
+    rerender(<QuestionEditor onSave={save} busy />);
+    fireEvent.submit(screen.getByRole("button", { name: "Saving..." }).closest("form"));
+    expect(save).not.toHaveBeenCalled();
+});
+test.each(["0", "1.5", "2147483648"])("rejects invalid point value %s", points => {
+    const save = jest.fn();
+    render(<QuestionEditor onSave={save} busy={false} />);
+    change(screen.getByLabelText("Question text"), "Question?");
+    for (let n = 1; n <= 4; n++) change(field(n), `Answer ${n}`);
+    change(screen.getByLabelText("Points"), points);
+    expect(submit()).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+});

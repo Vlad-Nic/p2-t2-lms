@@ -93,4 +93,36 @@ class M4CrossModuleIntegrationTest {
         assertThrows(ConflictException.class, () -> enrollments.enroll(learner, draft.getId()));
         assertTrue(notifications.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learner).isEmpty());
     }
+    @Test void retakesAndCancelledEnrollmentPreserveAuthorizedNamedResults() {
+        Long otherLearner = user("other-learner", "LEARNER");
+        var enrollment = enrollments.enroll(learner, courseId);
+        var assessment = assessments.createAssessment(courseId, "History quiz", "", 70);
+        var question = assessments.addQuestion(assessment.getId(), "Choose A", 10, 1);
+        var correct = assessments.addQuestionOption(question.getId(), "A", true, 1);
+        var incorrect = assessments.addQuestionOption(question.getId(), "B", false, 2);
+        assessments.publishAssessment(assessment.getId());
+        var failed = submissions.submitAssessment(learner, assessment.getId(), new AssessmentSubmissionRequest(
+                List.of(new AnswerSubmissionRequest(question.getId(), incorrect.getId()))));
+        var passed = submissions.submitAssessment(learner, assessment.getId(), new AssessmentSubmissionRequest(
+                List.of(new AnswerSubmissionRequest(question.getId(), correct.getId()))));
+        assertFalse(failed.attempt().passed());
+        assertEquals(0, failed.attempt().score());
+        assertTrue(passed.attempt().passed());
+        assertEquals(10, passed.attempt().score());
+        assertNotEquals(failed.attempt().id(), passed.attempt().id());
+        var trainerResults = results.getAssessmentResults(trainer, assessment.getId());
+        assertEquals(2, trainerResults.size());
+        assertTrue(trainerResults.stream().allMatch(a -> "Test learner".equals(a.learnerName())));
+        assertEquals(2, results.getAssessmentResults(admin, assessment.getId()).size());
+        assertEquals(10, results.getAttemptDetails(admin, passed.attempt().id()).attempt().score());
+        // Denied read operations should be last in the transaction: Spring may mark it rollback-only.
+        assessments.closeAssessment(assessment.getId());
+        enrollments.softDeleteEnrollment(enrollment.getId(), learner);
+        assertEquals(2, attempts.getLearnerAttempts(learner).size());
+        assertEquals("Choose A", attempts.getAttemptDetails(learner, passed.attempt().id()).answers().getFirst().questionText());
+        assertEquals(4, notifications.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(learner).size());
+        assertTrue(notifications.findAllByRecipientIdAndActiveTrueOrderByCreatedAtDescIdDesc(otherLearner).isEmpty());
+        assertThrows(AccessDeniedException.class, () -> results.getAssessmentResults(otherTrainer, assessment.getId()));
+        assertThrows(AccessDeniedException.class, () -> attempts.getAttemptDetails(otherLearner, passed.attempt().id()));
+    }
 }

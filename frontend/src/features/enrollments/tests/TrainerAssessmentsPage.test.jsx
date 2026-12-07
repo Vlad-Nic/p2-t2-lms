@@ -905,6 +905,20 @@ describe("TrainerAssessmentsPage", () => {
             await screen.findByText("No assigned courses.");
             expect(assessmentService.getCourseAssessments).not.toHaveBeenCalled();
         });
+        test("shows fallback discovery error when no message is returned", async () => {
+            courseDiscoveryApi.getTrainerCourses.mockRejectedValueOnce(null);
+            render(<TrainerAssessmentsPage />);
+            expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load assigned courses. Please try again.");
+            expect(assessmentService.getCourseAssessments).not.toHaveBeenCalled();
+        });
+        test("ignores course discovery completed after unmount", async () => {
+            let resolve;
+            courseDiscoveryApi.getTrainerCourses.mockReturnValue(new Promise(r => { resolve = r; }));
+            const { unmount } = render(<TrainerAssessmentsPage />);
+            unmount();
+            await act(async () => resolve([{ id: 901, title: "Assigned course" }]));
+            expect(assessmentService.getCourseAssessments).not.toHaveBeenCalled();
+        });
         test("retries failed course discovery", async () => {
             courseDiscoveryApi.getTrainerCourses.mockRejectedValueOnce(new Error("Discovery unavailable"));
             render(<TrainerAssessmentsPage />);

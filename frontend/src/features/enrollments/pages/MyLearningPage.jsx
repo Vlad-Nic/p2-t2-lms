@@ -179,6 +179,10 @@ export default function MyLearningPage() {
         }
     }
 
+    function handleContinueLearning(courseId) {
+        navigate(`/my-learning/${courseId}/content`);
+    }
+
     function handleViewAssessments(courseId) {
         navigate(
             `/my-learning/${courseId}/assessments`
@@ -229,6 +233,7 @@ export default function MyLearningPage() {
                 onCancel={enrollmentId =>
                     handleCancel(enrollmentId, course.id)
                 }
+                onContinueLearning={handleContinueLearning}
                 onViewAssessments={handleViewAssessments}
                 onLeaveReview={handleLeaveReview}
             />

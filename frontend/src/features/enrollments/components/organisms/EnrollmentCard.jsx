@@ -25,6 +25,7 @@ export default function EnrollmentCard({
     busy,
     onEnroll,
     onCancel,
+    onContinueLearning,
     onViewAssessments,
     onLeaveReview,
 }) {
@@ -84,8 +85,17 @@ export default function EnrollmentCard({
                 <div className="m4-card-actions">
                     {isEnrolled && (
                         <>
+                            {onContinueLearning && (
+                                <Button
+                                    className="m4-button-primary"
+                                    disabled={busy}
+                                    onClick={() => onContinueLearning(course.id)}
+                                >
+                                    Continue learning
+                                </Button>
+                            )}
                             <Button
-                                className="m4-button-primary"
+                                className={onContinueLearning ? "m4-button-secondary" : "m4-button-primary"}
                                 disabled={busy}
                                 onClick={() =>
                                     onViewAssessments(course.id)

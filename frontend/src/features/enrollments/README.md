@@ -1,114 +1,56 @@
-# Enrolment & Assessment — Module 4 Frontend
+# M4 — Enrolment and Assessment frontend
 
-## Overview
+M4 owns My Learning, enrolment actions, trainer assessment management, learner attempts and results. Course catalogue and ownership belong to M2; lesson delivery and progress belong to M3. This feature runs inside the shared React/Vite application, not a separate frontend.
 
-Module 4 of the Enterprise Learning Management System (LMS) provides learner enrolment, assessment-taking, attempts and results, and trainer assessment and question management. All M4 frontend files live in `src/features/enrollments/`; the former `features/assessments/` folder has been consolidated here.
+## Run and test
 
-**Status:** Trainer and learner preview workflows have passed local automated tests, build and browser checks through Batch 2. Live integration and final regression remain pending. The pre-integration changes require local verification.
+Use Node 22 (team CI baseline) and npm. From `frontend/`:
 
-## Responsibilities
-
-- Let an authenticated learner request enrolment in a published course, display enrolment status, and provide a path to course content subject to M3 access rules.
-- Prevent confusing repeated requests; backend eligibility, duplicate-enrolment, resource ownership and authorization checks remain authoritative.
-- Present assessment questions, collect answers, submit attempts, and display backend-provided scores/results.
-- Support trainer draft creation, editing, deletion, question and option management, publication and closure.
-- Handle loading, empty, validation, authorization, pending, success and error states.
-- Never expose answer keys to learners or treat frontend scoring as authoritative; backend owns evaluation and attempt persistence.
-
-## Folder structure
-
-```text
-enrollments/
-├── components/
-│   ├── atoms/       # Reusable UI primitives
-│   ├── molecules/   # Selectors, cards, feedback and page headers
-│   └── organisms/   # Enrolment, assessment forms, questions, attempts and results
-├── mocks/           # Preview data and simulated services
-├── pages/           # My Learning, learner and trainer assessment screens
-├── services/        # Shared API client adapters and mock/real selectors
-├── styles/          # M4 theme and feature styles
-├── tests/           # Unit and UI integration tests
-└── README.md
+```powershell
+npm ci
+npm run dev
+npm run test:run -- --coverage
+npm run build
 ```
 
-Follow the team's Atomic Design conventions; reuse shared components instead of duplicating them. Optional hooks can be introduced when justified.
+Open http://localhost:5173. Start the Spring Boot dev backend on port 8080 first. `src/config/apiConfig.js` selects the backend (`USE_MOCK_API = false`) or standalone preview (`true`). The shared API client uses `API_BASE_URL = "/api/v1"`; Vite proxies `/api` to the backend. Mock data is not live catalogue data and is not a persistence or security guarantee. Keep live mode enabled in committed integration code. Do not commit credentials or signing secrets. No lint script is declared in the inspected package.json; do not claim a lint run.
 
-## Learner flows
+## Structure
 
-1. Authenticate through M1, browse a published course through M2 (pending catalogue integration), select Enrol and confirm before submitting the request.
-2. UI shows a pending state; backend checks eligibility, course publication and duplicate enrolments before persisting a successful enrolment.
-3. UI displays confirmation or an actionable error; enrolled learners may access M3 content subject to access rules.
-4. Eligible learner opens a course assessment, loads questions, selects answers and submits an attempt.
-5. Backend checks eligibility, records and evaluates the attempt, and returns the result. UI displays the score or actionable error.
+- `components/atoms`: Card, ProgressBar, StatusBadge.
+- `components/molecules`: assessment cards, course selector, feedback/loading/empty states and headers.
+- `components/organisms`: enrollment card/action, assessment form, question editor/management, attempt, details and results.
+- `pages`: MyLearningPage, LearnerAssessmentsPage, LearnerAttemptHistoryPage, TrainerAssessmentsPage.
+- `services`: API adapters, mock/live selection and course metadata discovery.
+- `mocks`: isolated simulated enrolment and assessment services.
+- `styles`: feature-scoped M4 styles.
+- `tests`: component, page, service, workflow and mock tests; eight assessmentMock suites grouped by behavior. Tests may reside in responsibility-based subdirectories; preserve the actual checkout layout.
 
-The backend coordinates M6 enrolment success notifications after transaction commit; failed enrolments must not produce success notifications. Exact grading rules, retry limits, and question formats are governed by the agreed implementation/contracts rather than inferred from the HLD/LLD alone.
+## Routes and flows
 
-## Trainer flow
+| Route | Purpose |
+|---|---|
+| `/courses`, `/courses/:courseId` | M2 catalogue/details; M4 enrolment action |
+| `/my-learning` | Enrolled courses, history, cancellation and review entry |
+| `/my-learning/:courseId/assessments` | Learner assessments and attempts |
+| `/trainer/assessments` | Trainer-owned assessment management |
+| `/my-learning/:courseId/content` | M3 handoff; M4 navigation implemented, route registration pending in inspected snapshot |
+| `/courses/:courseId/reviews` | M5 review page; completed enrollment action |
 
-Select a course, view assessments, create or edit a draft, manage questions and answer options, then publish when configuration is valid. Published assessments can be closed; closed assessments are read-only. Deletion requires confirmation. The backend enforces lifecycle and ownership rules. When a question is created but some options fail to save, repair it using the option controls rather than recreating the question.
+Learner: enroll from a published course's details, confirm, open My Learning, choose an assessment, select one answer per question and submit. Display the backend score/pass result; allow eligible retakes and historical attempt details. Cancellation retains previous attempts; re-enrollment reactivates the existing row. Course titles and learner names are resolved from module metadata with ID fallbacks when unavailable. Continue learning is available for active/completed enrollments subject to M3 access rules. Assessment history is accessible from My Learning; it is not a separate registered route in the inspected snapshot.
 
-## API contracts
+Trainer: select an owned course from live discovery, create a draft, add questions and answer options, edit/delete draft content, publish, inspect learner results, close. New questions start with four option fields and can have two or more. Option edits use accessible icon actions. Display order is internal. Save-time validation rejects a second correct answer; clear the former correct answer before changing it. Publication additionally checks completeness. Closed assessments are read-only. If saving a question's options fails after question creation, repair the existing question rather than duplicating it.
 
-The HLD/LLD baseline identifies `createAssessment`, `submitAttempt`, `evaluate`, and `getProgress`, including the enrolment and assessment attempt POST endpoints. The implemented adapters in `services/enrollmentApi.js` and `services/assessmentApi.js` define the current frontend request paths, using the shared API client and `VITE_API_BASE_URL`. Verify DTO shapes, authorization and errors with the integration lead against the live backend.
+## API boundary
 
-| Method | Path (relative to `/api/v1`) | Access / purpose |
-| --- | --- | --- |
-| POST | `/courses/{id}/enrollments` | Learner enrolment (current adapter spelling; HLD/LLD uses `enrolments`) |
-| GET | `/enrollments` | Current learner enrolments |
-| DELETE | `/enrollments/{id}` | Cancel enrolment |
-| GET, POST | `/courses/{id}/assessments` | Trainer list/create |
-| GET, PUT, DELETE | `/assessments/{id}` | Trainer details/update/delete |
-| POST | `/assessments/{id}/publish`, `/assessments/{id}/close` | Trainer lifecycle |
-| GET, POST | `/assessments/{id}/questions` | Trainer question list/create |
-| PUT, DELETE | `/questions/{id}` | Trainer question edit/delete |
-| GET, POST | `/questions/{id}/options` | Trainer option list/create |
-| PUT, DELETE | `/options/{id}` | Trainer option edit/delete |
-| GET | `/courses/{id}/learner-assessments`, `/learner-assessments/{id}` | Eligible learner assessment access |
-| POST | `/assessments/{id}/attempts` | Eligible learner submission |
-| GET | `/assessments/{id}/attempts`, `/attempts`, `/attempts/{id}` | Learner attempt history/detail |
-| GET | `/assessments/{id}/results`, `/assessments/{id}/results/learners/{learnerId}`, `/results/{attemptId}` | Authorized trainer/admin results |
+`enrollmentApi.js`, `assessmentApi.js` and `courseDiscoveryApi.js` use the shared API client. The backend controls authorization and scoring. Trainer detail returns nested `{question, options}` rows; the recent M4 assessment regression patch normalizes these to flattened question fields plus `options`. Apply that patch before release; do not replace missing points with defaults. `enrollmentCourseService.js` resolves course metadata. Learner-facing questions must not expose correct answer flags. Route guards and disabled buttons are usability controls, not authorization substitutes.
 
-## UI and validation notes
+See [backend M4 guide](../../../../backend/docs/M4-enrollment-assessment.md) for endpoint reference and business rules.
 
-- Provide accessible labels, question navigation and answer selection, pending feedback, and validation.
-- Handle relevant 400, 401, 403, 404, 409 and 500 errors using the shared error handling.
-- Route guards and disabled controls are not substitutes for backend JWT, role, eligibility or ownership checks.
-- Do not store credentials or JWT signing secrets in frontend source. Scope enrolment display to the current learner; backend enforces ownership and the team's agreed isolation policy.
-- Assessment creation and editing require whole-number passing percentages from 0 to 100, matching the Java request DTO. The mock applies the same validation; fractional inputs are rejected rather than rounded.
+## Verification
 
-## Testing
+`npm run test:run -- assessmentMock` runs the split mock suites. `npm run test:run -- EnrollmentCard.test.jsx MyLearningPage.test.jsx assessmentApi.test.js` covers recent navigation and data-contract changes. Use full Jest coverage and production build before merging. Live E2E: `npx playwright install chromium` after `npm ci`, then `npm run test:e2e -- m4-journeys.spec.js`. Use a disposable local seeded database and real API mode; see the shared demo guide under `docs/M4-verification.md` at repository root. Do not commit generated traces or reports containing session data.
 
-Use the existing test suites for enrolment, service contracts, mock behavior, form validation, trainer CRUD, pending/error states and assessment flows. Verify answer state, submission payloads, backend-returned scoring, unauthorized/ineligible access and recovery from failures. Add integrated learner and trainer end-to-end checks against the live backend. Do not treat JavaScript coverage as visual regression evidence.
+## Remaining integration
 
-## Dependencies and coordination
-
-- **M1:** authentication, JWT, learner/trainer/admin roles and shared error handling.
-- **M2:** course identity, published status, trainer ownership and catalogue navigation.
-- **M3:** enrolled course access and learner content/progress, without duplicating lesson-progress ownership.
-- **M5:** completed enrolment eligibility and the agreed review entry point; review UI and persistence remain M5 responsibilities.
-- **M6:** enrolment/assessment notifications and reporting after successful backend operations.
-
-Avoid direct cross-module data ownership assumptions. Confirm shared types and API contracts with the team.
-
-## Development
-
-Run the existing React application from `frontend/` using its root `package.json` scripts: `npm ci`, `npm run dev`, `npm run test:run`, `npm run test:coverage`, and `npm run build`. Do not initialize a separate React project or dependency tree inside this feature folder.
-
-
-## Learner attempts and results (Batch 2)
-
-- Learner assessment listing distinguishes retrieval failures from empty lists and supports retry.
-- Attempt navigation uses the reusable ProgressBar and preserves answers after failed submissions.
-- Course history uses `getMyAttempts()` and enrollment IDs from `getEnrollments()` to include closed assessments. Historical details use `getAttemptDetails()`. The current DTO does not contain historical question text or pass marks, so unavailable metadata is shown explicitly rather than invented. Cancelled enrollments excluded by the enrollment API cannot be mapped to a course by this screen.
-- Trainers can open learner results for published or closed assessments with `getAssessmentResults()` and `getResultDetails()`. Learners are identified by ID until user metadata integration is available.
-- Run `npm run test:run -- LearnerWorkflow.test.jsx TrainerResults.test.jsx` for the new tests. Live authorization and backend integration remain to be verified.
-
-
-## Live integration (M4-only checkpoint)
-
-- Trainer discovery uses the existing `GET /trainer/assessment-courses` endpoint. No M2 service or backend changes are required for this checkpoint.
-- Learner assessment history uses backend `courseId` when present and enrollment IDs otherwise. Result views prefer backend-provided metadata with legacy fallbacks. Course titles reuse the existing enrollment metadata service; unavailable metadata falls back to the course ID.
-- My Learning exposes independent attempt history in live mode inside the existing protected page, including attempts after cancellation. No shared route or navigation changes are required.
-- Live My Learning lists existing enrollments only. Its empty state links to the M2 catalogue at `/courses`. The M2 course details route passes learner identity to the reusable M4 `CourseEnrollmentAction`, which checks existing enrollments and uses the authenticated POST `/courses/{courseId}/enrollments` endpoint after confirmation. Only active, published courses viewed by a learner show the action; the backend remains authoritative. After enrollment, learners can open My Learning. Cancelled enrollments can be reactivated from course details. Course metadata supports nested `category.name` and legacy `categoryName`. Mock-only sample enrolment controls remain available for standalone preview because M2 catalogue loading is HTTP-only. No shared route changes are required.
-- Administrator result APIs already exist, but administrator results navigation is deferred until the shared routing owner approves it. No unprotected substitute route is introduced.
-- M3 completion, M5 review eligibility/entry points, and M6 live notification and reporting UI remain dependent on their owners. Mock-mode compatibility is preserved; live API behavior requires local verification.
+M3 owns authenticated content access, lesson progress and invoking M4 completion synchronization. M5 owns review validation and moderation. M6 owns live notification/reporting UI; API integration was exercised by M4 E2E. Administrator assessment results are available through backend APIs, not a dedicated admin page in the inspected routes. Final integrated regression and overall coverage >95% remain release gates. See repository `docs/M4-verification.md` for evidence and open items.
