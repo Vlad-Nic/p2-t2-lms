@@ -6,7 +6,7 @@ import * as contentService from "../services/contentService";
 import { useAuth } from "../features/identity/auth/AuthContext.jsx";
 
 jest.mock("../services/contentService");
-jest.mock("../auth/AuthProvider.jsx", () => ({
+jest.mock("../auth/AuthContext.jsx", () => ({
   useAuth: jest.fn(),
 }));
 
