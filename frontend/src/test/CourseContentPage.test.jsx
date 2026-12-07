@@ -1,20 +1,42 @@
 import React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import CourseContentPage from "../pages/CourseContentPage";
 import * as contentService from "../services/contentService";
+import { useAuth } from "../auth/AuthProvider.jsx";
 
 jest.mock("../services/contentService");
+jest.mock("../auth/AuthProvider.jsx", () => ({
+  useAuth: jest.fn(),
+}));
+
+function renderWithRouter(courseId = "1") {
+  return render(
+    <MemoryRouter initialEntries={[`/my-learning/${courseId}/content`]}>
+      <Routes>
+        <Route
+          path="/my-learning/:courseId/content"
+          element={<CourseContentPage />}
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+}
 
 describe("CourseContentPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+
+    useAuth.mockReturnValue({
+      user: { id: 100, username: "learner-user" },
+    });
   });
 
   test("shows loading state initially", () => {
     contentService.getCourseContent.mockReturnValue(new Promise(() => {}));
     contentService.getCourseProgress.mockReturnValue(new Promise(() => {}));
 
-    render(<CourseContentPage />);
+    renderWithRouter("1");
 
     expect(screen.getByText(/loading course content/i)).toBeInTheDocument();
   });
@@ -49,11 +71,11 @@ describe("CourseContentPage", () => {
       lessonProgress: [],
     });
 
-    render(<CourseContentPage />);
+    renderWithRouter("1");
 
-	expect(await screen.findByText(/module 1/i)).toBeInTheDocument();
-	expect(screen.getByText(/lesson 1/i)).toBeInTheDocument();
-	expect(screen.getByText(/completion:/i)).toBeInTheDocument();
+    expect(await screen.findByText(/module 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/lesson 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/completion:/i)).toBeInTheDocument();
   });
 
   test("shows error message when fetch fails", async () => {
@@ -68,7 +90,7 @@ describe("CourseContentPage", () => {
       lessonProgress: [],
     });
 
-    render(<CourseContentPage />);
+    renderWithRouter("1");
 
     await waitFor(() => {
       expect(
