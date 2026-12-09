@@ -173,4 +173,18 @@ class LessonRepositoryTest {
 
         assertTrue(lessons.get(0).isRequired());
     }
+
+    @Test
+    void findCourseIdByLessonIdReturnsTheModulesCourse() {
+
+        CourseModule module = courseModuleRepository.save(
+            new CourseModule(77L, "Module", "Description", 1, 10L)
+        );
+        Lesson lesson = lessonRepository.save(
+            new Lesson(module, "Lesson", "Description", 1, true, 10L)
+        );
+
+        assertEquals(77L, lessonRepository.findCourseIdByLessonId(lesson.getId()).orElseThrow());
+        assertTrue(lessonRepository.findCourseIdByLessonId(-1L).isEmpty());
+    }
 }

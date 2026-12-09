@@ -239,6 +239,12 @@ public class ContentServiceImpl implements ContentService {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<Long> findCourseIdForLesson(Long lessonId) {
+        return lessonRepository.findCourseIdByLessonId(lessonId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean isCourseComplete(Long learnerId, Long courseId) {
 
         // Retrieve all required lessons in the course

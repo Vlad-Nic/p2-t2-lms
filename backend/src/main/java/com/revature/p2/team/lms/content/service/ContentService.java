@@ -9,6 +9,7 @@ import com.revature.p2.team.lms.content.domain.LearningResource;
 import com.revature.p2.team.lms.content.domain.ResourceType;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ContentService {
 
@@ -29,6 +30,9 @@ public interface ContentService {
 
     // Check whether all required course lessons are completed
     boolean isCourseComplete(Long learnerId, Long courseId);
+
+    // Find the course a lesson belongs to
+    Optional<Long> findCourseIdForLesson(Long lessonId);
     
     List<ModuleResponse> getCourseContent(Long courseId);
     

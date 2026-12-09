@@ -336,6 +336,13 @@ class ContentServiceImplTest {
         assertEquals(ProgressStatus.COMPLETED, result.getStatus());
     }
 
+    @Test
+    void findCourseIdForLesson_returnsTheCourseFromTheRepository() {
+        when(lessonRepository.findCourseIdByLessonId(LESSON_ID)).thenReturn(Optional.of(COURSE_ID));
+
+        assertEquals(Optional.of(COURSE_ID), service.findCourseIdForLesson(LESSON_ID));
+    }
+
     // ------------------------------------------------------------------
     // 6. isCourseComplete
     // ------------------------------------------------------------------
